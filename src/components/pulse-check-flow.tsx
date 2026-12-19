@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Check, Sparkles, Wind } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { recordActiveDay } from "@/lib/unlocks";
+import { awardXpAndStats } from "@/lib/gamification";
 import type { PulseValence } from "@/types/database";
 
 const EMOTIONS: Record<PulseValence, string[]> = {
@@ -101,7 +101,7 @@ export function PulseCheckFlow({
             return;
           }
 
-          await recordActiveDay(supabase, uid, 10);
+          await awardXpAndStats(supabase, uid, "mood_check");
 
           router.refresh();
         } catch {

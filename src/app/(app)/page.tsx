@@ -2,11 +2,14 @@ import Link from "next/link";
 import { Activity, Bell, Clock, Plus, Sparkles, Wind } from "lucide-react";
 import { ComingUpNextCard } from "@/components/coming-up-next-card";
 import { Define } from "@/components/define";
+import { EqRing } from "@/components/eq-ring";
 import { EveningCheckinCard } from "@/components/evening-checkin-card";
+import { MilestoneToast } from "@/components/milestone-toast";
 import { MorningQuestionCard } from "@/components/morning-question-card";
 import { MorningReadCard } from "@/components/morning-read-card";
 import { PageHeader } from "@/components/page-header";
 import { PageTransition } from "@/components/page-transition";
+import { XpBar } from "@/components/xp-bar";
 import { getDashboardSnapshot } from "@/lib/data/queries";
 import {
   getEffectiveLevel,
@@ -24,8 +27,22 @@ function formatShortTime(iso: string) {
 }
 
 export default async function TodayPage() {
-  const { mode, profile, todayPulses, pulses, latestCheckin, morningQuestion } =
-    await getDashboardSnapshot();
+  const {
+    mode,
+    userId,
+    profile,
+    stats,
+    eq,
+    eqWeeklyDelta,
+    milestone,
+    todayPulses,
+    pulses,
+    latestCheckin,
+    morningQuestion,
+  } = await getDashboardSnapshot();
+
+  const xpTotal = stats?.xp ?? profile?.xp ?? 0;
+  const streakDays = stats?.streak_days ?? 0;
 
   const effectiveLevel = getEffectiveLevel(profile);
   const nextUnlock = getNextUnlockInfo(profile);
@@ -42,6 +59,15 @@ export default async function TodayPage() {
 
   return (
     <PageTransition>
+      {milestone && (
+        <MilestoneToast
+          mode={mode}
+          userId={userId}
+          milestoneKey={milestone.key}
+          title={milestone.title}
+          subtitle={milestone.subtitle}
+        />
+      )}
       <div className="space-y-4">
         <PageHeader
           eyebrow={todayLabel}
@@ -54,6 +80,10 @@ export default async function TodayPage() {
             "Close the night with a quick voice or text check-in to set Tomorrow's 1 Rule.",
           ]}
         />
+
+        {/* Animated XP Bar + Live EQ Score */}
+        <XpBar xp={xpTotal} streakDays={streakDays} />
+        <EqRing eq={eq} weeklyDelta={eqWeeklyDelta} />
 
         {/* Pinned Tomorrow's 1 Rule */}
         <section className="bento-card p-5">

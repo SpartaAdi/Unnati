@@ -382,6 +382,129 @@ export interface Database {
         };
         Relationships: [];
       };
+      user_stats: {
+        Row: {
+          user_id: string;
+          xp: number;
+          level: number;
+          streak_days: number;
+          last_streak_date: string | null;
+          sos_reset_count: number;
+          last_eq_score: number;
+          last_eq_delta: number;
+          last_milestone_key: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          user_id?: string;
+          xp?: number;
+          level?: number;
+          streak_days?: number;
+          last_streak_date?: string | null;
+          sos_reset_count?: number;
+          last_eq_score?: number;
+          last_eq_delta?: number;
+          last_milestone_key?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          xp?: number;
+          level?: number;
+          streak_days?: number;
+          last_streak_date?: string | null;
+          sos_reset_count?: number;
+          last_eq_score?: number;
+          last_eq_delta?: number;
+          last_milestone_key?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      sos_reset_logs: {
+        Row: {
+          id: string;
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      eq_snapshots: {
+        Row: {
+          id: string;
+          user_id: string;
+          snapshot_date: string;
+          score: number;
+          awareness: number;
+          stability: number;
+          self_control: number;
+          reframing: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          snapshot_date: string;
+          score: number;
+          awareness: number;
+          stability: number;
+          self_control: number;
+          reframing: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          snapshot_date?: string;
+          score?: number;
+          awareness?: number;
+          stability?: number;
+          self_control?: number;
+          reframing?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      profile_evolution: {
+        Row: {
+          id: string;
+          user_id: string;
+          version: number;
+          summary: string;
+          hrcm_scores: HrcmScores;
+          changes: Record<string, Json>;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          version: number;
+          summary: string;
+          hrcm_scores?: HrcmScores;
+          changes?: Record<string, Json>;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          version?: number;
+          summary?: string;
+          hrcm_scores?: HrcmScores;
+          changes?: Record<string, Json>;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -402,3 +525,7 @@ export type MorningQuestion =
   Database["public"]["Tables"]["morning_questions"]["Row"];
 export type ConfidenceTransfer =
   Database["public"]["Tables"]["confidence_transfers"]["Row"];
+export type UserStats = Database["public"]["Tables"]["user_stats"]["Row"];
+export type EqSnapshot = Database["public"]["Tables"]["eq_snapshots"]["Row"];
+export type ProfileEvolutionEntry =
+  Database["public"]["Tables"]["profile_evolution"]["Row"];

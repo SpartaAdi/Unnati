@@ -211,8 +211,10 @@ export function AppTour({
               <div className="mt-5 space-y-2.5">
                 {[
                   { pts: "+10 XP", label: "Mood Check", color: "text-emerald bg-emerald-soft" },
-                  { pts: "+15 XP", label: "Morning Read + Say Yes", color: "text-amber bg-amber-soft" },
+                  { pts: "+15 XP", label: "Morning Read / Solo Calm", color: "text-amber bg-amber-soft" },
                   { pts: "+25 XP", label: "Evening Check-In", color: "text-indigo bg-indigo-soft" },
+                  { pts: "+40 XP", label: "SOS Reset", color: "text-coral bg-coral-soft" },
+                  { pts: "+50 XP", label: "Win Logged", color: "text-emerald bg-emerald-soft" },
                 ].map((item) => (
                   <div
                     key={item.label}

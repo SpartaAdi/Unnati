@@ -7,6 +7,7 @@ import {
   getGeminiClient,
   missingGeminiKeyMessage,
 } from "@/lib/gemini";
+import { awardXpAndStats } from "@/lib/gamification";
 
 const SOS_SCHEMA = {
   type: Type.OBJECT,
@@ -93,9 +94,12 @@ Return strict JSON { reframe, reset_steps (5 lines) }.`,
       userId: user.id,
     });
 
+    await awardXpAndStats(supabase, user.id, "sos_reset");
+
     return NextResponse.json({
       reframe: data.reframe,
       reset_steps: data.reset_steps.slice(0, 5),
+      xp_awarded: 40,
     });
   } catch (error) {
     const message =

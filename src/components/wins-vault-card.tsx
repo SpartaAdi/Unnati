@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { Lock, Plus, Trophy, X } from "lucide-react";
 import { Define } from "@/components/define";
 import { createClient } from "@/lib/supabase/client";
+import { awardXpAndStats } from "@/lib/gamification";
 import type { WinEntry } from "@/types/database";
 
 interface WinsVaultCardProps {
@@ -113,6 +114,7 @@ export function WinsVaultCard({
           prev.map((w) => (w.id === optimistic.id ? data : w)),
         );
       }
+      await awardXpAndStats(supabase, userId, "win_logged");
       router.refresh();
     } finally {
       setSaving(false);

@@ -7,7 +7,7 @@ import {
   getGeminiClient,
   missingGeminiKeyMessage,
 } from "@/lib/gemini";
-import { recordActiveDay } from "@/lib/unlocks";
+import { awardXpAndStats } from "@/lib/gamification";
 
 const CHECKIN_SCHEMA = {
   type: Type.OBJECT,
@@ -174,11 +174,15 @@ Return strict JSON with fact_vs_story (2 bullets), conduct_audit (2 bullets), ev
       });
     }
 
-    const unlockProgress = await recordActiveDay(
-      supabase,
-      user.id,
-      alreadyCheckedInToday ? 0 : 25,
-    );
+    if (!alreadyCheckedInToday) {
+      await awardXpAndStats(supabase, user.id, "evening_checkin");
+    }
+
+    const { data: updatedProfile } = await supabase
+      .from("user_profiles")
+      .select("active_days, unlocked_level")
+      .eq("id", user.id)
+      .maybeSingle();
 
     return NextResponse.json({
       checkin: savedCheckin,
@@ -186,8 +190,8 @@ Return strict JSON with fact_vs_story (2 bullets), conduct_audit (2 bullets), ev
       conduct_audit: result.conduct_audit.slice(0, 2),
       evidence_win: winText,
       tomorrow_rule: ruleText,
-      active_days: unlockProgress.activeDays,
-      unlocked_level: unlockProgress.unlockedLevel,
+      active_days: updatedProfile?.active_days ?? 0,
+      unlocked_level: updatedProfile?.unlocked_level ?? 1,
     });
   } catch (error) {
     const message =

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowLeft, Check, Lock, Pause, Play, RotateCcw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { recordActiveDay } from "@/lib/unlocks";
+import { awardXpAndStats } from "@/lib/gamification";
 
 const DURATIONS = [5, 10, 15] as const;
 
@@ -47,7 +47,7 @@ export function SoloCalmTimer({
           if (mode === "live" && userId) {
             const supabase = createClient();
             if (supabase) {
-              void recordActiveDay(supabase, userId, 15);
+              void awardXpAndStats(supabase, userId, "solo_calm");
             }
           }
           return 0;

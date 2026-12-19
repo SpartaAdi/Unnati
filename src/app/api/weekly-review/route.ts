@@ -7,14 +7,44 @@ import {
   getGeminiClient,
   missingGeminiKeyMessage,
 } from "@/lib/gemini";
+import { getTopCounts } from "@/lib/gamification";
 
 const WEEKLY_SCHEMA = {
   type: Type.OBJECT,
   properties: {
-    insights: {
+    trigger_reality_check: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description:
+        "2 to 3 crisp bullets comparing Expected vs. Actual triggers spotted this week (bold key phrases).",
+    },
+    deeper_pattern: {
       type: Type.STRING,
       description:
-        "3 crisp plain-English bullet lines summarizing what shifted this week, top bottleneck, and 1 adjustment for next week (bold key phrases).",
+        "1 sharp plain-English sentence naming a possible deeper limiting belief or root pattern noticed.",
+    },
+    suggested_plan_updates: {
+      type: Type.OBJECT,
+      properties: {
+        new_belief: {
+          type: Type.STRING,
+          description: "Optional refined replacement belief to add to the 30-Day Rewire Plan.",
+        },
+        new_action: {
+          type: Type.STRING,
+          description: "Optional tiny daily action (<10 min) micro-update.",
+        },
+        health_rule: {
+          type: Type.STRING,
+          description: "Optional tweak to keep the Health baseline steady.",
+        },
+      },
+      required: ["new_belief", "new_action", "health_rule"],
+    },
+    hrcm_prompt: {
+      type: Type.STRING,
+      description:
+        "1 short encouraging sentence inviting a quick 0-10 HRCM re-score.",
     },
     top_triggers: {
       type: Type.ARRAY,
@@ -22,10 +52,28 @@ const WEEKLY_SCHEMA = {
       description: "Up to 3 recurring triggers spotted this week.",
     },
   },
-  required: ["insights", "top_triggers"],
+  required: [
+    "trigger_reality_check",
+    "deeper_pattern",
+    "suggested_plan_updates",
+    "hrcm_prompt",
+    "top_triggers",
+  ],
 };
 
-export async function POST() {
+interface WeeklyCalibrationOutput {
+  trigger_reality_check: string[];
+  deeper_pattern: string;
+  suggested_plan_updates: {
+    new_belief: string;
+    new_action: string;
+    health_rule: string;
+  };
+  hrcm_prompt: string;
+  top_triggers: string[];
+}
+
+export async function POST(request: Request) {
   const supabase = await createClient();
   if (!supabase) {
     return NextResponse.json(
@@ -48,68 +96,105 @@ export async function POST() {
     );
   }
 
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  let body: { force?: boolean } = {};
+  try {
+    body = (await request.json()) as { force?: boolean };
+  } catch {
+    body = {};
+  }
 
-  const [profileRes, pulsesRes, checkinsRes, latestReviewRes] = await Promise.all([
-    supabase.from("user_profiles").select("*").eq("id", user.id).maybeSingle(),
-    supabase
-      .from("pulse_logs")
-      .select("valence, emotion, trigger_tag, note")
-      .eq("user_id", user.id)
-      .gte("created_at", sevenDaysAgo)
-      .order("created_at", { ascending: false })
-      .limit(40),
-    supabase
-      .from("daily_checkins")
-      .select("evidence_win, tomorrow_anchor")
-      .eq("user_id", user.id)
-      .gte("created_at", sevenDaysAgo)
-      .order("created_at", { ascending: false })
-      .limit(7),
-    supabase
-      .from("weekly_reviews")
-      .select("week_number")
-      .eq("user_id", user.id)
-      .order("week_number", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ]);
+  const sevenDaysAgoIso = new Date(
+    Date.now() - 7 * 24 * 60 * 60 * 1000,
+  ).toISOString();
+
+  const [profileRes, pulsesRes, winsRes, checkinsRes, latestReviewRes] =
+    await Promise.all([
+      supabase
+        .from("user_profiles")
+        .select("*")
+        .eq("id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("pulse_logs")
+        .select("valence, emotion, trigger_tag")
+        .eq("user_id", user.id)
+        .gte("created_at", sevenDaysAgoIso)
+        .limit(80),
+      supabase
+        .from("wins_vault")
+        .select("new_behavior")
+        .eq("user_id", user.id)
+        .gte("created_at", sevenDaysAgoIso)
+        .limit(10),
+      supabase
+        .from("daily_checkins")
+        .select("id")
+        .eq("user_id", user.id)
+        .gte("created_at", sevenDaysAgoIso),
+      supabase
+        .from("weekly_reviews")
+        .select("week_number, created_at")
+        .eq("user_id", user.id)
+        .order("week_number", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+  // Enforce once-per-7-days guard unless manual test trigger (`force: true`)
+  const lastRunMs = latestReviewRes.data?.created_at
+    ? new Date(latestReviewRes.data.created_at).getTime()
+    : 0;
+  const daysSinceLast = (Date.now() - lastRunMs) / (1000 * 60 * 60 * 24);
+  if (lastRunMs > 0 && daysSinceLast < 7 && !body.force) {
+    return NextResponse.json(
+      {
+        error: `Weekly calibration already ran ${Math.floor(daysSinceLast)}d ago. Use Test Trigger if you want to run early.`,
+      },
+      { status: 429 },
+    );
+  }
 
   const pulses = pulsesRes.data ?? [];
   const positiveCount = pulses.filter((p) => p.valence === "positive").length;
   const positiveRatio = pulses.length > 0 ? positiveCount / pulses.length : 0;
-
-  const moodSummary = pulses
-    .slice(0, 15)
-    .map((p) => `${p.valence[0]}:${p.emotion}${p.trigger_tag ? `(${p.trigger_tag})` : ""}`)
+  const aggTriggers = getTopCounts(pulses.map((p) => p.trigger_tag), 5)
+    .map((t) => `${t.label}(${t.count})`)
     .join(", ");
-
-  const winsSummary = (checkinsRes.data ?? [])
-    .map((c) => c.evidence_win)
-    .filter(Boolean)
-    .slice(0, 4)
+  const aggEmotions = getTopCounts(pulses.map((p) => p.emotion), 5)
+    .map((e) => `${e.label}(${e.count})`)
+    .join(", ");
+  const winCount = winsRes.data?.length ?? 0;
+  const winSnippets = (winsRes.data ?? [])
+    .slice(0, 3)
+    .map((w) => w.new_behavior.slice(0, 60))
     .join("; ");
 
   try {
-    const { data: review } = await generateStructuredJson<{
-      insights: string;
-      top_triggers: string[];
-    }>({
-      task: "weekly_review",
-      profileSummary: buildCompactProfileSummary(profileRes.data),
-      taskInstruction:
-        "Run a crisp Weekly Living Calibration. Highlight what improved, what triggered friction, and ONE simple focus adjustment for next week.",
-      prompt: `7-day mood ratio: ${Math.round(positiveRatio * 100)}% positive (${positiveCount}/${pulses.length}).
-Recent moods: ${moodSummary || "Few checks logged"}.
-Check-in wins: ${winsSummary || "None yet"}.
+    const { data: calibration } =
+      await generateStructuredJson<WeeklyCalibrationOutput>({
+        task: "weekly_review",
+        profileSummary: buildCompactProfileSummary(profileRes.data),
+        taskInstruction:
+          "Run a Weekly Living Profile Calibration using ONLY this compact aggregated 7-day summary. Reply in lean, plain-English bullets with zero fluff.",
+        prompt: `7-day aggregated stats:
+- Mood ratio: ${Math.round(positiveRatio * 100)}% positive (${positiveCount}/${pulses.length} checks)
+- Check-ins completed: ${checkinsRes.data?.length ?? 0}
+- Top triggers: ${aggTriggers || "none tagged"}
+- Top emotions: ${aggEmotions || "none logged"}
+- Wins logged: ${winCount} (${winSnippets || "none yet"})
 
-Return strict JSON { insights, top_triggers }.`,
-      schema: WEEKLY_SCHEMA,
-      maxOutputTokens: 800,
-      temperature: 0.35,
-      supabase,
-      userId: user.id,
-    });
+Return strict JSON with trigger_reality_check, deeper_pattern, suggested_plan_updates, hrcm_prompt, and top_triggers.`,
+        schema: WEEKLY_SCHEMA,
+        maxOutputTokens: 800,
+        temperature: 0.35,
+        supabase,
+        userId: user.id,
+      });
+
+    const insightsText = [
+      ...calibration.trigger_reality_check.slice(0, 3),
+      `**Deeper pattern:** ${calibration.deeper_pattern}`,
+    ].join("\n");
 
     const nextWeek = (latestReviewRes.data?.week_number ?? 0) + 1;
 
@@ -119,9 +204,9 @@ Return strict JSON { insights, top_triggers }.`,
         user_id: user.id,
         week_number: nextWeek,
         positive_ratio: Number(positiveRatio.toFixed(2)),
-        top_triggers: review.top_triggers.slice(0, 3),
-        insights: review.insights,
-        profile_updates: {},
+        top_triggers: calibration.top_triggers.slice(0, 3),
+        insights: insightsText,
+        profile_updates: calibration.suggested_plan_updates,
       })
       .select("*")
       .single();
@@ -130,7 +215,10 @@ Return strict JSON { insights, top_triggers }.`,
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ review: saved });
+    return NextResponse.json({
+      review: saved,
+      calibration,
+    });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Could not run weekly review.";

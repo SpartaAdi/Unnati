@@ -14,19 +14,25 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Define } from "@/components/define";
+import { EvolutionTimeline } from "@/components/evolution-timeline";
 import { PageHeader } from "@/components/page-header";
 import { PageTransition } from "@/components/page-transition";
 import { RfbaEditor } from "@/components/rfba-editor";
+import { SearchableGlossary } from "@/components/searchable-glossary";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { UnlockAllToggle } from "@/components/unlock-all-toggle";
+import { XpBar } from "@/components/xp-bar";
 import { signOut } from "@/lib/auth/actions";
 import { getDashboardSnapshot } from "@/lib/data/queries";
 
 export const dynamic = "force-dynamic";
 
 export default async function MePage() {
-  const { mode, email, profile, usage } = await getDashboardSnapshot();
+  const { mode, email, profile, stats, evolution, usage } =
+    await getDashboardSnapshot();
   const rfba = profile?.rfba_map ?? {};
+  const xpTotal = stats?.xp ?? profile?.xp ?? 0;
+  const streakDays = stats?.streak_days ?? 0;
 
   return (
     <PageTransition>
@@ -42,6 +48,9 @@ export default async function MePage() {
             "Switch Light/Dark theme, replay the App Tour, and track AI usage under Settings.",
           ]}
         />
+
+        {/* Animated XP Ladder */}
+        <XpBar xp={xpTotal} streakDays={streakDays} />
 
         {/* Recommended 30-Day Sprint Pillar */}
         <section className="bento-card p-5">
@@ -165,6 +174,12 @@ export default async function MePage() {
         {profile && (
           <RfbaEditor profileId={profile.id} initialMap={rfba} mode={mode} />
         )}
+
+        {/* Profile Evolution Timeline */}
+        <EvolutionTimeline entries={evolution} />
+
+        {/* Searchable Plain-English Glossary */}
+        <SearchableGlossary />
 
         {/* Settings Card: Theme, Unlock All, AI Usage Monitor, Tour Replay */}
         <section id="settings" className="bento-card space-y-5 p-5">

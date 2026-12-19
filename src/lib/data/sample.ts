@@ -2,9 +2,12 @@ import type {
   ApiUsageLog,
   ConfidenceTransfer,
   DailyCheckin,
+  EqSnapshot,
   MorningQuestion,
+  ProfileEvolutionEntry,
   PulseLog,
   UserProfile,
+  UserStats,
   WeeklyReview,
   WinEntry,
 } from "@/types/database";
@@ -158,3 +161,53 @@ export const SAMPLE_MORNING_QUESTION: MorningQuestion = {
 };
 
 export const SAMPLE_TRANSFERS: ConfidenceTransfer[] = [];
+
+export const SAMPLE_STATS: UserStats = {
+  user_id: "preview-user",
+  xp: 185,
+  level: 2,
+  streak_days: 4,
+  last_streak_date: "2026-12-19",
+  sos_reset_count: 1,
+  last_eq_score: 62,
+  last_eq_delta: 6,
+  last_milestone_key: null,
+  updated_at: "2026-12-19T18:00:00.000Z",
+};
+
+export const SAMPLE_EQ_SNAPSHOTS: EqSnapshot[] = [
+  {
+    id: "eq-1",
+    user_id: "preview-user",
+    snapshot_date: "2026-12-13",
+    score: 56,
+    awareness: 12,
+    stability: 16,
+    self_control: 13,
+    reframing: 15,
+    created_at: "2026-12-13T18:00:00.000Z",
+  },
+  {
+    id: "eq-2",
+    user_id: "preview-user",
+    snapshot_date: "2026-12-19",
+    score: 62,
+    awareness: 15,
+    stability: 18,
+    self_control: 14,
+    reframing: 15,
+    created_at: "2026-12-19T18:00:00.000Z",
+  },
+];
+
+export const SAMPLE_EVOLUTION: ProfileEvolutionEntry[] = [
+  {
+    id: "ev-1",
+    user_id: "preview-user",
+    version: 1,
+    summary: "Baseline dossier created from 2-stage diagnostic.",
+    hrcm_scores: { health: 7, relationships: 6, career: 8, money: 5 },
+    changes: {},
+    created_at: "2026-12-01T00:00:00.000Z",
+  },
+];
