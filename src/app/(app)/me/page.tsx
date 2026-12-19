@@ -18,6 +18,7 @@ import { PageHeader } from "@/components/page-header";
 import { PageTransition } from "@/components/page-transition";
 import { RfbaEditor } from "@/components/rfba-editor";
 import { ThemeSwitcher } from "@/components/theme-switcher";
+import { UnlockAllToggle } from "@/components/unlock-all-toggle";
 import { signOut } from "@/lib/auth/actions";
 import { getDashboardSnapshot } from "@/lib/data/queries";
 
@@ -165,12 +166,12 @@ export default async function MePage() {
           <RfbaEditor profileId={profile.id} initialMap={rfba} mode={mode} />
         )}
 
-        {/* Settings Card: Theme, AI Usage Monitor, Tour Replay */}
-        <section className="bento-card space-y-5 p-5">
+        {/* Settings Card: Theme, Unlock All, AI Usage Monitor, Tour Replay */}
+        <section id="settings" className="bento-card space-y-5 p-5">
           <div>
             <h2 className="text-sm font-semibold text-ink">Settings</h2>
             <p className="mt-0.5 text-xs text-ink-muted">
-              Appearance, tour replay &amp; AI spend monitor.
+              Appearance, unlocks, reminders &amp; AI spend monitor.
             </p>
           </div>
 
@@ -180,6 +181,14 @@ export default async function MePage() {
             </p>
             <ThemeSwitcher />
           </div>
+
+          {profile && (
+            <UnlockAllToggle
+              profileId={profile.id}
+              mode={mode}
+              initialValue={Boolean(profile.unlock_all_override)}
+            />
+          )}
 
           <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
             <div className="flex items-center justify-between gap-2">

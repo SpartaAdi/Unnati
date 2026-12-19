@@ -1,9 +1,12 @@
 import type {
   ApiUsageLog,
+  ConfidenceTransfer,
   DailyCheckin,
+  MorningQuestion,
   PulseLog,
   UserProfile,
   WeeklyReview,
+  WinEntry,
 } from "@/types/database";
 
 export const SAMPLE_PROFILE: UserProfile = {
@@ -55,6 +58,11 @@ export const SAMPLE_PROFILE: UserProfile = {
   },
   xp: 140,
   level: 1,
+  active_days: 2,
+  last_active_date: "2026-12-19",
+  unlocked_level: 1,
+  unlock_all_override: false,
+  celebrated_level: 1,
   morning_read_date: null,
   say_yes_date: null,
   tour_completed_at: "2026-12-01T00:00:00.000Z",
@@ -128,3 +136,25 @@ export const SAMPLE_WEEKLY_REVIEW: WeeklyReview = {
 };
 
 export const SAMPLE_USAGE_LOGS: ApiUsageLog[] = [];
+
+export const SAMPLE_WINS: WinEntry[] = [
+  {
+    id: "win-1",
+    user_id: "preview-user",
+    situation: "Received blunt feedback in Slack",
+    new_behavior: "Paused 3 breaths before replying calmly.",
+    source: "checkin",
+    created_at: "2026-12-19T18:00:00.000Z",
+  },
+];
+
+export const SAMPLE_MORNING_QUESTION: MorningQuestion = {
+  id: "mq-1",
+  user_id: "preview-user",
+  question_date: "2026-12-19",
+  question: "If you didn't need to impress anyone today, how would you move slower?",
+  answer: null,
+  created_at: "2026-12-19T07:00:00.000Z",
+};
+
+export const SAMPLE_TRANSFERS: ConfidenceTransfer[] = [];

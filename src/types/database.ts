@@ -61,6 +61,11 @@ export interface Database {
           rfba_map: RfbaMap;
           xp: number;
           level: number;
+          active_days: number;
+          last_active_date: string | null;
+          unlocked_level: number;
+          unlock_all_override: boolean;
+          celebrated_level: number;
           morning_read_date: string | null;
           say_yes_date: string | null;
           tour_completed_at: string | null;
@@ -81,6 +86,11 @@ export interface Database {
           rfba_map?: RfbaMap;
           xp?: number;
           level?: number;
+          active_days?: number;
+          last_active_date?: string | null;
+          unlocked_level?: number;
+          unlock_all_override?: boolean;
+          celebrated_level?: number;
           morning_read_date?: string | null;
           say_yes_date?: string | null;
           tour_completed_at?: string | null;
@@ -101,6 +111,11 @@ export interface Database {
           rfba_map?: RfbaMap;
           xp?: number;
           level?: number;
+          active_days?: number;
+          last_active_date?: string | null;
+          unlocked_level?: number;
+          unlock_all_override?: boolean;
+          celebrated_level?: number;
           morning_read_date?: string | null;
           say_yes_date?: string | null;
           tour_completed_at?: string | null;
@@ -286,6 +301,87 @@ export interface Database {
         };
         Relationships: [];
       };
+      wins_vault: {
+        Row: {
+          id: string;
+          user_id: string;
+          situation: string;
+          new_behavior: string;
+          source: "manual" | "checkin";
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          situation: string;
+          new_behavior: string;
+          source?: "manual" | "checkin";
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          situation?: string;
+          new_behavior?: string;
+          source?: "manual" | "checkin";
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      morning_questions: {
+        Row: {
+          id: string;
+          user_id: string;
+          question_date: string;
+          question: string;
+          answer: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          question_date: string;
+          question: string;
+          answer?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          question_date?: string;
+          question?: string;
+          answer?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      confidence_transfers: {
+        Row: {
+          id: string;
+          user_id: string;
+          source_area: string;
+          certainty_feeling: string;
+          target_action: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          source_area: string;
+          certainty_feeling: string;
+          target_action: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          source_area?: string;
+          certainty_feeling?: string;
+          target_action?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -301,3 +397,8 @@ export type WeeklyReview = Database["public"]["Tables"]["weekly_reviews"]["Row"]
 export type ApiUsageLog = Database["public"]["Tables"]["api_usage_logs"]["Row"];
 export type ReminderSettings =
   Database["public"]["Tables"]["reminder_settings"]["Row"];
+export type WinEntry = Database["public"]["Tables"]["wins_vault"]["Row"];
+export type MorningQuestion =
+  Database["public"]["Tables"]["morning_questions"]["Row"];
+export type ConfidenceTransfer =
+  Database["public"]["Tables"]["confidence_transfers"]["Row"];

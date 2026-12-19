@@ -7,6 +7,7 @@ import {
   getGeminiClient,
   missingGeminiKeyMessage,
 } from "@/lib/gemini";
+import { recordActiveDay } from "@/lib/unlocks";
 
 const CHECKIN_SCHEMA = {
   type: Type.OBJECT,
@@ -164,14 +165,20 @@ Return strict JSON with fact_vs_story (2 bullets), conduct_audit (2 bullets), ev
       return NextResponse.json({ error: saveError.message }, { status: 500 });
     }
 
-    if (!alreadyCheckedInToday) {
-      const nextXp = (profile?.xp ?? 0) + 25;
-      const nextLevel = Math.max(1, Math.floor(nextXp / 200) + 1);
-      await supabase
-        .from("user_profiles")
-        .update({ xp: nextXp, level: nextLevel })
-        .eq("id", user.id);
+    if (winText) {
+      await supabase.from("wins_vault").insert({
+        user_id: user.id,
+        situation: "Evening Check-In",
+        new_behavior: winText,
+        source: "checkin",
+      });
     }
+
+    const unlockProgress = await recordActiveDay(
+      supabase,
+      user.id,
+      alreadyCheckedInToday ? 0 : 25,
+    );
 
     return NextResponse.json({
       checkin: savedCheckin,
@@ -179,6 +186,8 @@ Return strict JSON with fact_vs_story (2 bullets), conduct_audit (2 bullets), ev
       conduct_audit: result.conduct_audit.slice(0, 2),
       evidence_win: winText,
       tomorrow_rule: ruleText,
+      active_days: unlockProgress.activeDays,
+      unlocked_level: unlockProgress.unlockedLevel,
     });
   } catch (error) {
     const message =

@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { ArrowRight, GitBranch, HeartPulse, Layers, Pencil } from "lucide-react";
+import { ArrowRight, GitBranch, HeartPulse, Layers, Pencil, Wind } from "lucide-react";
+import { ConfidenceTransferCard } from "@/components/confidence-transfer-card";
 import { Define } from "@/components/define";
 import { PageHeader } from "@/components/page-header";
 import { PageTransition } from "@/components/page-transition";
+import { WinsVaultCard } from "@/components/wins-vault-card";
 import { getDashboardSnapshot } from "@/lib/data/queries";
 import { HRCM_PILLARS } from "@/lib/onboarding/constants";
+import { getEffectiveLevel, LEVEL_THRESHOLDS } from "@/lib/unlocks";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +17,12 @@ function normalizeTenScale(score?: number) {
 }
 
 export default async function BlueprintPage() {
-  const { mode, profile } = await getDashboardSnapshot();
+  const { mode, userId, profile, wins, confidenceTransfers } =
+    await getDashboardSnapshot();
   const scores = profile?.hrcm_scores ?? {};
   const rfba = profile?.rfba_map ?? {};
+  const effectiveLevel = getEffectiveLevel(profile);
+  const activeDays = profile?.active_days ?? 0;
 
   return (
     <PageTransition>
@@ -198,6 +204,48 @@ export default async function BlueprintPage() {
             </div>
           </div>
         </section>
+
+        {/* Level 2: Wins Vault */}
+        <WinsVaultCard
+          mode={mode}
+          userId={userId}
+          unlocked={effectiveLevel >= 2}
+          activeDays={activeDays}
+          requiredDays={LEVEL_THRESHOLDS[2]}
+          initialWins={wins}
+        />
+
+        {/* Level 3: Confidence Transfer */}
+        <ConfidenceTransferCard
+          mode={mode}
+          userId={userId}
+          activePillar={profile?.active_pillar ?? "your focus pillar"}
+          unlocked={effectiveLevel >= 3}
+          activeDays={activeDays}
+          requiredDays={LEVEL_THRESHOLDS[3]}
+          initialTransfers={confidenceTransfers}
+        />
+
+        {/* Level 3 Quick Chip: Solo Calm Timer */}
+        <Link
+          href="/calm"
+          className="bento-card flex min-h-[60px] items-center justify-between gap-3 px-5 py-4 transition active:scale-[0.99]"
+        >
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-soft text-emerald">
+              <Wind className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-ink">Solo Calm Timer</p>
+              <p className="text-xs text-ink-secondary">
+                5 / 10 / 15-min silence practice
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[10px] font-semibold text-ink-muted">
+            {effectiveLevel >= 3 ? "Open" : "Lvl 3"}
+          </span>
+        </Link>
       </div>
     </PageTransition>
   );

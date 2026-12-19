@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Check, Sparkles, Sun } from "lucide-react";
 import { Define } from "@/components/define";
 import { createClient } from "@/lib/supabase/client";
+import { recordActiveDay } from "@/lib/unlocks";
 import type { RfbaMap } from "@/types/database";
 
 interface MorningReadCardProps {
@@ -57,16 +58,14 @@ export function MorningReadCard({
       if (mode !== "live") return;
       const supabase = createClient();
       if (!supabase) return;
-      const nextLevel = Math.max(1, Math.floor(nextXp / 200) + 1);
       await supabase
         .from("user_profiles")
         .update({
           morning_read_date: todayIso,
           say_yes_date: todayIso,
-          xp: nextXp,
-          level: nextLevel,
         })
         .eq("id", profileId);
+      await recordActiveDay(supabase, profileId, 15);
       setSayYes(true);
       router.refresh();
     } finally {

@@ -2,12 +2,16 @@ import { Flame, Sparkles } from "lucide-react";
 import { Define } from "@/components/define";
 import { PageHeader } from "@/components/page-header";
 import { PageTransition } from "@/components/page-transition";
+import { WeeklyCalibrationCard } from "@/components/weekly-calibration-card";
 import { getDashboardSnapshot } from "@/lib/data/queries";
+import { getEffectiveLevel, LEVEL_THRESHOLDS } from "@/lib/unlocks";
 
 export const dynamic = "force-dynamic";
 
 export default async function TrendsPage() {
-  const { mode, latestReview, pulses } = await getDashboardSnapshot();
+  const { mode, latestReview, pulses, profile } = await getDashboardSnapshot();
+  const effectiveLevel = getEffectiveLevel(profile);
+  const activeDays = profile?.active_days ?? 0;
   const ratioPct = latestReview
     ? Math.round(latestReview.positive_ratio * 100)
     : pulses.length > 0
@@ -101,6 +105,14 @@ export default async function TrendsPage() {
             </p>
           )}
         </section>
+
+        {/* Level 3: Weekly Living Calibration */}
+        <WeeklyCalibrationCard
+          mode={mode}
+          unlocked={effectiveLevel >= 3}
+          activeDays={activeDays}
+          requiredDays={LEVEL_THRESHOLDS[3]}
+        />
 
         {/* Rhythm Preview */}
         <section className="bento-card p-5">

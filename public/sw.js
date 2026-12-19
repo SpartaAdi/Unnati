@@ -1,5 +1,5 @@
-const CACHE_NAME = "unnati-shell-v3";
-const PRECACHE_URLS = ["/", "/blueprint", "/trends", "/me", "/me/reminders", "/pulse"];
+const CACHE_NAME = "unnati-shell-v4";
+const PRECACHE_URLS = ["/", "/blueprint", "/trends", "/me", "/me/reminders", "/pulse", "/calm"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

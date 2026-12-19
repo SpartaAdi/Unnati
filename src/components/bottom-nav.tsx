@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
 import { Compass, Plus, Sun, TrendingUp, User } from "lucide-react";
 import { QuickActionSheet } from "@/components/quick-action-sheet";
+import type { UnlockLevel } from "@/lib/unlocks";
 
 const LEFT_TABS = [
   { href: "/", label: "Today", icon: Sun },
@@ -55,7 +56,13 @@ function TabLink({
   );
 }
 
-export function BottomNav() {
+export function BottomNav({
+  effectiveLevel = 1,
+  activeDays = 0,
+}: {
+  effectiveLevel?: UnlockLevel;
+  activeDays?: number;
+}) {
   const pathname = usePathname();
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -104,7 +111,13 @@ export function BottomNav() {
       </nav>
 
       <AnimatePresence>
-        {sheetOpen && <QuickActionSheet onClose={() => setSheetOpen(false)} />}
+        {sheetOpen && (
+          <QuickActionSheet
+            onClose={() => setSheetOpen(false)}
+            effectiveLevel={effectiveLevel}
+            activeDays={activeDays}
+          />
+        )}
       </AnimatePresence>
     </>
   );

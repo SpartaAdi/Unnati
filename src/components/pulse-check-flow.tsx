@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Check, Sparkles, Wind } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { recordActiveDay } from "@/lib/unlocks";
 import type { PulseValence } from "@/types/database";
 
 const EMOTIONS: Record<PulseValence, string[]> = {
@@ -29,7 +30,6 @@ interface PulseCheckFlowProps {
 export function PulseCheckFlow({
   mode = "live",
   userId,
-  currentXp = 0,
   embedded = false,
   onComplete,
 }: PulseCheckFlowProps) {
@@ -101,12 +101,7 @@ export function PulseCheckFlow({
             return;
           }
 
-          const nextXp = currentXp + 10;
-          const nextLevel = Math.max(1, Math.floor(nextXp / 200) + 1);
-          await supabase
-            .from("user_profiles")
-            .update({ xp: nextXp, level: nextLevel })
-            .eq("id", uid);
+          await recordActiveDay(supabase, uid, 10);
 
           router.refresh();
         } catch {

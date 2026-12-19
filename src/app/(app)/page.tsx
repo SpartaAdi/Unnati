@@ -1,11 +1,18 @@
 import Link from "next/link";
-import { Activity, Bell, Clock, Plus, Sparkles } from "lucide-react";
+import { Activity, Bell, Clock, Plus, Sparkles, Wind } from "lucide-react";
+import { ComingUpNextCard } from "@/components/coming-up-next-card";
 import { Define } from "@/components/define";
 import { EveningCheckinCard } from "@/components/evening-checkin-card";
+import { MorningQuestionCard } from "@/components/morning-question-card";
 import { MorningReadCard } from "@/components/morning-read-card";
 import { PageHeader } from "@/components/page-header";
 import { PageTransition } from "@/components/page-transition";
 import { getDashboardSnapshot } from "@/lib/data/queries";
+import {
+  getEffectiveLevel,
+  getNextUnlockInfo,
+  LEVEL_THRESHOLDS,
+} from "@/lib/unlocks";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +24,12 @@ function formatShortTime(iso: string) {
 }
 
 export default async function TodayPage() {
-  const { mode, profile, todayPulses, pulses, latestCheckin } =
+  const { mode, profile, todayPulses, pulses, latestCheckin, morningQuestion } =
     await getDashboardSnapshot();
+
+  const effectiveLevel = getEffectiveLevel(profile);
+  const nextUnlock = getNextUnlockInfo(profile);
+  const activeDays = profile?.active_days ?? 0;
 
   const positiveCount = todayPulses.filter((p) => p.valence === "positive").length;
   const negativeCount = todayPulses.filter((p) => p.valence === "negative").length;
@@ -74,6 +85,34 @@ export default async function TodayPage() {
             initialReadDone={profile.morning_read_date === todayIso}
           />
         )}
+
+        {/* Quick Level 3 Chip: Solo Calm Timer */}
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/calm"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-4 text-xs font-semibold text-ink transition active:scale-95"
+          >
+            <Wind className="h-3.5 w-3.5 text-emerald" />
+            Solo Calm Timer
+            {effectiveLevel < 3 && (
+              <span className="ml-1 rounded-full bg-surface-muted px-1.5 py-0.5 text-[9px] text-ink-muted">
+                Lvl 3
+              </span>
+            )}
+          </Link>
+        </div>
+
+        {/* Coming Up Next Progress Card */}
+        {nextUnlock && <ComingUpNextCard info={nextUnlock} />}
+
+        {/* Level 3: Morning Deep Question */}
+        <MorningQuestionCard
+          mode={mode}
+          unlocked={effectiveLevel >= 3}
+          activeDays={activeDays}
+          requiredDays={LEVEL_THRESHOLDS[3]}
+          initialQuestion={morningQuestion}
+        />
 
         {/* Today's Mood Check Ratio + Fast CTA */}
         <section className="grid grid-cols-2 gap-3">
