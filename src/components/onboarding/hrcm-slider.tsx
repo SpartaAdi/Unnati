@@ -12,7 +12,7 @@ interface HrcmSliderProps {
 export function HrcmSlider({ pillar, value, onChange }: HrcmSliderProps) {
   const pct = (value / 10) * 100;
   const trackStyle: CSSProperties = {
-    background: `linear-gradient(to right, ${pillar.sliderHex} 0%, ${pillar.sliderHex} ${pct}%, #F4F2EC ${pct}%, #F4F2EC 100%)`,
+    background: `linear-gradient(to right, ${pillar.sliderHex} 0%, ${pillar.sliderHex} ${pct}%, var(--surface-muted) ${pct}%, var(--surface-muted) 100%)`,
     ["--slider-color" as string]: pillar.sliderHex,
   };
 
