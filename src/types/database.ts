@@ -1,0 +1,206 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type PulseValence = "positive" | "negative";
+
+export type HrcmPillarKey = "health" | "relationships" | "career" | "money";
+
+export interface HrcmScores {
+  health?: number;
+  relationships?: number;
+  career?: number;
+  money?: number;
+}
+
+export interface FactVsStory {
+  fact?: string;
+  story?: string;
+  reframe?: string;
+}
+
+export interface RfbaMap {
+  result?: string;
+  old_feelings?: string[];
+  new_feelings?: string[];
+  old_beliefs?: string[];
+  new_beliefs?: string[];
+  daily_actions?: string[];
+  health_maintenance?: string;
+}
+
+export interface Database {
+  public: {
+    Tables: {
+      user_profiles: {
+        Row: {
+          id: string;
+          version: number;
+          hrcm_scores: HrcmScores;
+          strengths: string[];
+          top_patterns: string[];
+          root_beliefs: string[];
+          blind_spots: string[];
+          friction_chips: string[];
+          sprint_context: string | null;
+          active_pillar: string | null;
+          rfba_map: RfbaMap;
+          onboarding_completed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          version?: number;
+          hrcm_scores?: HrcmScores;
+          strengths?: string[];
+          top_patterns?: string[];
+          root_beliefs?: string[];
+          blind_spots?: string[];
+          friction_chips?: string[];
+          sprint_context?: string | null;
+          active_pillar?: string | null;
+          rfba_map?: RfbaMap;
+          onboarding_completed_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          version?: number;
+          hrcm_scores?: HrcmScores;
+          strengths?: string[];
+          top_patterns?: string[];
+          root_beliefs?: string[];
+          blind_spots?: string[];
+          friction_chips?: string[];
+          sprint_context?: string | null;
+          active_pillar?: string | null;
+          rfba_map?: RfbaMap;
+          onboarding_completed_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      pulse_logs: {
+        Row: {
+          id: string;
+          user_id: string;
+          valence: PulseValence;
+          emotion: string;
+          trigger_tag: string | null;
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          valence: PulseValence;
+          emotion: string;
+          trigger_tag?: string | null;
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          valence?: PulseValence;
+          emotion?: string;
+          trigger_tag?: string | null;
+          note?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      daily_checkins: {
+        Row: {
+          id: string;
+          user_id: string;
+          day_number: number;
+          raw_input: string;
+          positive_count: number;
+          negative_count: number;
+          fact_vs_story: FactVsStory;
+          conduct_audit: string | null;
+          hooponopono_script: string | null;
+          evidence_win: string | null;
+          tomorrow_anchor: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          day_number: number;
+          raw_input: string;
+          positive_count?: number;
+          negative_count?: number;
+          fact_vs_story?: FactVsStory;
+          conduct_audit?: string | null;
+          hooponopono_script?: string | null;
+          evidence_win?: string | null;
+          tomorrow_anchor?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          day_number?: number;
+          raw_input?: string;
+          positive_count?: number;
+          negative_count?: number;
+          fact_vs_story?: FactVsStory;
+          conduct_audit?: string | null;
+          hooponopono_script?: string | null;
+          evidence_win?: string | null;
+          tomorrow_anchor?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      weekly_reviews: {
+        Row: {
+          id: string;
+          user_id: string;
+          week_number: number;
+          positive_ratio: number;
+          top_triggers: string[];
+          insights: string | null;
+          profile_updates: Record<string, Json>;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          week_number: number;
+          positive_ratio?: number;
+          top_triggers?: string[];
+          insights?: string | null;
+          profile_updates?: Record<string, Json>;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          week_number?: number;
+          positive_ratio?: number;
+          top_triggers?: string[];
+          insights?: string | null;
+          profile_updates?: Record<string, Json>;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: Record<string, never>;
+    Functions: Record<string, never>;
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
+  };
+}
+
+export type UserProfile = Database["public"]["Tables"]["user_profiles"]["Row"];
+export type PulseLog = Database["public"]["Tables"]["pulse_logs"]["Row"];
+export type DailyCheckin = Database["public"]["Tables"]["daily_checkins"]["Row"];
+export type WeeklyReview = Database["public"]["Tables"]["weekly_reviews"]["Row"];
