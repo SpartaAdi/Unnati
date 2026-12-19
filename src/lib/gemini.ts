@@ -129,13 +129,16 @@ export async function generateStructuredJson<T>({
     usage?.candidatesTokenCount ?? estimateTokens(rawText);
 
   if (supabase && userId) {
-    await supabase.from("api_usage_logs").insert({
+    const { error: logError } = await supabase.from("api_usage_logs").insert({
       user_id: userId,
       task,
       model,
       input_tokens: inputTokens,
       output_tokens: outputTokens,
     });
+    if (logError) {
+      console.error("[gemini usage log failed]", logError.message);
+    }
   }
 
   return { data, model, inputTokens, outputTokens };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Award, Check, Loader2, Sparkles, X } from "lucide-react";
@@ -39,8 +39,11 @@ export function SprintGraduationModal({
   );
   const [error, setError] = useState<string | null>(null);
   const [graduated, setGraduated] = useState(false);
+  const inFlightRef = useRef(false);
 
   const generateReview = async () => {
+    if (loading || inFlightRef.current) return;
+    inFlightRef.current = true;
     setLoading(true);
     setError(null);
     try {
@@ -67,6 +70,7 @@ export function SprintGraduationModal({
     } catch {
       setError("Network error generating Sprint review.");
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   };
@@ -150,7 +154,7 @@ export function SprintGraduationModal({
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close graduation modal"
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-muted text-ink-secondary"
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-muted text-ink-secondary"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -234,7 +238,7 @@ export function SprintGraduationModal({
                       key={pillar}
                       type="button"
                       onClick={() => setNextPillar(pillar)}
-                      className={`min-h-[42px] rounded-xl border text-xs font-semibold transition ${
+                      className={`min-h-[44px] rounded-xl border text-xs font-semibold transition ${
                         nextPillar === pillar
                           ? "border-emerald bg-emerald text-white"
                           : "border-border-subtle bg-canvas text-ink-secondary"

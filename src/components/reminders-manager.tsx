@@ -415,7 +415,7 @@ export function RemindersManager({
           <button
             type="button"
             onClick={handleResetSlots}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold text-ink-muted hover:text-ink"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 text-[11px] font-semibold text-ink-muted hover:text-ink"
           >
             <RotateCcw className="h-3 w-3" />
             Default 3h
@@ -441,14 +441,14 @@ export function RemindersManager({
                 value={slot}
                 aria-label={`Reminder slot ${index + 1}`}
                 onChange={(e) => handleSlotChange(index, e.target.value)}
-                className="min-h-[40px] flex-1 bg-transparent text-base font-semibold tabular-nums text-ink focus:outline-none"
+                className="min-h-[44px] flex-1 bg-transparent text-base font-semibold tabular-nums text-ink focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => handleRemoveSlot(index)}
                 disabled={slots.length <= MIN_REMINDER_SLOTS}
                 aria-label={`Remove slot ${slot}`}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-muted transition hover:text-coral disabled:opacity-30"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-muted transition hover:text-coral disabled:opacity-30"
               >
                 <Trash2 className="h-4 w-4" />
               </button>

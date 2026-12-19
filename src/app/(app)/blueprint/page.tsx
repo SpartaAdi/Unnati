@@ -112,7 +112,7 @@ export default async function BlueprintPage() {
             </div>
             <Link
               href="/me"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition active:scale-95"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink transition active:scale-95"
             >
               <Pencil className="h-3 w-3" />
               Edit

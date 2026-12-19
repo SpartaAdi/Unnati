@@ -63,7 +63,7 @@ export function OfflineSyncWatcher({ userId }: { userId: string | null }) {
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -12 }}
-          className="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-[340px] items-center justify-center gap-2 rounded-full bg-emerald px-4 py-2 text-xs font-semibold text-white shadow-lg"
+          className="fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-50 mx-auto flex max-w-[340px] items-center justify-center gap-2 rounded-full bg-emerald px-4 py-2.5 text-xs font-semibold text-white shadow-lg"
         >
           <CloudUpload className="h-3.5 w-3.5" />
           Synced {syncedCount} offline Mood Check{syncedCount === 1 ? "" : "s"}

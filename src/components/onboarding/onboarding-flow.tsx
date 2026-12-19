@@ -68,6 +68,7 @@ export function OnboardingFlow({
   );
   const endRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const inFlightRef = useRef(false);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -86,6 +87,8 @@ export function OnboardingFlow({
   };
 
   const runSynthesis = async (transcript: InterviewMessage[]) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setStage("synthesizing");
     setLastAction("synthesize");
     setAiError(null);
@@ -115,10 +118,14 @@ export function OnboardingFlow({
     } catch {
       setStage("interview");
       setAiError("Network error while synthesizing your dossier. Please retry.");
+    } finally {
+      inFlightRef.current = false;
     }
   };
 
   const requestNextQuestion = async (history: InterviewMessage[]) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setLoadingAI(true);
     setLastAction("interview");
     setAiError(null);
@@ -145,6 +152,7 @@ export function OnboardingFlow({
       }
 
       if (data.done || !data.question) {
+        inFlightRef.current = false;
         await runSynthesis(history);
         return;
       }
@@ -163,6 +171,7 @@ export function OnboardingFlow({
     } catch {
       setAiError("Network error while contacting Gemini. Please retry.");
     } finally {
+      inFlightRef.current = false;
       setLoadingAI(false);
     }
   };

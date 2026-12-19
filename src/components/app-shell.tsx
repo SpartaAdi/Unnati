@@ -17,7 +17,7 @@ export function AppShell({
   return (
     <div className="min-h-dvh bg-canvas">
       <OfflineSyncWatcher userId={userId} />
-      <main className="mx-auto w-full max-w-[440px] px-4 pb-32 safe-pt">
+      <main className="mx-auto w-full max-w-[440px] overflow-x-clip px-4 pb-36 safe-pt">
         {children}
       </main>
       <BottomNav effectiveLevel={effectiveLevel} activeDays={activeDays} />

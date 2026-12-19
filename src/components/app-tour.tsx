@@ -218,7 +218,7 @@ export function AppTour({
                 ].map((item) => (
                   <div
                     key={item.label}
-                    className="flex items-center justify-between rounded-2xl border border-border-subtle bg-canvas px-4 py-3"
+                    className="flex items-center justify-between rounded-2xl border border-border-subtle bg-canvas px-4 py-2"
                   >
                     <p className="text-sm font-semibold text-ink">{item.label}</p>
                     <span

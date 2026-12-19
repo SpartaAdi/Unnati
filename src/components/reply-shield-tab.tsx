@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Check, Copy, Loader2, Shield, Sparkles } from "lucide-react";
 
 export function ReplyShieldTab() {
@@ -13,10 +13,13 @@ export function ReplyShieldTab() {
     calm_rewrite: string;
   } | null>(null);
 
+  const inFlightRef = useRef(false);
+
   const handleCheck = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!message.trim() || loading) return;
+    if (!message.trim() || loading || inFlightRef.current) return;
 
+    inFlightRef.current = true;
     setLoading(true);
     setError(null);
     setCopied(false);
@@ -46,6 +49,7 @@ export function ReplyShieldTab() {
     } catch {
       setError("Network error checking message.");
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   };
@@ -124,7 +128,7 @@ export function ReplyShieldTab() {
               <button
                 type="button"
                 onClick={() => void handleCopy()}
-                className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-surface px-3 text-[11px] font-semibold text-ink transition active:scale-95"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-surface px-3.5 text-xs font-semibold text-ink transition active:scale-95"
               >
                 {copied ? (
                   <>

@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { Define } from "@/components/define";
 import type { RfbaMap } from "@/types/database";
 
 interface RfbaEditorProps {
@@ -112,7 +113,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
         return;
       }
 
-      setSavedToast("RFBA map updated.");
+      setSavedToast("30-Day Rewire Plan updated.");
       setEditing(false);
       router.refresh();
     } finally {
@@ -138,7 +139,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
         <div className="flex items-center gap-2">
           <GitBranch className="h-4 w-4 text-indigo" />
           <h2 className="text-sm font-semibold text-ink">
-            30-Day Rewire Plan
+            <Define term="30-Day Rewire Plan">30-Day Rewire Plan</Define>
           </h2>
         </div>
 
@@ -149,7 +150,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
               setSavedToast(null);
               setEditing(true);
             }}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink transition active:scale-95"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-subtle bg-canvas px-4 text-xs font-semibold text-ink transition active:scale-95"
           >
             <Pencil className="h-3.5 w-3.5" />
             Edit
@@ -159,7 +160,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
             type="button"
             onClick={handleCancel}
             aria-label="Cancel editing"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-muted text-ink-secondary transition active:scale-95"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-muted text-ink-secondary transition active:scale-95"
           >
             <X className="h-4 w-4" />
           </button>

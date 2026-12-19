@@ -85,6 +85,7 @@ export function EveningCheckinCard({
   });
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const inFlightRef = useRef(false);
   const total = positiveCount + negativeCount;
   const pct = total > 0 ? Math.round((positiveCount / total) * 100) : null;
 
@@ -134,8 +135,9 @@ export function EveningCheckinCard({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     const trimmed = rawInput.trim();
-    if (!trimmed || submitting) return;
+    if (!trimmed || submitting || inFlightRef.current) return;
 
+    inFlightRef.current = true;
     setSubmitting(true);
     setError(null);
 
@@ -179,6 +181,7 @@ export function EveningCheckinCard({
     } catch {
       setError("Network error while saving check-in.");
     } finally {
+      inFlightRef.current = false;
       setSubmitting(false);
     }
   };
@@ -212,7 +215,7 @@ export function EveningCheckinCard({
             type="button"
             onClick={toggleMic}
             aria-label={listening ? "Stop voice input" : "Start voice input"}
-            className={`absolute right-2.5 bottom-2.5 flex h-10 w-10 items-center justify-center rounded-xl transition active:scale-95 ${
+            className={`absolute right-2.5 bottom-2.5 flex h-11 w-11 items-center justify-center rounded-xl transition active:scale-95 ${
               listening
                 ? "bg-coral text-white animate-pulse"
                 : "bg-surface text-ink-secondary border border-border-subtle"

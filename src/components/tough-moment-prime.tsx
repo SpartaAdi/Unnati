@@ -43,7 +43,7 @@ export function ToughMomentPrime({
       <button
         type="button"
         onClick={handleOpen}
-        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-indigo/25 bg-indigo-soft px-4 text-xs font-semibold text-indigo transition active:scale-95"
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-indigo/25 bg-indigo-soft px-4 text-xs font-semibold text-indigo transition active:scale-95"
       >
         <Wind className="h-3.5 w-3.5" />
         Tough Moment Prime · 30s

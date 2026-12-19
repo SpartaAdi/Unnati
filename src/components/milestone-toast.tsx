@@ -47,7 +47,7 @@ export function MilestoneToast({
           exit={{ opacity: 0, y: -12, scale: 0.96 }}
           transition={{ type: "spring", stiffness: 420, damping: 28 }}
           role="status"
-          className="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-[408px] items-start gap-3 rounded-3xl border border-emerald/30 bg-surface p-4 shadow-xl"
+          className="fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-50 mx-auto flex max-w-[408px] items-start gap-3 rounded-3xl border border-emerald/30 bg-surface p-4 shadow-xl"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-soft text-emerald">
             <Sparkles className="h-5 w-5" />
@@ -60,7 +60,7 @@ export function MilestoneToast({
             type="button"
             onClick={() => void dismiss()}
             aria-label="Dismiss milestone"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink-muted"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink-muted"
           >
             <X className="h-4 w-4" />
           </button>

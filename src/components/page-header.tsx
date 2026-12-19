@@ -118,7 +118,7 @@ export function PageHeader({
                   type="button"
                   onClick={() => setInfoOpen(false)}
                   aria-label="Close info"
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-muted text-ink-secondary transition active:scale-95"
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-muted text-ink-secondary transition active:scale-95"
                 >
                   <X className="h-4 w-4" />
                 </button>

@@ -133,7 +133,7 @@ export function WinsVaultCard({
         <button
           type="button"
           onClick={() => setAdding((v) => !v)}
-          className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition active:scale-95"
+          className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink transition active:scale-95"
         >
           {adding ? (
             <>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Lock, Sparkles } from "lucide-react";
@@ -42,6 +42,7 @@ export function WeeklyCalibrationCard({
   const [evolvedVersion, setEvolvedVersion] = useState<number | null>(null);
   const [calibration, setCalibration] = useState<CalibrationData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
   const [scores, setScores] = useState<Required<HrcmScores>>({
     health: initialScores.health ?? 6,
     relationships: initialScores.relationships ?? 6,
@@ -86,6 +87,8 @@ export function WeeklyCalibrationCard({
   const dueNow = daysSince === null || daysSince >= 7;
 
   const handleRun = async (force = false) => {
+    if (loading || inFlightRef.current) return;
+    inFlightRef.current = true;
     setLoading(true);
     setError(null);
     setEvolvedVersion(null);
@@ -110,6 +113,7 @@ export function WeeklyCalibrationCard({
     } catch {
       setError("Network error running weekly calibration.");
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   };

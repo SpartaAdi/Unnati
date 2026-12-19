@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Lock, MessageCircle, Sparkles } from "lucide-react";
@@ -28,6 +28,7 @@ export function MorningQuestionCard({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(Boolean(initialQuestion?.answer));
   const [error, setError] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
 
   if (!unlocked) {
     const pct = Math.min(100, Math.round((activeDays / requiredDays) * 100));
@@ -63,7 +64,8 @@ export function MorningQuestionCard({
   }
 
   const handleLoadQuestion = async () => {
-    if (loading) return;
+    if (loading || inFlightRef.current) return;
+    inFlightRef.current = true;
     setLoading(true);
     setError(null);
     try {
@@ -82,6 +84,7 @@ export function MorningQuestionCard({
     } catch {
       setError("Network error loading question.");
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   };

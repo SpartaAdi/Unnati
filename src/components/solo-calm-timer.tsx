@@ -136,7 +136,7 @@ export function SoloCalmTimer({
               key={mins}
               type="button"
               onClick={() => selectDuration(mins)}
-              className={`min-h-[40px] rounded-full px-4 text-xs font-semibold transition ${
+              className={`min-h-[44px] rounded-full px-4 text-xs font-semibold transition ${
                 minutes === mins
                   ? "bg-ink text-canvas"
                   : "text-ink-muted hover:text-ink"

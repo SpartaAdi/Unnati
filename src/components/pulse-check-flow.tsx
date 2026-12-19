@@ -11,7 +11,7 @@ import type { PulseValence } from "@/types/database";
 
 const EMOTIONS: Record<PulseValence, string[]> = {
   positive: ["Calm", "Clear", "Grounded", "Grateful", "Energized", "Steady"],
-  negative: ["Tense", "Overthinking", "Drained", "Frustrated", "Anxious", "Restless"],
+  negative: ["Tense", "Overwhelmed", "Drained", "Frustrated", "Anxious", "Restless"],
 };
 
 const TRIGGER_TAGS = [
@@ -275,7 +275,7 @@ export function PulseCheckFlow({
                             key={tag}
                             type="button"
                             onClick={() => setTriggerTag(selected ? "" : tag)}
-                            className={`min-h-[36px] rounded-full border px-3 text-xs font-medium transition ${
+                            className={`min-h-[44px] rounded-full border px-3.5 text-xs font-medium transition ${
                               selected
                                 ? "border-coral bg-coral text-white"
                                 : "border-border-subtle bg-surface text-ink-secondary"

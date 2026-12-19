@@ -78,7 +78,7 @@ export async function GET() {
       userId: user.id,
     });
 
-    const { data: inserted, error: insertError } = await supabase
+    const { error: insertError } = await supabase
       .from("morning_questions")
       .upsert(
         {
@@ -86,16 +86,25 @@ export async function GET() {
           question_date: todayIso,
           question: data.question.trim(),
         },
-        { onConflict: "user_id,question_date" },
-      )
-      .select("*")
-      .single();
+        { onConflict: "user_id,question_date", ignoreDuplicates: true },
+      );
 
     if (insertError) {
       return NextResponse.json({ error: insertError.message }, { status: 500 });
     }
 
-    return NextResponse.json({ item: inserted, cached: false });
+    const { data: persisted, error: refetchError } = await supabase
+      .from("morning_questions")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("question_date", todayIso)
+      .single();
+
+    if (refetchError) {
+      return NextResponse.json({ error: refetchError.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ item: persisted, cached: false });
   } catch (error) {
     const message =
       error instanceof Error

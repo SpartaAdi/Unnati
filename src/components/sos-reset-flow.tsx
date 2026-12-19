@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -53,6 +53,7 @@ export function SosResetFlow({
     resetSteps: string[];
   } | null>(null);
   const [checkedSteps, setCheckedSteps] = useState<number[]>([]);
+  const inFlightRef = useRef(false);
 
   useEffect(() => {
     if (!running || secondsLeft <= 0) return;
@@ -103,8 +104,9 @@ export function SosResetFlow({
 
   const handleGenerate = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!fact.trim() || !story.trim() || loading) return;
+    if (!fact.trim() || !story.trim() || loading || inFlightRef.current) return;
 
+    inFlightRef.current = true;
     setLoading(true);
     setError(null);
     setCheckedSteps([]);
@@ -134,6 +136,7 @@ export function SosResetFlow({
     } catch {
       setError("Network error. Please try again.");
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   };
@@ -147,7 +150,7 @@ export function SosResetFlow({
         <button
           type="button"
           onClick={() => setActiveTab("reset")}
-          className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
             activeTab === "reset"
               ? "bg-surface text-ink shadow-xs"
               : "text-ink-muted"
@@ -159,7 +162,7 @@ export function SosResetFlow({
         <button
           type="button"
           onClick={() => setActiveTab("shield")}
-          className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
+          className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
             activeTab === "shield"
               ? "bg-surface text-ink shadow-xs"
               : "text-ink-muted"
@@ -209,7 +212,7 @@ export function SosResetFlow({
                 setSecondsLeft(COOLDOWN_SECONDS);
               }}
               aria-label="Reset cooldown timer"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink-secondary transition active:scale-95"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink-secondary transition active:scale-95"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
