@@ -62,7 +62,7 @@ export function TimeHeatmap({ dayLabels, rows, insight }: TimeHeatmapProps) {
         ))}
       </div>
 
-      <p className="rounded-2xl bg-canvas px-3.5 py-2.5 text-xs font-medium text-ink-secondary">
+      <p className="privacy-blur rounded-2xl bg-canvas px-3.5 py-2.5 text-xs font-medium text-ink-secondary">
         {insight}
       </p>
     </section>

@@ -217,7 +217,7 @@ export function ConfidenceTransferCard({
       {latest && (
         <div className="mt-4 rounded-2xl border border-border-subtle bg-canvas p-3.5 text-xs leading-relaxed">
           <p className="text-ink-muted">Latest transfer</p>
-          <p className="mt-1 font-medium text-ink">
+          <p className="privacy-blur mt-1 font-medium text-ink">
             Bring <span className="text-amber">{latest.certainty_feeling}</span>{" "}
             from <span className="font-semibold">{latest.source_area}</span> →{" "}
             {latest.target_action}

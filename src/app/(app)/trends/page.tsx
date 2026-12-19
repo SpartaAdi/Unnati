@@ -122,7 +122,7 @@ export default async function TrendsPage() {
           </div>
 
           {topTriggers.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="privacy-blur flex flex-wrap gap-2">
               {topTriggers.map((item) => (
                 <span
                   key={item.label}
@@ -217,7 +217,7 @@ export default async function TrendsPage() {
                     </span>
                   </div>
                   {rev.insights && (
-                    <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-secondary">
+                    <p className="privacy-blur mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-secondary">
                       {rev.insights.replace(/\*\*/g, "")}
                     </p>
                   )}

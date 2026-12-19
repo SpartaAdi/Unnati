@@ -181,7 +181,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
             <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
               R · 30-Day Result
             </p>
-            <p className="mt-1 text-sm font-medium leading-relaxed text-ink">
+            <p className="privacy-blur mt-1 text-sm font-medium leading-relaxed text-ink">
               {initialMap.result || "Define your measurable 30-day result."}
             </p>
           </div>
@@ -221,7 +221,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
             <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
               B · Beliefs Shift
             </p>
-            <div className="mt-2 space-y-2">
+            <div className="privacy-blur mt-2 space-y-2">
               {(initialMap.old_beliefs ?? []).map((belief) => (
                 <p
                   key={belief}

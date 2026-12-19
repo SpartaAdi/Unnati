@@ -1,4 +1,4 @@
-import { GoogleGenAI, type Schema } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, type Schema } from "@google/genai";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, UserProfile } from "@/types/database";
 
@@ -91,7 +91,7 @@ export async function generateStructuredJson<T>({
   }
 
   const isWeekly = task === "weekly_review";
-  const model = isWeekly ? WEEKLY_MODEL : ROUTINE_MODEL;
+  const primaryModel = isWeekly ? WEEKLY_MODEL : ROUTINE_MODEL;
   const tokenCap = maxOutputTokens ?? (isWeekly ? 800 : 450);
 
   const systemInstruction = [
@@ -102,18 +102,46 @@ export async function generateStructuredJson<T>({
     .filter(Boolean)
     .join("\n\n");
 
-  const response = await ai.models.generateContent({
-    model,
-    contents: prompt,
-    config: {
-      systemInstruction,
-      responseMimeType: "application/json",
-      responseSchema: schema,
-      temperature,
-      maxOutputTokens: tokenCap,
-      ...(isWeekly ? {} : { thinkingConfig: { thinkingBudget: 0 } }),
-    },
-  });
+  const callModel = async (targetModel: string, timeoutMs: number) => {
+    const abortController = new AbortController();
+    const timer = setTimeout(() => abortController.abort(), timeoutMs);
+    try {
+      return await ai.models.generateContent({
+        model: targetModel,
+        contents: prompt,
+        config: {
+          systemInstruction,
+          responseMimeType: "application/json",
+          responseSchema: schema,
+          temperature,
+          maxOutputTokens: tokenCap,
+          abortSignal: abortController.signal,
+          thinkingConfig: {
+            thinkingLevel:
+              targetModel === ROUTINE_MODEL
+                ? ThinkingLevel.MINIMAL
+                : ThinkingLevel.LOW,
+          },
+        },
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  let usedModel = primaryModel;
+  let response;
+  try {
+    response = await callModel(primaryModel, isWeekly ? 18000 : 15000);
+  } catch (err) {
+    if (!isWeekly) throw err;
+    console.warn(
+      `[gemini] ${primaryModel} failed/timed out, falling back to ${ROUTINE_MODEL}:`,
+      err instanceof Error ? err.message : String(err),
+    );
+    usedModel = ROUTINE_MODEL;
+    response = await callModel(ROUTINE_MODEL, 15000);
+  }
 
   const rawText = response.text;
   if (!rawText) {
@@ -132,7 +160,7 @@ export async function generateStructuredJson<T>({
     const { error: logError } = await supabase.from("api_usage_logs").insert({
       user_id: userId,
       task,
-      model,
+      model: usedModel,
       input_tokens: inputTokens,
       output_tokens: outputTokens,
     });
@@ -141,5 +169,5 @@ export async function generateStructuredJson<T>({
     }
   }
 
-  return { data, model, inputTokens, outputTokens };
+  return { data, model: usedModel, inputTokens, outputTokens };
 }

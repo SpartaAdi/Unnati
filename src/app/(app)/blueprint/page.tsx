@@ -51,7 +51,7 @@ export default async function BlueprintPage() {
             {profile?.active_pillar ?? "Choose your focus pillar"}
           </p>
           {rfba.result && (
-            <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+            <p className="privacy-blur mt-1.5 text-sm leading-relaxed text-ink-secondary">
               {rfba.result}
             </p>
           )}
@@ -59,7 +59,7 @@ export default async function BlueprintPage() {
           {rfba.health_maintenance && (
             <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-emerald-soft px-3.5 py-2.5">
               <HeartPulse className="mt-0.5 h-4 w-4 shrink-0 text-emerald" />
-              <p className="text-xs font-medium leading-relaxed text-ink">
+              <p className="privacy-blur text-xs font-medium leading-relaxed text-ink">
                 {rfba.health_maintenance}
               </p>
             </div>
@@ -124,7 +124,7 @@ export default async function BlueprintPage() {
               <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                 30-Day Goal
               </p>
-              <p className="mt-1 text-sm font-medium leading-relaxed text-ink">
+              <p className="privacy-blur mt-1 text-sm font-medium leading-relaxed text-ink">
                 {rfba.result || "Not mapped yet"}
               </p>
             </div>
@@ -162,7 +162,7 @@ export default async function BlueprintPage() {
               <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                 Belief Shift
               </p>
-              <div className="mt-2 space-y-2">
+              <div className="privacy-blur mt-2 space-y-2">
                 {(rfba.old_beliefs ?? []).map((belief) => (
                   <p
                     key={belief}
@@ -187,7 +187,7 @@ export default async function BlueprintPage() {
                 Daily Habits
               </p>
               {(rfba.daily_actions ?? []).length > 0 ? (
-                <ul className="mt-2 space-y-1.5">
+                <ul className="privacy-blur mt-2 space-y-1.5">
                   {(rfba.daily_actions ?? []).map((action, idx) => (
                     <li
                       key={idx}

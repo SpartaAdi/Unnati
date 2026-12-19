@@ -166,7 +166,7 @@ export function MorningQuestionCard({
         </div>
       ) : (
         <form onSubmit={handleSaveReply} className="space-y-3">
-          <p className="text-base font-semibold leading-snug text-ink">
+          <p className="privacy-blur text-base font-semibold leading-snug text-ink">
             {item.question}
           </p>
 
@@ -178,7 +178,7 @@ export function MorningQuestionCard({
               setSaved(false);
             }}
             placeholder="Optional short journal reply..."
-            className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            className="privacy-blur w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
 
           <button
