@@ -219,8 +219,191 @@ export function getTopCounts(
     .slice(0, limit);
 }
 
+export function computeMondayKey(date: Date): string {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const day = d.getUTCDay(); // 0=Sun..6=Sat
+  const diff = day === 0 ? -6 : 1 - day;
+  d.setUTCDate(d.getUTCDate() + diff);
+  return d.toISOString().slice(0, 10);
+}
+
 /**
- * Deterministic XP + Streak + SOS Reset + active_days updater.
+ * Zero-Guilt Streaks ("Grace Days"):
+ * - Resets grace days to 2 every Monday.
+ * - Missing 1 or 2 days automatically spends Grace Day(s) instead of zeroing streak.
+ * - Returning after missed days sets welcomeBack = true (warm message, no harsh warnings).
+ */
+export function computeStreakWithGrace(params: {
+  now?: Date;
+  prevStreak: number;
+  lastStreakDate: string | null;
+  graceDaysRemaining: number;
+  graceResetWeek: string | null;
+}): {
+  streakDays: number;
+  graceDaysRemaining: number;
+  graceResetWeek: string;
+  welcomeBack: boolean;
+} {
+  const now = params.now ?? new Date();
+  const todayIso = now.toISOString().slice(0, 10);
+  const mondayKey = computeMondayKey(now);
+
+  let grace =
+    params.graceResetWeek === mondayKey ? params.graceDaysRemaining : 2;
+  grace = Math.max(0, Math.min(2, grace));
+
+  if (!params.lastStreakDate) {
+    return {
+      streakDays: 1,
+      graceDaysRemaining: grace,
+      graceResetWeek: mondayKey,
+      welcomeBack: false,
+    };
+  }
+
+  if (params.lastStreakDate === todayIso) {
+    return {
+      streakDays: Math.max(1, params.prevStreak),
+      graceDaysRemaining: grace,
+      graceResetWeek: mondayKey,
+      welcomeBack: false,
+    };
+  }
+
+  const prevMs = Date.parse(`${params.lastStreakDate}T00:00:00Z`);
+  const todayMs = Date.parse(`${todayIso}T00:00:00Z`);
+  const diffDays = Math.round((todayMs - prevMs) / (1000 * 60 * 60 * 24));
+
+  if (diffDays <= 1) {
+    return {
+      streakDays: Math.max(0, params.prevStreak) + 1,
+      graceDaysRemaining: grace,
+      graceResetWeek: mondayKey,
+      welcomeBack: false,
+    };
+  }
+
+  const missedDays = diffDays - 1;
+  if (missedDays <= grace) {
+    return {
+      streakDays: Math.max(1, params.prevStreak) + 1,
+      graceDaysRemaining: grace - missedDays,
+      graceResetWeek: mondayKey,
+      welcomeBack: true,
+    };
+  }
+
+  // More missed days than remaining grace — soft restart with zero guilt
+  return {
+    streakDays: 1,
+    graceDaysRemaining: 0,
+    graceResetWeek: mondayKey,
+    welcomeBack: true,
+  };
+}
+
+export type HeatmapTone = "emerald" | "amber" | "coral" | "empty";
+
+export interface HeatmapRow {
+  slot: string;
+  label: string;
+  cells: { dateKey: string; tone: HeatmapTone; count: number }[];
+}
+
+function formatSlotHour(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  const period = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return m === 0 ? `${h12} ${period}` : `${h12}:${String(m).padStart(2, "0")} ${period}`;
+}
+
+export function computeTimeOfDayHeatmap(
+  pulses: PulseLog[],
+  slots: string[],
+  now = new Date(),
+): {
+  dayLabels: string[];
+  rows: HeatmapRow[];
+  insight: string;
+} {
+  const useSlots = (slots.length >= 4 ? slots.slice(0, 5) : ["09:00", "12:00", "15:00", "18:00", "21:00"]);
+  const slotMins = useSlots.map((s) => {
+    const [h, m] = s.split(":").map(Number);
+    return h * 60 + m;
+  });
+
+  const dayKeys: string[] = [];
+  const dayLabels: string[] = [];
+  for (let i = 6; i >= 0; i -= 1) {
+    const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+    dayKeys.push(d.toISOString().slice(0, 10));
+    dayLabels.push(
+      new Intl.DateTimeFormat("en-US", { weekday: "narrow" }).format(d),
+    );
+  }
+
+  const counts = new Map<string, { pos: number; total: number }>();
+  const negBySlot = new Array<number>(useSlots.length).fill(0);
+
+  for (const p of pulses) {
+    const key = p.created_at.slice(0, 10);
+    if (!dayKeys.includes(key)) continue;
+    const dt = new Date(p.created_at);
+    const mins = dt.getUTCHours() * 60 + dt.getUTCMinutes();
+
+    let closestIdx = 0;
+    let closestDist = Infinity;
+    for (let i = 0; i < slotMins.length; i += 1) {
+      const dist = Math.abs(mins - slotMins[i]);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestIdx = i;
+      }
+    }
+
+    const cellKey = `${closestIdx}|${key}`;
+    const entry = counts.get(cellKey) ?? { pos: 0, total: 0 };
+    entry.total += 1;
+    if (p.valence === "positive") entry.pos += 1;
+    else negBySlot[closestIdx] += 1;
+    counts.set(cellKey, entry);
+  }
+
+  const rows: HeatmapRow[] = useSlots.map((slot, idx) => ({
+    slot,
+    label: formatSlotHour(slot),
+    cells: dayKeys.map((dk) => {
+      const entry = counts.get(`${idx}|${dk}`);
+      if (!entry || entry.total === 0) {
+        return { dateKey: dk, tone: "empty" as const, count: 0 };
+      }
+      const ratio = entry.pos / entry.total;
+      const tone: HeatmapTone =
+        ratio >= 0.7 ? "emerald" : ratio >= 0.4 ? "amber" : "coral";
+      return { dateKey: dk, tone, count: entry.total };
+    }),
+  }));
+
+  const maxNeg = Math.max(...negBySlot);
+  let insight = "Log Mood Checks this week to spot your toughest window.";
+  if (maxNeg > 0) {
+    const idx = negBySlot.indexOf(maxNeg);
+    const startLabel = formatSlotHour(useSlots[idx]);
+    const endLabel =
+      idx + 1 < useSlots.length
+        ? formatSlotHour(useSlots[idx + 1])
+        : "bedtime";
+    insight = `Most tough moments happen between ${startLabel} and ${endLabel}.`;
+  } else if (pulses.some((p) => dayKeys.includes(p.created_at.slice(0, 10)))) {
+    insight = "Steady week — zero tough spikes logged in the last 7 days.";
+  }
+
+  return { dayLabels, rows, insight };
+}
+
+/**
+ * Deterministic XP + Zero-Guilt Grace Streak + SOS Reset + active_days updater.
  */
 export async function awardXpAndStats(
   supabase: SupabaseClient<Database>,
@@ -228,10 +411,6 @@ export async function awardXpAndStats(
   action: XpAction,
 ): Promise<{ xp: number; level: number; streakDays: number; awarded: number }> {
   const awarded = XP_REWARDS[action];
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const yesterdayIso = new Date(Date.now() - 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
 
   const { data: existing } = await supabase
     .from("user_stats")
@@ -242,14 +421,12 @@ export async function awardXpAndStats(
   const nextXp = (existing?.xp ?? 0) + awarded;
   const info = getLevelInfo(nextXp);
 
-  let nextStreak = existing?.streak_days ?? 0;
-  if (existing?.last_streak_date === todayIso) {
-    // Already counted today
-  } else if (existing?.last_streak_date === yesterdayIso) {
-    nextStreak += 1;
-  } else {
-    nextStreak = 1;
-  }
+  const streakResult = computeStreakWithGrace({
+    prevStreak: existing?.streak_days ?? 0,
+    lastStreakDate: existing?.last_streak_date ?? null,
+    graceDaysRemaining: existing?.grace_days_remaining ?? 2,
+    graceResetWeek: existing?.grace_reset_week ?? null,
+  });
 
   const nextSosCount =
     (existing?.sos_reset_count ?? 0) + (action === "sos_reset" ? 1 : 0);
@@ -259,8 +436,13 @@ export async function awardXpAndStats(
       user_id: userId,
       xp: nextXp,
       level: info.level,
-      streak_days: nextStreak,
-      last_streak_date: todayIso,
+      streak_days: streakResult.streakDays,
+      last_streak_date: new Date().toISOString().slice(0, 10),
+      grace_days_remaining: streakResult.graceDaysRemaining,
+      grace_reset_week: streakResult.graceResetWeek,
+      ...(streakResult.welcomeBack
+        ? { welcome_back_at: new Date().toISOString() }
+        : {}),
       sos_reset_count: nextSosCount,
       updated_at: new Date().toISOString(),
     },
@@ -271,12 +453,16 @@ export async function awardXpAndStats(
     await supabase.from("sos_reset_logs").insert({ user_id: userId });
   }
 
-  // Keep user_profiles.xp/level synced & increment active_days once/day
   await recordActiveDay(supabase, userId, 0);
   await supabase
     .from("user_profiles")
     .update({ xp: nextXp, level: info.level })
     .eq("id", userId);
 
-  return { xp: nextXp, level: info.level, streakDays: nextStreak, awarded };
+  return {
+    xp: nextXp,
+    level: info.level,
+    streakDays: streakResult.streakDays,
+    awarded,
+  };
 }

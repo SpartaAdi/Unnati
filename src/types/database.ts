@@ -34,6 +34,22 @@ export interface RfbaMap {
   health_maintenance?: string;
 }
 
+export interface SprintSnapshot {
+  hrcm_scores?: HrcmScores;
+  eq_score?: number;
+  captured_at?: string;
+}
+
+export interface ArchivedSprint {
+  sprint_number: number;
+  pillar: string;
+  start_date: string;
+  end_date: string;
+  day1: SprintSnapshot;
+  day30: SprintSnapshot;
+  review_bullets: string[];
+}
+
 export interface PushSubscriptionJson {
   endpoint: string;
   expirationTime?: number | null;
@@ -70,6 +86,10 @@ export interface Database {
           say_yes_date: string | null;
           tour_completed_at: string | null;
           onboarding_completed_at: string | null;
+          sprint_number: number;
+          sprint_start_date: string;
+          archived_sprints: ArchivedSprint[];
+          sprint_day1_snapshot: SprintSnapshot;
           created_at: string;
         };
         Insert: {
@@ -95,6 +115,10 @@ export interface Database {
           say_yes_date?: string | null;
           tour_completed_at?: string | null;
           onboarding_completed_at?: string | null;
+          sprint_number?: number;
+          sprint_start_date?: string;
+          archived_sprints?: ArchivedSprint[];
+          sprint_day1_snapshot?: SprintSnapshot;
           created_at?: string;
         };
         Update: {
@@ -120,6 +144,10 @@ export interface Database {
           say_yes_date?: string | null;
           tour_completed_at?: string | null;
           onboarding_completed_at?: string | null;
+          sprint_number?: number;
+          sprint_start_date?: string;
+          archived_sprints?: ArchivedSprint[];
+          sprint_day1_snapshot?: SprintSnapshot;
           created_at?: string;
         };
         Relationships: [];
@@ -389,6 +417,9 @@ export interface Database {
           level: number;
           streak_days: number;
           last_streak_date: string | null;
+          grace_days_remaining: number;
+          grace_reset_week: string | null;
+          welcome_back_at: string | null;
           sos_reset_count: number;
           last_eq_score: number;
           last_eq_delta: number;
@@ -401,6 +432,9 @@ export interface Database {
           level?: number;
           streak_days?: number;
           last_streak_date?: string | null;
+          grace_days_remaining?: number;
+          grace_reset_week?: string | null;
+          welcome_back_at?: string | null;
           sos_reset_count?: number;
           last_eq_score?: number;
           last_eq_delta?: number;
@@ -413,6 +447,9 @@ export interface Database {
           level?: number;
           streak_days?: number;
           last_streak_date?: string | null;
+          grace_days_remaining?: number;
+          grace_reset_week?: string | null;
+          welcome_back_at?: string | null;
           sos_reset_count?: number;
           last_eq_score?: number;
           last_eq_delta?: number;

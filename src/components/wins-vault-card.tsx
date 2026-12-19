@@ -211,7 +211,7 @@ export function WinsVaultCard({
                   {win.source === "checkin" ? "Check-in" : "Manual"}
                 </span>
               </div>
-              <p className="mt-1 text-sm font-semibold leading-snug text-ink">
+              <p className="privacy-blur mt-1 text-sm font-semibold leading-snug text-ink">
                 {win.new_behavior}
               </p>
             </li>

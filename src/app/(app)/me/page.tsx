@@ -15,10 +15,12 @@ import {
 } from "lucide-react";
 import { Define } from "@/components/define";
 import { EvolutionTimeline } from "@/components/evolution-timeline";
+import { ExportJourneyButton } from "@/components/export-journey-button";
 import { PageHeader } from "@/components/page-header";
 import { PageTransition } from "@/components/page-transition";
 import { RfbaEditor } from "@/components/rfba-editor";
 import { SearchableGlossary } from "@/components/searchable-glossary";
+import { SprintGraduationModal } from "@/components/sprint-graduation-modal";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { UnlockAllToggle } from "@/components/unlock-all-toggle";
 import { XpBar } from "@/components/xp-bar";
@@ -28,11 +30,22 @@ import { getDashboardSnapshot } from "@/lib/data/queries";
 export const dynamic = "force-dynamic";
 
 export default async function MePage() {
-  const { mode, email, profile, stats, evolution, usage } =
-    await getDashboardSnapshot();
+  const {
+    mode,
+    email,
+    profile,
+    stats,
+    eq,
+    wins,
+    checkins,
+    reviews,
+    evolution,
+    usage,
+  } = await getDashboardSnapshot();
   const rfba = profile?.rfba_map ?? {};
   const xpTotal = stats?.xp ?? profile?.xp ?? 0;
   const streakDays = stats?.streak_days ?? 0;
+  const archivedSprints = profile?.archived_sprints ?? [];
 
   return (
     <PageTransition>
@@ -118,7 +131,7 @@ export default async function MePage() {
                 <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber text-[11px] font-bold text-white">
                   {idx + 1}
                 </span>
-                <p className="text-sm font-medium leading-snug text-ink">
+                <p className="privacy-blur text-sm font-medium leading-snug text-ink">
                   {pattern}
                 </p>
               </div>
@@ -140,7 +153,7 @@ export default async function MePage() {
             ).map((belief) => (
               <p
                 key={belief}
-                className="rounded-2xl bg-coral-soft px-3.5 py-3 text-sm font-medium leading-snug text-ink"
+                className="privacy-blur rounded-2xl bg-coral-soft px-3.5 py-3 text-sm font-medium leading-snug text-ink"
               >
                 {belief}
               </p>
@@ -162,7 +175,7 @@ export default async function MePage() {
             ).map((spot) => (
               <p
                 key={spot}
-                className="rounded-2xl bg-indigo-soft px-3.5 py-3 text-sm font-medium leading-snug text-ink"
+                className="privacy-blur rounded-2xl bg-indigo-soft px-3.5 py-3 text-sm font-medium leading-snug text-ink"
               >
                 {spot}
               </p>
@@ -177,6 +190,37 @@ export default async function MePage() {
 
         {/* Profile Evolution Timeline */}
         <EvolutionTimeline entries={evolution} />
+
+        {/* Archived Sprints Keepsake */}
+        {archivedSprints.length > 0 && (
+          <section className="bento-card space-y-3 p-5">
+            <h2 className="text-sm font-semibold text-ink">
+              Archived Sprints
+            </h2>
+            {archivedSprints.map((arch) => (
+              <div
+                key={`${arch.sprint_number}-${arch.end_date}`}
+                className="rounded-2xl border border-border-subtle bg-canvas p-4"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold text-ink">
+                    Sprint {arch.sprint_number} · {arch.pillar}
+                  </p>
+                  <span className="text-[10px] text-ink-muted">
+                    {arch.start_date} → {arch.end_date}
+                  </span>
+                </div>
+                {arch.review_bullets?.length > 0 && (
+                  <ul className="privacy-blur mt-2 space-y-1 text-[11px] text-ink-secondary">
+                    {arch.review_bullets.map((b, i) => (
+                      <li key={i}>• {b}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </section>
+        )}
 
         {/* Searchable Plain-English Glossary */}
         <SearchableGlossary />
@@ -270,6 +314,25 @@ export default async function MePage() {
               <RotateCcw className="h-4 w-4" />
               Retake Diagnostic
             </Link>
+
+            {profile && (
+              <SprintGraduationModal
+                mode={mode}
+                sprintNumber={profile.sprint_number ?? 1}
+                currentPillar={profile.active_pillar ?? "Health"}
+                day1={profile.sprint_day1_snapshot ?? {}}
+                currentScores={profile.hrcm_scores ?? {}}
+                currentEq={eq.score}
+                triggerLabel="Preview Graduation"
+              />
+            )}
+
+            <ExportJourneyButton
+              profile={profile}
+              wins={wins}
+              checkins={checkins}
+              reviews={reviews}
+            />
           </div>
         </section>
 

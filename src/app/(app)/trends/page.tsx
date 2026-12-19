@@ -3,10 +3,15 @@ import { Define } from "@/components/define";
 import { EqRing } from "@/components/eq-ring";
 import { PageHeader } from "@/components/page-header";
 import { PageTransition } from "@/components/page-transition";
+import { TimeHeatmap } from "@/components/time-heatmap";
 import { EqTrendChart, MoodRatioChart } from "@/components/trends-charts";
 import { WeeklyCalibrationCard } from "@/components/weekly-calibration-card";
 import { getDashboardSnapshot } from "@/lib/data/queries";
-import { build30DayRatioSeries, getTopCounts } from "@/lib/gamification";
+import {
+  build30DayRatioSeries,
+  computeTimeOfDayHeatmap,
+  getTopCounts,
+} from "@/lib/gamification";
 import { getEffectiveLevel, LEVEL_THRESHOLDS } from "@/lib/unlocks";
 
 export const dynamic = "force-dynamic";
@@ -21,11 +26,13 @@ export default async function TrendsPage() {
     latestReview,
     pulses,
     profile,
+    reminderSlots,
   } = await getDashboardSnapshot();
 
   const effectiveLevel = getEffectiveLevel(profile);
   const activeDays = profile?.active_days ?? 0;
   const ratioSeries = build30DayRatioSeries(pulses);
+  const heatmap = computeTimeOfDayHeatmap(pulses, reminderSlots);
   const topTriggers = getTopCounts(
     pulses.map((p) => p.trigger_tag),
     5,
@@ -97,6 +104,13 @@ export default async function TrendsPage() {
           </div>
           <MoodRatioChart points={ratioSeries} />
         </section>
+
+        {/* Time-of-Day Pattern Heatmap */}
+        <TimeHeatmap
+          dayLabels={heatmap.dayLabels}
+          rows={heatmap.rows}
+          insight={heatmap.insight}
+        />
 
         {/* Top 5 Recurring Triggers */}
         <section className="bento-card p-5">

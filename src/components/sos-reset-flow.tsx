@@ -11,9 +11,11 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Shield,
   Sparkles,
   Timer,
 } from "lucide-react";
+import { ReplyShieldTab } from "@/components/reply-shield-tab";
 
 const COOLDOWN_SECONDS = 10 * 60;
 
@@ -38,6 +40,7 @@ export function SosResetFlow({
   onLogMood,
   onClose,
 }: SosResetFlowProps) {
+  const [activeTab, setActiveTab] = useState<"reset" | "shield">("reset");
   const [secondsLeft, setSecondsLeft] = useState(COOLDOWN_SECONDS);
   const [running, setRunning] = useState(false);
 
@@ -138,7 +141,39 @@ export function SosResetFlow({
   const pctTimer = ((COOLDOWN_SECONDS - secondsLeft) / COOLDOWN_SECONDS) * 100;
 
   return (
-    <div className="max-h-[68vh] space-y-4 overflow-y-auto pr-0.5">
+    <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-0.5">
+      {/* Clean 2-Tab Switch: Reset | Reply Shield */}
+      <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-surface-muted p-1">
+        <button
+          type="button"
+          onClick={() => setActiveTab("reset")}
+          className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
+            activeTab === "reset"
+              ? "bg-surface text-ink shadow-xs"
+              : "text-ink-muted"
+          }`}
+        >
+          <Timer className="h-3.5 w-3.5" />
+          Reset
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("shield")}
+          className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
+            activeTab === "shield"
+              ? "bg-surface text-ink shadow-xs"
+              : "text-ink-muted"
+          }`}
+        >
+          <Shield className="h-3.5 w-3.5 text-indigo" />
+          Reply Shield
+        </button>
+      </div>
+
+      {activeTab === "shield" ? (
+        <ReplyShieldTab />
+      ) : (
+        <>
       {/* 10-Min Cooldown Timer */}
       <div className="rounded-2xl border border-coral/25 bg-coral-soft p-4">
         <div className="flex items-center justify-between gap-3">
@@ -316,6 +351,8 @@ export function SosResetFlow({
             </button>
           </div>
         </motion.div>
+      )}
+        </>
       )}
     </div>
   );

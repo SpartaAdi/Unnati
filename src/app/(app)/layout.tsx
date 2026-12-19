@@ -50,7 +50,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AppShell effectiveLevel={effectiveLevel} activeDays={activeDays}>
+    <AppShell
+      userId={profileId}
+      effectiveLevel={effectiveLevel}
+      activeDays={activeDays}
+    >
       {children}
       {profileId && (
         <LevelUnlockModal

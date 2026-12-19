@@ -107,7 +107,7 @@ export function MorningReadCard({
           {rfba.new_beliefs?.slice(0, 3).map((belief) => (
             <li
               key={belief}
-              className="text-sm font-medium leading-snug text-ink"
+              className="privacy-blur text-sm font-medium leading-snug text-ink"
             >
               “{belief}”
             </li>

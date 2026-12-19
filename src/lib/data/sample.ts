@@ -70,6 +70,14 @@ export const SAMPLE_PROFILE: UserProfile = {
   say_yes_date: null,
   tour_completed_at: "2026-12-01T00:00:00.000Z",
   onboarding_completed_at: "2026-12-01T00:00:00.000Z",
+  sprint_number: 1,
+  sprint_start_date: "2026-12-01",
+  archived_sprints: [],
+  sprint_day1_snapshot: {
+    hrcm_scores: { health: 6, relationships: 5, career: 7, money: 4 },
+    eq_score: 48,
+    captured_at: "2026-12-01T00:00:00.000Z",
+  },
   created_at: "2026-12-01T00:00:00.000Z",
 };
 
@@ -168,6 +176,9 @@ export const SAMPLE_STATS: UserStats = {
   level: 2,
   streak_days: 4,
   last_streak_date: "2026-12-19",
+  grace_days_remaining: 2,
+  grace_reset_week: "2026-12-14",
+  welcome_back_at: null,
   sos_reset_count: 1,
   last_eq_score: 62,
   last_eq_delta: 6,

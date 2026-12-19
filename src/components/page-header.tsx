@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Info, X } from "lucide-react";
+import { Eye, EyeOff, Info, X } from "lucide-react";
+import { usePrivacy } from "@/components/privacy-provider";
 
 interface PageHeaderProps {
   eyebrow: string;
@@ -22,6 +23,7 @@ export function PageHeader({
   infoBullets,
 }: PageHeaderProps) {
   const [infoOpen, setInfoOpen] = useState(false);
+  const { blurred, toggleBlur } = usePrivacy();
 
   useEffect(() => {
     if (!infoOpen) return;
@@ -53,6 +55,24 @@ export function PageHeader({
 
         <div className="flex shrink-0 items-center gap-2">
           {trailing}
+          <button
+            type="button"
+            onClick={toggleBlur}
+            aria-pressed={blurred}
+            aria-label={blurred ? "Disable Peek Shield" : "Enable Peek Shield"}
+            title={blurred ? "Show private notes" : "Blur private notes"}
+            className={`flex h-11 w-11 items-center justify-center rounded-2xl border transition active:scale-95 ${
+              blurred
+                ? "border-indigo/30 bg-indigo-soft text-indigo"
+                : "border-border-subtle bg-surface text-ink-secondary hover:text-ink"
+            }`}
+          >
+            {blurred ? (
+              <EyeOff className="h-[19px] w-[19px]" />
+            ) : (
+              <Eye className="h-[19px] w-[19px]" />
+            )}
+          </button>
           {infoBullets && infoBullets.length > 0 && (
             <button
               type="button"

@@ -9,6 +9,9 @@ import { MorningQuestionCard } from "@/components/morning-question-card";
 import { MorningReadCard } from "@/components/morning-read-card";
 import { PageHeader } from "@/components/page-header";
 import { PageTransition } from "@/components/page-transition";
+import { SprintGraduationModal } from "@/components/sprint-graduation-modal";
+import { TodayAdaptiveDeck } from "@/components/today-adaptive-deck";
+import { ToughMomentPrime } from "@/components/tough-moment-prime";
 import { XpBar } from "@/components/xp-bar";
 import { getDashboardSnapshot } from "@/lib/data/queries";
 import {
@@ -41,12 +44,11 @@ export default async function TodayPage() {
     morningQuestion,
   } = await getDashboardSnapshot();
 
-  const xpTotal = stats?.xp ?? profile?.xp ?? 0;
-  const streakDays = stats?.streak_days ?? 0;
-
   const effectiveLevel = getEffectiveLevel(profile);
   const nextUnlock = getNextUnlockInfo(profile);
   const activeDays = profile?.active_days ?? 0;
+  const xpTotal = stats?.xp ?? profile?.xp ?? 0;
+  const streakDays = stats?.streak_days ?? 0;
 
   const positiveCount = todayPulses.filter((p) => p.valence === "positive").length;
   const negativeCount = todayPulses.filter((p) => p.valence === "negative").length;
@@ -56,6 +58,29 @@ export default async function TodayPage() {
     month: "short",
     day: "numeric",
   }).format(new Date());
+
+  const showWelcomeBack = Boolean(
+    stats?.welcome_back_at &&
+      new Date().getTime() - new Date(stats.welcome_back_at).getTime() <
+        24 * 60 * 60 * 1000,
+  );
+
+  const sprintDaysElapsed = profile?.sprint_start_date
+    ? Math.floor(
+        (new Date().getTime() -
+          new Date(`${profile.sprint_start_date}T00:00:00Z`).getTime()) /
+          (1000 * 60 * 60 * 24),
+      ) + 1
+    : 1;
+  const isDay30Ready = Boolean(profile && sprintDaysElapsed >= 30);
+
+  const morningReadDone = profile?.morning_read_date === todayIso;
+  const morningQuestionDone = Boolean(morningQuestion?.answer);
+  const eveningCheckinDone =
+    latestCheckin?.created_at?.slice(0, 10) === todayIso;
+
+  const dailyRuleText = latestCheckin?.tomorrow_anchor ?? null;
+  const groundingBelief = profile?.rfba_map?.new_beliefs?.[0] ?? null;
 
   return (
     <PageTransition>
@@ -68,16 +93,29 @@ export default async function TodayPage() {
           subtitle={milestone.subtitle}
         />
       )}
+
+      {isDay30Ready && profile && (
+        <SprintGraduationModal
+          mode={mode}
+          sprintNumber={profile.sprint_number ?? 1}
+          currentPillar={profile.active_pillar ?? "Health"}
+          day1={profile.sprint_day1_snapshot ?? {}}
+          currentScores={profile.hrcm_scores ?? {}}
+          currentEq={eq.score}
+          autoOpen
+        />
+      )}
+
       <div className="space-y-4">
         <PageHeader
-          eyebrow={todayLabel}
+          eyebrow={`${todayLabel} · Sprint ${profile?.sprint_number ?? 1} · Day ${Math.max(1, sprintDaysElapsed)}`}
           title="Today"
           mode={mode}
           infoTitle="Your daily rhythm"
           infoBullets={[
-            "Start each morning with your 1-minute Morning Read and say yes to today.",
-            "Tap + or visit Mood Check every ~3 hours to notice shifts before they snowball.",
-            "Close the night with a quick voice or text check-in to set Tomorrow's 1 Rule.",
+            "Cards adapt gently to your local time — Morning, Workday, or Evening.",
+            "Completed habits collapse into clean green pills so Today stays calm.",
+            "Tap the Eye button anytime to blur personal notes with Peek Shield.",
           ]}
         />
 
@@ -85,113 +123,149 @@ export default async function TodayPage() {
         <XpBar xp={xpTotal} streakDays={streakDays} />
         <EqRing eq={eq} weeklyDelta={eqWeeklyDelta} />
 
-        {/* Pinned Tomorrow's 1 Rule */}
-        <section className="bento-card p-5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-indigo">
-              <Sparkles className="h-4 w-4" />
-              <span className="text-xs font-semibold uppercase tracking-[0.12em]">
-                <Define term="Tomorrow's 1 Rule">Tomorrow&apos;s 1 Rule</Define>
-              </span>
-            </div>
-            <span className="rounded-full bg-indigo-soft px-2.5 py-0.5 text-[10px] font-semibold text-indigo">
-              Level {profile?.level ?? 1} · {profile?.xp ?? 0} XP
-            </span>
-          </div>
-          <p className="mt-2.5 text-lg font-semibold leading-snug tracking-tight text-ink">
-            {latestCheckin?.tomorrow_anchor ??
-              "Complete tonight's check-in to pin one simple rule for tomorrow."}
-          </p>
-        </section>
+        {/* Time-Aware Daily Deck */}
+        <TodayAdaptiveDeck
+          showWelcomeBack={showWelcomeBack}
+          items={[
+            {
+              id: "daily_rule",
+              label: "Daily Rule",
+              completed: false,
+              content: (
+                <section className="bento-card p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-indigo">
+                      <Sparkles className="h-4 w-4" />
+                      <span className="text-xs font-semibold uppercase tracking-[0.12em]">
+                        <Define term="Tomorrow's 1 Rule">
+                          Tomorrow&apos;s 1 Rule
+                        </Define>
+                      </span>
+                    </div>
+                    <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[10px] font-semibold text-ink-muted">
+                      {stats?.grace_days_remaining ?? 2} Grace
+                    </span>
+                  </div>
+                  <p className="privacy-blur mt-2.5 text-lg font-semibold leading-snug tracking-tight text-ink">
+                    {dailyRuleText ??
+                      "Complete tonight's check-in to pin one simple rule for tomorrow."}
+                  </p>
+                  <div className="mt-3.5 flex flex-wrap gap-2">
+                    <ToughMomentPrime
+                      dailyRule={dailyRuleText}
+                      groundingBelief={groundingBelief}
+                    />
+                    <Link
+                      href="/calm"
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-border-subtle bg-canvas px-4 text-xs font-semibold text-ink transition active:scale-95"
+                    >
+                      <Wind className="h-3.5 w-3.5 text-emerald" />
+                      Solo Calm
+                      {effectiveLevel < 3 && (
+                        <span className="ml-0.5 rounded-full bg-surface-muted px-1.5 py-0.5 text-[9px] text-ink-muted">
+                          Lvl 3
+                        </span>
+                      )}
+                    </Link>
+                  </div>
+                </section>
+              ),
+            },
+            {
+              id: "morning_read",
+              label: "Morning Read done",
+              completed: morningReadDone,
+              content: profile ? (
+                <MorningReadCard
+                  profileId={profile.id}
+                  rfba={profile.rfba_map ?? {}}
+                  mode={mode}
+                  currentXp={xpTotal}
+                  initialSayYesDone={profile.say_yes_date === todayIso}
+                  initialReadDone={morningReadDone}
+                />
+              ) : null,
+            },
+            {
+              id: "morning_question",
+              label: "Deep Question saved",
+              completed: morningQuestionDone,
+              content: (
+                <MorningQuestionCard
+                  mode={mode}
+                  unlocked={effectiveLevel >= 3}
+                  activeDays={activeDays}
+                  requiredDays={LEVEL_THRESHOLDS[3]}
+                  initialQuestion={morningQuestion}
+                />
+              ),
+            },
+            {
+              id: "mood_block",
+              label: "Mood Checks",
+              completed: false,
+              content: (
+                <div className="space-y-3">
+                  <section className="grid grid-cols-2 gap-3">
+                    <div className="bento-card p-5">
+                      <span className="inline-flex rounded-full bg-emerald-soft px-2.5 py-1 text-[11px] font-semibold text-emerald">
+                        Positive
+                      </span>
+                      <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-ink">
+                        {positiveCount}
+                      </p>
+                      <p className="mt-0.5 text-xs text-ink-muted">Today</p>
+                    </div>
 
-        {/* Level 1: Morning Read Card */}
-        {profile && (
-          <MorningReadCard
-            profileId={profile.id}
-            rfba={profile.rfba_map ?? {}}
-            mode={mode}
-            currentXp={profile.xp ?? 0}
-            initialSayYesDone={profile.say_yes_date === todayIso}
-            initialReadDone={profile.morning_read_date === todayIso}
-          />
-        )}
+                    <div className="bento-card p-5">
+                      <span className="inline-flex rounded-full bg-coral-soft px-2.5 py-1 text-[11px] font-semibold text-coral">
+                        Negative
+                      </span>
+                      <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-ink">
+                        {negativeCount}
+                      </p>
+                      <p className="mt-0.5 text-xs text-ink-muted">Today</p>
+                    </div>
+                  </section>
 
-        {/* Quick Level 3 Chip: Solo Calm Timer */}
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/calm"
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-4 text-xs font-semibold text-ink transition active:scale-95"
-          >
-            <Wind className="h-3.5 w-3.5 text-emerald" />
-            Solo Calm Timer
-            {effectiveLevel < 3 && (
-              <span className="ml-1 rounded-full bg-surface-muted px-1.5 py-0.5 text-[9px] text-ink-muted">
-                Lvl 3
-              </span>
-            )}
-          </Link>
-        </div>
+                  <div className="grid grid-cols-[1fr_auto] gap-2.5">
+                    <Link
+                      href="/pulse"
+                      className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-ink px-4 text-sm font-semibold text-canvas transition active:scale-[0.99]"
+                    >
+                      <Plus className="h-4 w-4" strokeWidth={2.5} />
+                      Log Mood Check
+                    </Link>
+                    <Link
+                      href="/me/reminders"
+                      aria-label="Mood Check Reminders"
+                      className="flex min-h-[52px] items-center justify-center gap-1.5 rounded-2xl border border-border-subtle bg-surface px-4 text-xs font-semibold text-ink transition active:scale-[0.99]"
+                    >
+                      <Bell className="h-4 w-4 text-indigo" />
+                      <span>Reminders</span>
+                    </Link>
+                  </div>
+                </div>
+              ),
+            },
+            {
+              id: "evening_checkin",
+              label: "Evening Check-In done",
+              completed: eveningCheckinDone,
+              content: (
+                <EveningCheckinCard
+                  mode={mode}
+                  positiveCount={positiveCount}
+                  negativeCount={negativeCount}
+                  latestCheckin={latestCheckin}
+                />
+              ),
+            },
+          ]}
+        />
 
         {/* Coming Up Next Progress Card */}
         {nextUnlock && <ComingUpNextCard info={nextUnlock} />}
-
-        {/* Level 3: Morning Deep Question */}
-        <MorningQuestionCard
-          mode={mode}
-          unlocked={effectiveLevel >= 3}
-          activeDays={activeDays}
-          requiredDays={LEVEL_THRESHOLDS[3]}
-          initialQuestion={morningQuestion}
-        />
-
-        {/* Today's Mood Check Ratio + Fast CTA */}
-        <section className="grid grid-cols-2 gap-3">
-          <div className="bento-card p-5">
-            <span className="inline-flex rounded-full bg-emerald-soft px-2.5 py-1 text-[11px] font-semibold text-emerald">
-              Positive
-            </span>
-            <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-ink">
-              {positiveCount}
-            </p>
-            <p className="mt-0.5 text-xs text-ink-muted">Today</p>
-          </div>
-
-          <div className="bento-card p-5">
-            <span className="inline-flex rounded-full bg-coral-soft px-2.5 py-1 text-[11px] font-semibold text-coral">
-              Negative
-            </span>
-            <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-ink">
-              {negativeCount}
-            </p>
-            <p className="mt-0.5 text-xs text-ink-muted">Today</p>
-          </div>
-        </section>
-
-        <div className="grid grid-cols-[1fr_auto] gap-2.5">
-          <Link
-            href="/pulse"
-            className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-ink px-4 text-sm font-semibold text-canvas transition active:scale-[0.99]"
-          >
-            <Plus className="h-4 w-4" strokeWidth={2.5} />
-            Log Mood Check
-          </Link>
-          <Link
-            href="/me/reminders"
-            aria-label="Mood Check Reminders"
-            className="flex min-h-[52px] items-center justify-center gap-1.5 rounded-2xl border border-border-subtle bg-surface px-4 text-xs font-semibold text-ink transition active:scale-[0.99]"
-          >
-            <Bell className="h-4 w-4 text-indigo" />
-            <span>Reminders</span>
-          </Link>
-        </div>
-
-        {/* Level 1: Evening Check-In */}
-        <EveningCheckinCard
-          mode={mode}
-          positiveCount={positiveCount}
-          negativeCount={negativeCount}
-          latestCheckin={latestCheckin}
-        />
 
         {/* Recent Mood Checks */}
         <section className="bento-card p-5">
@@ -230,7 +304,7 @@ export default async function TodayPage() {
                         <p className="truncate text-sm font-semibold text-ink">
                           {pulse.emotion}
                         </p>
-                        <p className="truncate text-xs text-ink-muted">
+                        <p className="privacy-blur truncate text-xs text-ink-muted">
                           {pulse.note ?? pulse.trigger_tag ?? "Quick check"}
                         </p>
                       </div>

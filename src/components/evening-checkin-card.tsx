@@ -259,7 +259,7 @@ export function EveningCheckinCard({
               <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo">
                 <Define term="Fact vs. Story">Fact vs. Story</Define>
               </p>
-              <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-ink-secondary">
+              <ul className="privacy-blur mt-1.5 space-y-1 text-xs leading-relaxed text-ink-secondary">
                 {result.factBullets.map((line, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo" />
@@ -293,7 +293,7 @@ export function EveningCheckinCard({
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald">
                   <Define term="Evidence Win">Evidence Win</Define>
                 </p>
-                <p className="mt-0.5 text-xs font-medium text-ink">
+                <p className="privacy-blur mt-0.5 text-xs font-medium text-ink">
                   {result.evidenceWin}
                 </p>
               </div>

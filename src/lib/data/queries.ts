@@ -53,12 +53,14 @@ export interface DashboardSnapshot {
   pulses: PulseLog[];
   todayPulses: PulseLog[];
   latestCheckin: DailyCheckin | null;
+  checkins: DailyCheckin[];
   latestReview: WeeklyReview | null;
   reviews: WeeklyReview[];
   wins: WinEntry[];
   morningQuestion: MorningQuestion | null;
   confidenceTransfers: ConfidenceTransfer[];
   evolution: ProfileEvolutionEntry[];
+  reminderSlots: string[];
   usage: UsageSummary;
 }
 
@@ -119,12 +121,14 @@ export async function getDashboardSnapshot(): Promise<DashboardSnapshot> {
     pulses: SAMPLE_PULSES,
     todayPulses: SAMPLE_PULSES,
     latestCheckin: SAMPLE_CHECKIN,
+    checkins: [SAMPLE_CHECKIN],
     latestReview: SAMPLE_WEEKLY_REVIEW,
     reviews: [SAMPLE_WEEKLY_REVIEW],
     wins: SAMPLE_WINS,
     morningQuestion: SAMPLE_MORNING_QUESTION,
     confidenceTransfers: SAMPLE_TRANSFERS,
     evolution: SAMPLE_EVOLUTION,
+    reminderSlots: ["09:00", "12:00", "15:00", "18:00", "21:00"],
     usage: summarizeUsage(SAMPLE_USAGE_LOGS),
   };
 
@@ -151,12 +155,14 @@ export async function getDashboardSnapshot(): Promise<DashboardSnapshot> {
       pulses: [],
       todayPulses: [],
       latestCheckin: null,
+      checkins: [],
       latestReview: null,
       reviews: [],
       wins: [],
       morningQuestion: null,
       confidenceTransfers: [],
       evolution: [],
+      reminderSlots: ["09:00", "12:00", "15:00", "18:00", "21:00"],
       usage: summarizeUsage([]),
     };
   }
@@ -174,6 +180,7 @@ export async function getDashboardSnapshot(): Promise<DashboardSnapshot> {
     mqRes,
     transfersRes,
     evolutionRes,
+    remindersRes,
   ] = await Promise.all([
     supabase
       .from("user_profiles")
@@ -245,6 +252,11 @@ export async function getDashboardSnapshot(): Promise<DashboardSnapshot> {
       .eq("user_id", user.id)
       .order("version", { ascending: false })
       .limit(15),
+    supabase
+      .from("reminder_settings")
+      .select("slots")
+      .eq("user_id", user.id)
+      .maybeSingle(),
   ]);
 
   const pulses = pulsesRes.data ?? [];
@@ -322,12 +334,20 @@ export async function getDashboardSnapshot(): Promise<DashboardSnapshot> {
     pulses,
     todayPulses,
     latestCheckin: checkins[0] ?? null,
+    checkins,
     latestReview: reviews[0] ?? null,
     reviews,
     wins,
     morningQuestion: mqRes.data ?? null,
     confidenceTransfers: transfersRes.data ?? [],
     evolution: evolutionRes.data ?? [],
+    reminderSlots: remindersRes.data?.slots ?? [
+      "09:00",
+      "12:00",
+      "15:00",
+      "18:00",
+      "21:00",
+    ],
     usage: summarizeUsage(usageRes.data ?? []),
   };
 }
