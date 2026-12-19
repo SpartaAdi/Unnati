@@ -177,7 +177,7 @@ export function AppTour({
                     </p>
                   </div>
                   <p className="mt-1 text-xs font-medium text-ink">
-                    Morning Read · 2-Hour Mood Check · Evening Check-In
+                    Morning Read · Mood Check · Evening Check-In
                   </p>
                 </div>
 
@@ -210,7 +210,7 @@ export function AppTour({
             {current.id === "xp" && (
               <div className="mt-5 space-y-2.5">
                 {[
-                  { pts: "+10 XP", label: "2-Hour Mood Check", color: "text-emerald bg-emerald-soft" },
+                  { pts: "+10 XP", label: "Mood Check", color: "text-emerald bg-emerald-soft" },
                   { pts: "+15 XP", label: "Morning Read + Say Yes", color: "text-amber bg-amber-soft" },
                   { pts: "+25 XP", label: "Evening Check-In", color: "text-indigo bg-indigo-soft" },
                 ].map((item) => (

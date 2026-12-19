@@ -36,10 +36,10 @@ export const GLOSSARY = {
     whyItMatters: "Your brain trusts lived evidence far more than forced affirmations.",
     example: "Logging 'Paused for 3 breaths before replying' as tonight's small win.",
   },
-  "2-Hour Mood Check": {
-    title: "2-Hour Mood Check",
+  "Mood Check": {
+    title: "Mood Check",
     meaning: "A 2-tap snapshot of whether you feel Positive or Negative right now.",
-    whyItMatters: "Catching mood shifts every couple of hours stops bad days from snowballing.",
+    whyItMatters: "Catching mood shifts every few hours stops bad days from snowballing.",
     example: "Tap Negative → Tense → do a 15-second shoulder drop and slow exhale.",
   },
   "30-Day Rewire Plan": {

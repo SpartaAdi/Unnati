@@ -17,6 +17,11 @@ const RIGHT_TABS = [
   { href: "/me", label: "Me", icon: User },
 ] as const;
 
+function isTabActive(pathname: string, href: string) {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 function TabLink({
   href,
   label,
@@ -68,7 +73,7 @@ export function BottomNav() {
                 href={tab.href}
                 label={tab.label}
                 icon={tab.icon}
-                active={pathname === tab.href}
+                active={isTabActive(pathname, tab.href)}
               />
             ))}
           </div>
@@ -91,7 +96,7 @@ export function BottomNav() {
                 href={tab.href}
                 label={tab.label}
                 icon={tab.icon}
-                active={pathname === tab.href}
+                active={isTabActive(pathname, tab.href)}
               />
             ))}
           </div>

@@ -66,7 +66,7 @@ export function QuickActionSheet({ onClose }: QuickActionSheetProps) {
             )}
             <h2 className="text-lg font-semibold tracking-tight text-ink">
               {view === "menu" && "Quick Capture"}
-              {view === "pulse" && "2-Hour Mood Check"}
+              {view === "pulse" && "Mood Check"}
               {view === "reset" && "60-Sec Reset"}
             </h2>
           </div>
@@ -100,7 +100,7 @@ export function QuickActionSheet({ onClose }: QuickActionSheetProps) {
                 </div>
                 <div className="min-w-0">
                   <p className="text-base font-semibold text-ink">
-                    2-Hour Mood Check
+                    Mood Check
                   </p>
                   <p className="text-sm text-ink-secondary">
                     2-tap check-in with instant body shift if tense.

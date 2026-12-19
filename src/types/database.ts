@@ -34,6 +34,15 @@ export interface RfbaMap {
   health_maintenance?: string;
 }
 
+export interface PushSubscriptionJson {
+  endpoint: string;
+  expirationTime?: number | null;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -238,6 +247,45 @@ export interface Database {
         };
         Relationships: [];
       };
+      reminder_settings: {
+        Row: {
+          user_id: string;
+          enabled: boolean;
+          timezone: string;
+          slots: string[];
+          nag_mode: boolean;
+          nag_interval_mins: number;
+          max_nags: number;
+          push_subscription: PushSubscriptionJson | null;
+          last_sent_key: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          user_id?: string;
+          enabled?: boolean;
+          timezone?: string;
+          slots?: string[];
+          nag_mode?: boolean;
+          nag_interval_mins?: number;
+          max_nags?: number;
+          push_subscription?: PushSubscriptionJson | null;
+          last_sent_key?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          enabled?: boolean;
+          timezone?: string;
+          slots?: string[];
+          nag_mode?: boolean;
+          nag_interval_mins?: number;
+          max_nags?: number;
+          push_subscription?: PushSubscriptionJson | null;
+          last_sent_key?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -251,3 +299,5 @@ export type PulseLog = Database["public"]["Tables"]["pulse_logs"]["Row"];
 export type DailyCheckin = Database["public"]["Tables"]["daily_checkins"]["Row"];
 export type WeeklyReview = Database["public"]["Tables"]["weekly_reviews"]["Row"];
 export type ApiUsageLog = Database["public"]["Tables"]["api_usage_logs"]["Row"];
+export type ReminderSettings =
+  Database["public"]["Tables"]["reminder_settings"]["Row"];

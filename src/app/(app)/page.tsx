@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, Clock, Plus, Sparkles } from "lucide-react";
+import { Activity, Bell, Clock, Plus, Sparkles } from "lucide-react";
 import { Define } from "@/components/define";
 import { EveningCheckinCard } from "@/components/evening-checkin-card";
 import { MorningReadCard } from "@/components/morning-read-card";
@@ -39,7 +39,7 @@ export default async function TodayPage() {
           infoTitle="Your daily rhythm"
           infoBullets={[
             "Start each morning with your 1-minute Morning Read and say yes to today.",
-            "Tap + or visit Mood Check every ~2 hours to notice shifts before they snowball.",
+            "Tap + or visit Mood Check every ~3 hours to notice shifts before they snowball.",
             "Close the night with a quick voice or text check-in to set Tomorrow's 1 Rule.",
           ]}
         />
@@ -75,7 +75,7 @@ export default async function TodayPage() {
           />
         )}
 
-        {/* Today's 2-Hour Mood Check Ratio + Fast CTA */}
+        {/* Today's Mood Check Ratio + Fast CTA */}
         <section className="grid grid-cols-2 gap-3">
           <div className="bento-card p-5">
             <span className="inline-flex rounded-full bg-emerald-soft px-2.5 py-1 text-[11px] font-semibold text-emerald">
@@ -98,13 +98,23 @@ export default async function TodayPage() {
           </div>
         </section>
 
-        <Link
-          href="/pulse"
-          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 text-sm font-semibold text-canvas transition active:scale-[0.99]"
-        >
-          <Plus className="h-4 w-4" strokeWidth={2.5} />
-          Log 2-Hour Mood Check
-        </Link>
+        <div className="grid grid-cols-[1fr_auto] gap-2.5">
+          <Link
+            href="/pulse"
+            className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-ink px-4 text-sm font-semibold text-canvas transition active:scale-[0.99]"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2.5} />
+            Log Mood Check
+          </Link>
+          <Link
+            href="/me/reminders"
+            aria-label="Mood Check Reminders"
+            className="flex min-h-[52px] items-center justify-center gap-1.5 rounded-2xl border border-border-subtle bg-surface px-4 text-xs font-semibold text-ink transition active:scale-[0.99]"
+          >
+            <Bell className="h-4 w-4 text-indigo" />
+            <span>Reminders</span>
+          </Link>
+        </div>
 
         {/* Level 1: Evening Check-In */}
         <EveningCheckinCard
@@ -120,7 +130,7 @@ export default async function TodayPage() {
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-ink-secondary" />
               <h2 className="text-sm font-semibold text-ink">
-                <Define term="2-Hour Mood Check">Recent Mood Checks</Define>
+                <Define term="Mood Check">Recent Mood Checks</Define>
               </h2>
             </div>
             <span className="text-xs font-medium text-ink-muted">

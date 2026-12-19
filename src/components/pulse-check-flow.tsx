@@ -135,7 +135,7 @@ export function PulseCheckFlow({
             <ArrowLeft className="h-5 w-5" />
           </button>
           <span className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
-            2-Hour Mood Check
+            Mood Check
           </span>
           <div className="w-11" />
         </header>

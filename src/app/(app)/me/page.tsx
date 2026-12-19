@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   AlertTriangle,
+  Bell,
   Compass,
   Cpu,
   Eye,
@@ -222,6 +223,14 @@ export default async function MePage() {
           </div>
 
           <div className="grid gap-2.5">
+            <Link
+              href="/me/reminders"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-border-subtle bg-canvas px-4 text-sm font-semibold text-ink transition active:scale-[0.99]"
+            >
+              <Bell className="h-4 w-4 text-emerald" />
+              Mood Check Reminders
+            </Link>
+
             <Link
               href="/tour?next=/me"
               className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-border-subtle bg-canvas px-4 text-sm font-semibold text-ink transition active:scale-[0.99]"

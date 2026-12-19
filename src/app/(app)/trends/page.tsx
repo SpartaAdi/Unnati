@@ -27,7 +27,7 @@ export default async function TrendsPage() {
           mode={mode}
           infoTitle="Spot patterns gently"
           infoBullets={[
-            "Track how often your 2-Hour Mood Checks lean calm and positive.",
+            "Track how often your Mood Checks lean calm and positive.",
             "See the recurring triggers that drain your energy most often.",
             "Deeper weekly summaries unlock automatically as your check-ins build up.",
           ]}
@@ -96,8 +96,8 @@ export default async function TrendsPage() {
             </div>
           ) : (
             <p className="text-sm text-ink-muted">
-              Recurring triggers will surface automatically from your 2-Hour
-              Mood Checks.
+              Recurring triggers will surface automatically from your Mood
+              Checks.
             </p>
           )}
         </section>
