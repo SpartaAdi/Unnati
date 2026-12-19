@@ -1,11 +1,10 @@
-import {
-  Activity,
-  CheckCircle2,
-  Clock,
-  Sparkles,
-  Sun,
-} from "lucide-react";
+import Link from "next/link";
+import { Activity, Clock, Plus, Sparkles } from "lucide-react";
+import { Define } from "@/components/define";
+import { EveningCheckinCard } from "@/components/evening-checkin-card";
+import { MorningReadCard } from "@/components/morning-read-card";
 import { PageHeader } from "@/components/page-header";
+import { PageTransition } from "@/components/page-transition";
 import { getDashboardSnapshot } from "@/lib/data/queries";
 
 export const dynamic = "force-dynamic";
@@ -18,9 +17,12 @@ function formatShortTime(iso: string) {
 }
 
 export default async function TodayPage() {
-  const { mode, pulses, latestCheckin } = await getDashboardSnapshot();
-  const positiveCount = pulses.filter((p) => p.valence === "positive").length;
-  const negativeCount = pulses.filter((p) => p.valence === "negative").length;
+  const { mode, profile, todayPulses, pulses, latestCheckin } =
+    await getDashboardSnapshot();
+
+  const positiveCount = todayPulses.filter((p) => p.valence === "positive").length;
+  const negativeCount = todayPulses.filter((p) => p.valence === "negative").length;
+  const todayIso = new Date().toISOString().slice(0, 10);
   const todayLabel = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     month: "short",
@@ -28,145 +30,143 @@ export default async function TodayPage() {
   }).format(new Date());
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        eyebrow={todayLabel}
-        title="Today"
-        mode={mode}
-        trailing={
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border-subtle bg-surface text-amber">
-            <Sun className="h-5 w-5" />
+    <PageTransition>
+      <div className="space-y-4">
+        <PageHeader
+          eyebrow={todayLabel}
+          title="Today"
+          mode={mode}
+          infoTitle="Your daily rhythm"
+          infoBullets={[
+            "Start each morning with your 1-minute Morning Read and say yes to today.",
+            "Tap + or visit Mood Check every ~2 hours to notice shifts before they snowball.",
+            "Close the night with a quick voice or text check-in to set Tomorrow's 1 Rule.",
+          ]}
+        />
+
+        {/* Pinned Tomorrow's 1 Rule */}
+        <section className="bento-card p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-indigo">
+              <Sparkles className="h-4 w-4" />
+              <span className="text-xs font-semibold uppercase tracking-[0.12em]">
+                <Define term="Tomorrow's 1 Rule">Tomorrow&apos;s 1 Rule</Define>
+              </span>
+            </div>
+            <span className="rounded-full bg-indigo-soft px-2.5 py-0.5 text-[10px] font-semibold text-indigo">
+              Level {profile?.level ?? 1} · {profile?.xp ?? 0} XP
+            </span>
           </div>
-        }
-      />
-
-      {/* Anchor Card */}
-      <section className="bento-card p-5">
-        <div className="flex items-center gap-2 text-indigo">
-          <Sparkles className="h-4 w-4" />
-          <span className="text-xs font-semibold uppercase tracking-[0.12em]">
-            Daily Anchor
-          </span>
-        </div>
-        <p className="mt-2.5 text-lg font-semibold leading-snug tracking-tight text-ink">
-          {latestCheckin?.tomorrow_anchor ??
-            "Set tonight's anchor during your evening check-in."}
-        </p>
-        <p className="mt-1.5 text-sm text-ink-secondary">
-          Tap the <span className="font-semibold text-ink">+</span> button
-          below anytime to log a 2S2C pulse or run an SOS reset.
-        </p>
-      </section>
-
-      {/* Pulse Count Grid */}
-      <section className="grid grid-cols-2 gap-3">
-        <div className="bento-card p-5">
-          <span className="inline-flex rounded-full bg-emerald-soft px-2.5 py-1 text-[11px] font-semibold text-emerald">
-            Positive
-          </span>
-          <p className="mt-3 text-3xl font-bold tracking-tight text-ink">
-            {positiveCount}
+          <p className="mt-2.5 text-lg font-semibold leading-snug tracking-tight text-ink">
+            {latestCheckin?.tomorrow_anchor ??
+              "Complete tonight's check-in to pin one simple rule for tomorrow."}
           </p>
-          <p className="mt-0.5 text-xs text-ink-muted">Recent pulses</p>
-        </div>
+        </section>
 
-        <div className="bento-card p-5">
-          <span className="inline-flex rounded-full bg-coral-soft px-2.5 py-1 text-[11px] font-semibold text-coral">
-            Triggers
-          </span>
-          <p className="mt-3 text-3xl font-bold tracking-tight text-ink">
-            {negativeCount}
-          </p>
-          <p className="mt-0.5 text-xs text-ink-muted">Recent pulses</p>
-        </div>
-      </section>
+        {/* Level 1: Morning Read Card */}
+        {profile && (
+          <MorningReadCard
+            profileId={profile.id}
+            rfba={profile.rfba_map ?? {}}
+            mode={mode}
+            currentXp={profile.xp ?? 0}
+            initialSayYesDone={profile.say_yes_date === todayIso}
+            initialReadDone={profile.morning_read_date === todayIso}
+          />
+        )}
 
-      {/* Daily Check-in Placeholder */}
-      <section className="bento-card p-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald" />
-            <h2 className="text-sm font-semibold text-ink">Evening Check-in</h2>
-          </div>
-          <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-ink-secondary">
-            Day {latestCheckin?.day_number ?? 1}
-          </span>
-        </div>
-
-        {latestCheckin ? (
-          <div className="mt-3 space-y-3">
-            <p className="text-sm leading-relaxed text-ink-secondary">
-              {latestCheckin.raw_input}
+        {/* Today's 2-Hour Mood Check Ratio + Fast CTA */}
+        <section className="grid grid-cols-2 gap-3">
+          <div className="bento-card p-5">
+            <span className="inline-flex rounded-full bg-emerald-soft px-2.5 py-1 text-[11px] font-semibold text-emerald">
+              Positive
+            </span>
+            <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-ink">
+              {positiveCount}
             </p>
-            {latestCheckin.evidence_win && (
-              <div className="rounded-2xl bg-emerald-soft px-3.5 py-2.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald">
-                  Evidence Win
-                </p>
-                <p className="mt-0.5 text-sm font-medium text-ink">
-                  {latestCheckin.evidence_win}
-                </p>
-              </div>
-            )}
+            <p className="mt-0.5 text-xs text-ink-muted">Today</p>
           </div>
-        ) : (
-          <p className="mt-3 text-sm text-ink-muted">
-            No check-in logged yet. Your fact vs. story reflection, conduct
-            audit, and Ho&apos;oponopono script will live here.
-          </p>
-        )}
-      </section>
 
-      {/* Recent Pulse Feed */}
-      <section className="bento-card p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-ink-secondary" />
-            <h2 className="text-sm font-semibold text-ink">Recent Pulses</h2>
+          <div className="bento-card p-5">
+            <span className="inline-flex rounded-full bg-coral-soft px-2.5 py-1 text-[11px] font-semibold text-coral">
+              Negative
+            </span>
+            <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-ink">
+              {negativeCount}
+            </p>
+            <p className="mt-0.5 text-xs text-ink-muted">Today</p>
           </div>
-          <span className="text-xs font-medium text-ink-muted">
-            {pulses.length} logged
-          </span>
-        </div>
+        </section>
 
-        {pulses.length === 0 ? (
-          <p className="rounded-2xl bg-canvas px-4 py-5 text-center text-sm text-ink-muted">
-            Your 2S2C pulse stream will appear here.
-          </p>
-        ) : (
-          <ul className="divide-y divide-border-subtle">
-            {pulses.slice(0, 5).map((pulse) => {
-              const isPositive = pulse.valence === "positive";
-              return (
-                <li
-                  key={pulse.id}
-                  className="flex min-h-[52px] items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                        isPositive ? "bg-emerald" : "bg-coral"
-                      }`}
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-ink">
-                        {pulse.emotion}
-                      </p>
-                      <p className="truncate text-xs text-ink-muted">
-                        {pulse.trigger_tag ?? pulse.note ?? "Quick pulse"}
-                      </p>
+        <Link
+          href="/pulse"
+          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 text-sm font-semibold text-canvas transition active:scale-[0.99]"
+        >
+          <Plus className="h-4 w-4" strokeWidth={2.5} />
+          Log 2-Hour Mood Check
+        </Link>
+
+        {/* Level 1: Evening Check-In */}
+        <EveningCheckinCard
+          mode={mode}
+          positiveCount={positiveCount}
+          negativeCount={negativeCount}
+          latestCheckin={latestCheckin}
+        />
+
+        {/* Recent Mood Checks */}
+        <section className="bento-card p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Activity className="h-4 w-4 text-ink-secondary" />
+              <h2 className="text-sm font-semibold text-ink">
+                <Define term="2-Hour Mood Check">Recent Mood Checks</Define>
+              </h2>
+            </div>
+            <span className="text-xs font-medium text-ink-muted">
+              {pulses.length} saved
+            </span>
+          </div>
+
+          {pulses.length === 0 ? (
+            <p className="rounded-2xl bg-canvas px-4 py-5 text-center text-sm text-ink-muted">
+              Your quick mood snapshots will appear here.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border-subtle">
+              {pulses.slice(0, 5).map((pulse) => {
+                const isPositive = pulse.valence === "positive";
+                return (
+                  <li
+                    key={pulse.id}
+                    className="flex min-h-[52px] items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                          isPositive ? "bg-emerald" : "bg-coral"
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-ink">
+                          {pulse.emotion}
+                        </p>
+                        <p className="truncate text-xs text-ink-muted">
+                          {pulse.note ?? pulse.trigger_tag ?? "Quick check"}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <span className="flex shrink-0 items-center gap-1 text-xs text-ink-muted">
-                    <Clock className="h-3 w-3" />
-                    {formatShortTime(pulse.created_at)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-    </div>
+                    <span className="flex shrink-0 items-center gap-1 text-xs text-ink-muted">
+                      <Clock className="h-3 w-3" />
+                      {formatShortTime(pulse.created_at)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
+    </PageTransition>
   );
 }

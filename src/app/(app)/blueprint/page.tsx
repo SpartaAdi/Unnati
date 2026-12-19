@@ -1,13 +1,8 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  Compass,
-  GitBranch,
-  HeartPulse,
-  Layers,
-  Pencil,
-} from "lucide-react";
+import { ArrowRight, GitBranch, HeartPulse, Layers, Pencil } from "lucide-react";
+import { Define } from "@/components/define";
 import { PageHeader } from "@/components/page-header";
+import { PageTransition } from "@/components/page-transition";
 import { getDashboardSnapshot } from "@/lib/data/queries";
 import { HRCM_PILLARS } from "@/lib/onboarding/constants";
 
@@ -24,177 +19,186 @@ export default async function BlueprintPage() {
   const rfba = profile?.rfba_map ?? {};
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        eyebrow={`Sprint v${profile?.version ?? 1}`}
-        title="Blueprint"
-        mode={mode}
-        trailing={
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-border-subtle bg-surface text-indigo">
-            <Compass className="h-5 w-5" />
-          </div>
-        }
-      />
+    <PageTransition>
+      <div className="space-y-4">
+        <PageHeader
+          eyebrow={`Plan v${profile?.version ?? 1}`}
+          title="Blueprint"
+          mode={mode}
+          infoTitle="Your 30-day direction"
+          infoBullets={[
+            "See where your 4 Life Pillars stand from 0 to 10 right now.",
+            "Stay locked onto one focus pillar for 30 days while protecting Health.",
+            "Review and tweak your 30-Day Rewire Plan anytime from the Me tab.",
+          ]}
+        />
 
-      {/* Active 30-Day Sprint Pillar */}
-      <section className="bento-card p-5">
-        <div className="flex items-center gap-2 text-emerald">
-          <Layers className="h-4 w-4" />
-          <span className="text-xs font-semibold uppercase tracking-[0.12em]">
-            Active 30-Day Sprint
-          </span>
-        </div>
-        <p className="mt-2 text-2xl font-bold tracking-tight text-ink">
-          {profile?.active_pillar ?? "Choose your focus pillar"}
-        </p>
-        {rfba.result && (
-          <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
-            {rfba.result}
+        {/* Active 30-Day Sprint Pillar */}
+        <section className="bento-card p-5">
+          <div className="flex items-center gap-2 text-emerald">
+            <Layers className="h-4 w-4" />
+            <span className="text-xs font-semibold uppercase tracking-[0.12em]">
+              Active 30-Day Focus
+            </span>
+          </div>
+          <p className="mt-2 text-2xl font-bold tracking-tight text-ink">
+            {profile?.active_pillar ?? "Choose your focus pillar"}
           </p>
-        )}
-
-        {rfba.health_maintenance && (
-          <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-emerald-soft px-3.5 py-2.5">
-            <HeartPulse className="mt-0.5 h-4 w-4 shrink-0 text-emerald" />
-            <p className="text-xs font-medium leading-relaxed text-ink">
-              {rfba.health_maintenance}
+          {rfba.result && (
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+              {rfba.result}
             </p>
-          </div>
-        )}
-      </section>
+          )}
 
-      {/* HRCM Scores (0-10) */}
-      <section className="grid grid-cols-2 gap-3">
-        {HRCM_PILLARS.map((pillar) => {
-          const val = normalizeTenScale(scores[pillar.key]);
-          const pct = val !== undefined ? Math.min(100, Math.max(0, val * 10)) : 0;
-          return (
-            <div key={pillar.key} className="bento-card p-5">
-              <p className="text-xs font-semibold text-ink-muted">
-                {pillar.label}
+          {rfba.health_maintenance && (
+            <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-emerald-soft px-3.5 py-2.5">
+              <HeartPulse className="mt-0.5 h-4 w-4 shrink-0 text-emerald" />
+              <p className="text-xs font-medium leading-relaxed text-ink">
+                {rfba.health_maintenance}
               </p>
-              <p className="mt-2 text-2xl font-bold tracking-tight text-ink tabular-nums">
-                {val !== undefined ? val : "—"}
-                {val !== undefined && (
-                  <span className="ml-0.5 text-xs font-medium text-ink-muted">
-                    /10
-                  </span>
-                )}
-              </p>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-muted">
-                <div
-                  className={`h-full rounded-full ${pillar.accentBg}`}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
             </div>
-          );
-        })}
-      </section>
+          )}
+        </section>
 
-      {/* Active RFBA Map */}
-      <section className="bento-card p-5">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <GitBranch className="h-4 w-4 text-indigo" />
-            <h2 className="text-sm font-semibold text-ink">
-              Active RFBA Map
-            </h2>
-          </div>
-          <Link
-            href="/me"
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition active:scale-95"
-          >
-            <Pencil className="h-3 w-3" />
-            Edit
-          </Link>
+        {/* 4 Life Pillars (0-10) */}
+        <div>
+          <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">
+            <Define term="HRCM">4 Life Pillars</Define>
+          </p>
+          <section className="grid grid-cols-2 gap-3">
+            {HRCM_PILLARS.map((pillar) => {
+              const val = normalizeTenScale(scores[pillar.key]);
+              const pct =
+                val !== undefined ? Math.min(100, Math.max(0, val * 10)) : 0;
+              return (
+                <div key={pillar.key} className="bento-card p-5">
+                  <p className="text-xs font-semibold text-ink-muted">
+                    {pillar.label}
+                  </p>
+                  <p className="mt-2 text-2xl font-bold tracking-tight tabular-nums text-ink">
+                    {val !== undefined ? val : "—"}
+                    {val !== undefined && (
+                      <span className="ml-0.5 text-xs font-medium text-ink-muted">
+                        /10
+                      </span>
+                    )}
+                  </p>
+                  <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-muted">
+                    <div
+                      className={`h-full rounded-full ${pillar.accentBg}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </section>
         </div>
 
-        <div className="space-y-3">
-          <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              R · Result
-            </p>
-            <p className="mt-1 text-sm font-medium leading-relaxed text-ink">
-              {rfba.result || "Not mapped yet"}
-            </p>
+        {/* Active 30-Day Rewire Plan */}
+        <section className="bento-card p-5">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <GitBranch className="h-4 w-4 text-indigo" />
+              <h2 className="text-sm font-semibold text-ink">
+                <Define term="30-Day Rewire Plan">30-Day Rewire Plan</Define>
+              </h2>
+            </div>
+            <Link
+              href="/me"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition active:scale-95"
+            >
+              <Pencil className="h-3 w-3" />
+              Edit
+            </Link>
           </div>
 
-          <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              F · Feelings Shift
-            </p>
-            <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-start gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {(rfba.old_feelings ?? []).map((item) => (
-                  <span
-                    key={item}
-                    className="rounded-full bg-coral-soft px-2.5 py-1 text-[11px] font-medium text-coral"
-                  >
-                    {item}
-                  </span>
-                ))}
+          <div className="space-y-3">
+            <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                30-Day Goal
+              </p>
+              <p className="mt-1 text-sm font-medium leading-relaxed text-ink">
+                {rfba.result || "Not mapped yet"}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                Feelings Shift
+              </p>
+              <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-start gap-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {(rfba.old_feelings ?? []).map((item) => (
+                    <span
+                      key={item}
+                      className="rounded-full bg-coral-soft px-2.5 py-1 text-[11px] font-medium text-coral"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+                <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-ink-muted" />
+                <div className="flex flex-wrap gap-1.5">
+                  {(rfba.new_feelings ?? []).map((item) => (
+                    <span
+                      key={item}
+                      className="rounded-full bg-emerald-soft px-2.5 py-1 text-[11px] font-medium text-emerald"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
               </div>
-              <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-ink-muted" />
-              <div className="flex flex-wrap gap-1.5">
-                {(rfba.new_feelings ?? []).map((item) => (
-                  <span
-                    key={item}
-                    className="rounded-full bg-emerald-soft px-2.5 py-1 text-[11px] font-medium text-emerald"
+            </div>
+
+            <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                Belief Shift
+              </p>
+              <div className="mt-2 space-y-2">
+                {(rfba.old_beliefs ?? []).map((belief) => (
+                  <p
+                    key={belief}
+                    className="text-xs leading-snug text-ink-muted line-through decoration-coral/50"
                   >
-                    {item}
-                  </span>
+                    {belief}
+                  </p>
+                ))}
+                {(rfba.new_beliefs ?? []).map((belief) => (
+                  <p
+                    key={belief}
+                    className="text-xs font-semibold leading-snug text-ink"
+                  >
+                    {belief}
+                  </p>
                 ))}
               </div>
             </div>
-          </div>
 
-          <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              B · Beliefs Shift
-            </p>
-            <div className="mt-2 space-y-2">
-              {(rfba.old_beliefs ?? []).map((belief) => (
-                <p
-                  key={belief}
-                  className="text-xs leading-snug text-ink-muted line-through decoration-coral/50"
-                >
-                  {belief}
-                </p>
-              ))}
-              {(rfba.new_beliefs ?? []).map((belief) => (
-                <p
-                  key={belief}
-                  className="text-xs font-semibold leading-snug text-ink"
-                >
-                  {belief}
-                </p>
-              ))}
+            <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                Daily Habits
+              </p>
+              {(rfba.daily_actions ?? []).length > 0 ? (
+                <ul className="mt-2 space-y-1.5">
+                  {(rfba.daily_actions ?? []).map((action, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2.5 text-sm text-ink"
+                    >
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald" />
+                      <span>{action}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-sm text-ink-muted">No daily habits yet.</p>
+              )}
             </div>
           </div>
-
-          <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              A · Daily Actions
-            </p>
-            {(rfba.daily_actions ?? []).length > 0 ? (
-              <ul className="mt-2 space-y-1.5">
-                {(rfba.daily_actions ?? []).map((action, idx) => (
-                  <li
-                    key={idx}
-                    className="flex items-start gap-2.5 text-sm text-ink"
-                  >
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald" />
-                    <span>{action}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-1 text-sm text-ink-muted">No daily actions yet.</p>
-            )}
-          </div>
-        </div>
-      </section>
-    </div>
+        </section>
+      </div>
+    </PageTransition>
   );
 }

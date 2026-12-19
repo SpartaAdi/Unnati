@@ -6,10 +6,10 @@ import {
   type DossierSynthesis,
 } from "@/lib/onboarding/constants";
 import {
-  GEMINI_MODEL,
+  generateStructuredJson,
   getGeminiClient,
   missingGeminiKeyMessage,
-} from "@/lib/onboarding/gemini";
+} from "@/lib/gemini";
 import {
   sanitizeHistory,
   sanitizeHrcmScores,
@@ -22,22 +22,22 @@ const SYNTHESIS_SCHEMA = {
     strengths: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      description: "3 to 4 concrete, evidence-backed emotional/behavioral strengths.",
+      description: "3 to 4 concrete strengths in plain English.",
     },
     top_patterns: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      description: "EXACTLY 3 sharp, specific patterns holding the user back.",
+      description: "EXACTLY 3 sharp patterns holding the user back.",
     },
     root_beliefs: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      description: "2 to 4 underlying root limiting beliefs uncovered by the interview.",
+      description: "2 to 4 hidden limiting beliefs.",
     },
     blind_spots: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      description: "2 to 4 candid, compassionate blind spots the user may rationalize or miss.",
+      description: "2 to 4 candid, compassionate blind spots.",
     },
     active_pillar: {
       type: Type.STRING,
@@ -47,40 +47,13 @@ const SYNTHESIS_SCHEMA = {
     rfba_map: {
       type: Type.OBJECT,
       properties: {
-        result: {
-          type: Type.STRING,
-          description: "Concrete, measurable 30-day Result for the active sprint pillar.",
-        },
-        old_feelings: {
-          type: Type.ARRAY,
-          items: { type: Type.STRING },
-          description: "2 to 4 recurring old emotional states driving friction.",
-        },
-        new_feelings: {
-          type: Type.ARRAY,
-          items: { type: Type.STRING },
-          description: "2 to 4 target regulated emotional states to cultivate.",
-        },
-        old_beliefs: {
-          type: Type.ARRAY,
-          items: { type: Type.STRING },
-          description: "2 to 3 old limiting beliefs keeping the loop alive.",
-        },
-        new_beliefs: {
-          type: Type.ARRAY,
-          items: { type: Type.STRING },
-          description: "2 to 3 grounded replacement beliefs supported by action.",
-        },
-        daily_actions: {
-          type: Type.ARRAY,
-          items: { type: Type.STRING },
-          description: "3 small, thumb-friendly daily actions taking under 10 minutes each.",
-        },
-        health_maintenance: {
-          type: Type.STRING,
-          description:
-            "A clear rule to maintain the Health baseline during the 30-day sprint (sleep, movement, or nervous system floor).",
-        },
+        result: { type: Type.STRING },
+        old_feelings: { type: Type.ARRAY, items: { type: Type.STRING } },
+        new_feelings: { type: Type.ARRAY, items: { type: Type.STRING } },
+        old_beliefs: { type: Type.ARRAY, items: { type: Type.STRING } },
+        new_beliefs: { type: Type.ARRAY, items: { type: Type.STRING } },
+        daily_actions: { type: Type.ARRAY, items: { type: Type.STRING } },
+        health_maintenance: { type: Type.STRING },
       },
       required: [
         "result",
@@ -119,8 +92,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const ai = getGeminiClient();
-  if (!ai) {
+  if (!getGeminiClient()) {
     return NextResponse.json(
       { error: missingGeminiKeyMessage() },
       { status: 503 },
@@ -136,51 +108,39 @@ export async function POST(request: Request) {
 
   const hrcmScores = sanitizeHrcmScores(body.hrcmScores);
   const frictionChips = sanitizeStringArray(body.frictionChips, 10);
-  const context = String(body.context ?? "").trim().slice(0, 800);
+  const context = String(body.context ?? "").trim().slice(0, 600);
   const history = sanitizeHistory(body.history);
 
   const lowestPillars = getLowestPillars(hrcmScores);
-  const transcript = history
-    .map((m) => `${m.role === "assistant" ? "Interviewer" : "User"}: ${m.content}`)
-    .join("\n");
+  const answerSummary = history
+    .filter((m) => m.role === "user")
+    .map((m, i) => `${i + 1}) ${m.content.slice(0, 160)}`)
+    .join(" | ");
 
-  const systemInstruction = `You synthesize a sharp, grounded personal Emotional Mastery Baseline Dossier and a single 30-day sprint RFBA Map (Result, Feelings, Beliefs, Actions).
+  const taskInstruction = `Synthesize a plain-English personal Baseline Dossier and a single 30-Day Rewire Plan.
+- top_patterns must have EXACTLY 3 crisp patterns.
+- Choose ONE active_pillar (if Health <= 4 prioritize Health; otherwise pick the highest-leverage lowest pillar and always give a Health baseline maintenance rule).
+- Daily actions must be tiny (<10 min) realistic daily reps.`;
 
-RULES:
-- Ground every claim strictly in the user's HRCM scores, friction chips, context, and interview answers. No generic self-help clichés.
-- top_patterns must contain EXACTLY 3 crisp patterns holding the user back.
-- Choose ONE active_pillar for the next 30 days (prioritize the lowest-leverage bottleneck pillar; if Health is critically low <=4, prioritize Health; otherwise pick the highest-leverage lowest pillar and always include a non-negotiable Health baseline maintenance rule in rfba_map.health_maintenance).
-- Daily actions must be small, observable, realistic daily reps.
-- Keep language concise, mobile-readable, honest, and empowering.`;
+  const prompt = `Scores(0-10): H=${hrcmScores.health}, R=${hrcmScores.relationships}, C=${hrcmScores.career}, M=${hrcmScores.money}.
+Lowest focus: ${lowestPillars.map((p) => p.label).join(", ")}.
+Friction: ${frictionChips.join(", ") || "None"}.
+30d goal context: ${context || "None"}.
+User insights from interview: ${answerSummary}
 
-  const userPrompt = `HRCM Baseline (0-10): Health=${hrcmScores.health}, Relationships=${hrcmScores.relationships}, Career=${hrcmScores.career}, Money=${hrcmScores.money}.
-Lowest pillar focus: ${lowestPillars.map((p) => `${p.label} (${hrcmScores[p.key]}/10)`).join(", ")}.
-Selected friction chips: ${frictionChips.join(", ") || "None"}.
-30-day pattern context: ${context || "None provided."}
-
-Diagnostic interview transcript:
-${transcript}
-
-Generate the strict JSON dossier and 30-day RFBA map.`;
+Return strict JSON dossier and 30-Day Rewire Plan.`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: userPrompt,
-      config: {
-        systemInstruction,
-        responseMimeType: "application/json",
-        responseSchema: SYNTHESIS_SCHEMA,
-        temperature: 0.4,
-      },
+    const { data: synthesis } = await generateStructuredJson<DossierSynthesis>({
+      task: "onboarding_synthesize",
+      prompt,
+      schema: SYNTHESIS_SCHEMA,
+      taskInstruction,
+      temperature: 0.35,
+      maxOutputTokens: 700,
+      supabase,
+      userId: user.id,
     });
-
-    const rawText = response.text;
-    if (!rawText) {
-      throw new Error("Empty synthesis response from Gemini.");
-    }
-
-    const synthesis = JSON.parse(rawText) as DossierSynthesis;
 
     const { data: existingProfile } = await supabase
       .from("user_profiles")

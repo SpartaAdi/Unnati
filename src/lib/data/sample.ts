@@ -1,4 +1,5 @@
 import type {
+  ApiUsageLog,
   DailyCheckin,
   PulseLog,
   UserProfile,
@@ -47,11 +48,16 @@ export const SAMPLE_PROFILE: UserProfile = {
     daily_actions: [
       "5-minute cash & expense glance after morning coffee",
       "Pause 60 seconds before any unplanned purchase",
-      "Log 1 evidence win in tonight's check-in",
+      "Log 1 small win in tonight's check-in",
     ],
     health_maintenance:
-      "Protect 7+ hours of sleep and a 20-minute daily walk to keep nervous system baseline steady.",
+      "Protect 7+ hours of sleep and a 20-minute daily walk to keep energy steady.",
   },
+  xp: 140,
+  level: 1,
+  morning_read_date: null,
+  say_yes_date: null,
+  tour_completed_at: "2026-12-01T00:00:00.000Z",
   onboarding_completed_at: "2026-12-01T00:00:00.000Z",
   created_at: "2026-12-01T00:00:00.000Z",
 };
@@ -91,18 +97,19 @@ export const SAMPLE_CHECKIN: DailyCheckin = {
   user_id: "preview-user",
   day_number: 12,
   raw_input: "Caught a spiral early and stepped away for a 5-minute walk.",
-  positive_count: 4,
-  negative_count: 2,
+  positive_count: 2,
+  negative_count: 1,
   fact_vs_story: {
-    fact: "The reply was short and neutral.",
-    story: "They are frustrated with my progress.",
-    reframe: "Short messages usually mean someone is busy, not upset.",
+    bullets: [
+      "**Fact:** The reply was short and neutral.",
+      "**Story:** They must be upset with my progress.",
+    ],
   },
-  conduct_audit: "Paused before reacting; spoke calmly on the follow-up call.",
-  hooponopono_script:
-    "I'm sorry. Please forgive me. Thank you. I love you.",
+  conduct_audit:
+    "**Paused** before replying instead of firing back.\n**Took a 5-min walk** to reset before the follow-up call.",
+  hooponopono_script: "60-Sec Reset: Slow breath, release blame, return calm.",
   evidence_win: "Held my boundary without over-explaining.",
-  tomorrow_anchor: "Begin with one quiet hour before opening Slack.",
+  tomorrow_anchor: "Take one quiet hour before opening messages.",
   created_at: "2026-12-19T20:00:00.000Z",
 };
 
@@ -119,3 +126,5 @@ export const SAMPLE_WEEKLY_REVIEW: WeeklyReview = {
   },
   created_at: "2026-12-18T18:00:00.000Z",
 };
+
+export const SAMPLE_USAGE_LOGS: ApiUsageLog[] = [];

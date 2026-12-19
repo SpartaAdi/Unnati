@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { LoginForm } from "@/components/login-form";
+import { UnnatiLogo } from "@/components/unnati-logo";
+import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export default async function LoginPage({
@@ -12,15 +14,13 @@ export default async function LoginPage({
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col justify-center px-5 py-10">
-      <div className="mb-8 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-border-subtle bg-surface shadow-xs">
-          <span className="h-6 w-6 rounded-full border-[3px] border-ink bg-emerald" />
-        </div>
-        <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink">
-          Anchor
+      <div className="mb-8 flex flex-col items-center text-center">
+        <UnnatiLogo size={68} />
+        <h1 className="mt-4 text-[28px] font-bold tracking-tight text-ink">
+          {APP_NAME}
         </h1>
-        <p className="mt-1 text-sm text-ink-secondary">
-          Private emotional mastery workspace
+        <p className="mt-1 text-sm font-medium text-ink-secondary">
+          {APP_TAGLINE}
         </p>
       </div>
 
@@ -36,6 +36,9 @@ export default async function LoginPage({
           </div>
         )}
         <LoginForm next={next} />
+        <p className="mt-4 text-center text-[11px] text-ink-muted">
+          You&apos;ll stay signed in automatically on this device.
+        </p>
       </div>
     </main>
   );

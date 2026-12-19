@@ -3,15 +3,24 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
 import { getSupabaseConfig } from "./config";
 
+const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
+
 export async function updateSession(request: NextRequest) {
   const config = getSupabaseConfig();
   if (!config) {
     return NextResponse.next({ request });
   }
 
+  const isHttps = request.nextUrl.protocol === "https:";
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(config.url, config.anonKey, {
+    cookieOptions: {
+      path: "/",
+      sameSite: "lax",
+      secure: isHttps,
+      maxAge: ONE_YEAR_SECONDS,
+    },
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -22,13 +31,19 @@ export async function updateSession(request: NextRequest) {
         );
         supabaseResponse = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
-          supabaseResponse.cookies.set(name, value, options),
+          supabaseResponse.cookies.set(name, value, {
+            ...options,
+            path: "/",
+            sameSite: "lax",
+            secure: isHttps,
+            maxAge: options?.maxAge === 0 ? 0 : ONE_YEAR_SECONDS,
+          }),
         );
       },
     },
   });
 
-  // Refresh the auth session cookie for persistent single-user login.
+  // Refresh the auth session cookie so returning users stay signed in.
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -51,7 +66,11 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";
-    return NextResponse.redirect(url);
+    const redirectResponse = NextResponse.redirect(url);
+    supabaseResponse.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie);
+    });
+    return redirectResponse;
   }
 
   return supabaseResponse;

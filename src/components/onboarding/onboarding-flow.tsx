@@ -13,6 +13,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { HrcmSlider } from "@/components/onboarding/hrcm-slider";
+import { UnnatiLogo } from "@/components/unnati-logo";
+import { APP_NAME } from "@/lib/brand";
 import {
   FRICTION_CHIPS,
   getLowestPillars,
@@ -108,7 +110,7 @@ export function OnboardingFlow({
         return;
       }
 
-      router.replace("/me");
+      router.replace(isRetake ? "/me" : "/tour?next=/");
       router.refresh();
     } catch {
       setStage("interview");
@@ -214,8 +216,8 @@ export function OnboardingFlow({
           Building your dossier
         </h1>
         <p className="mt-2 max-w-[300px] text-sm leading-relaxed text-ink-secondary">
-          Mapping your top 3 patterns, blind spots, root beliefs, and 30-day
-          RFBA sprint plan.
+          Mapping your top 3 patterns, blind spots, root beliefs, and 30-Day
+          Rewire Plan.
         </p>
         <div className="mt-6 flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-xs font-semibold text-ink-muted border border-border-subtle">
           <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo" />
@@ -248,16 +250,14 @@ export function OnboardingFlow({
               <ArrowLeft className="h-5 w-5" />
             </Link>
           ) : (
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border-subtle bg-surface shadow-xs">
-              <span className="h-4.5 w-4.5 rounded-full border-[2.5px] border-ink bg-emerald" />
-            </div>
+            <UnnatiLogo size={44} />
           )}
 
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
               {stage === "interview"
-                ? "Stage 2 · AI Diagnostic"
-                : `Stage 1 · Baseline ${baselineStepIndex} of 3`}
+                ? `${APP_NAME} · Diagnostic`
+                : `${APP_NAME} · Step ${baselineStepIndex} of 3`}
             </p>
             <p className="text-sm font-semibold text-ink">
               {stage === "interview"
@@ -319,7 +319,7 @@ export function OnboardingFlow({
             <button
               type="button"
               onClick={() => setStage("baseline-2")}
-              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 text-sm font-semibold text-white transition active:scale-[0.99]"
+              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 text-sm font-semibold text-canvas transition active:scale-[0.99]"
             >
               Continue
               <ArrowRight className="h-4 w-4" />
@@ -353,7 +353,7 @@ export function OnboardingFlow({
                     aria-pressed={selected}
                     className={`flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${
                       selected
-                        ? "border-ink bg-ink text-white shadow-xs"
+                        ? "border-ink bg-ink text-canvas shadow-xs"
                         : "border-border-subtle bg-canvas text-ink-secondary hover:border-border-strong"
                     }`}
                   >
@@ -375,7 +375,7 @@ export function OnboardingFlow({
             <button
               type="button"
               onClick={() => setStage("baseline-3")}
-              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 text-sm font-semibold text-white transition active:scale-[0.99]"
+              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 text-sm font-semibold text-canvas transition active:scale-[0.99]"
             >
               Continue
               <ArrowRight className="h-4 w-4" />
@@ -440,7 +440,7 @@ export function OnboardingFlow({
             <button
               type="button"
               onClick={startDiagnostic}
-              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 text-sm font-semibold text-white transition active:scale-[0.99]"
+              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 text-sm font-semibold text-canvas transition active:scale-[0.99]"
             >
               <Sparkles className="h-4 w-4" />
               Start AI Diagnostic
@@ -468,7 +468,7 @@ export function OnboardingFlow({
               ) : (
                 <div
                   key={idx}
-                  className="ml-auto max-w-[85%] rounded-3xl rounded-tr-lg bg-ink px-4 py-3 text-sm leading-relaxed text-white animate-fade-in"
+                  className="ml-auto max-w-[85%] rounded-3xl rounded-tr-lg bg-ink px-4 py-3 text-sm leading-relaxed text-canvas animate-fade-in"
                 >
                   {msg.content}
                 </div>
@@ -490,7 +490,7 @@ export function OnboardingFlow({
                 <button
                   type="button"
                   onClick={handleRetry}
-                  className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-white transition active:scale-95"
+                  className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-canvas transition active:scale-95"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Retry
@@ -524,7 +524,7 @@ export function OnboardingFlow({
               type="submit"
               disabled={!answer.trim() || loadingAI}
               aria-label="Send answer"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ink text-white transition active:scale-95 disabled:opacity-40"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ink text-canvas transition active:scale-95 disabled:opacity-40"
             >
               <Send className="h-4 w-4" />
             </button>

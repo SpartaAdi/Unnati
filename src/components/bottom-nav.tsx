@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AnimatePresence } from "framer-motion";
 import { Compass, Plus, Sun, TrendingUp, User } from "lucide-react";
 import { QuickActionSheet } from "@/components/quick-action-sheet";
 
@@ -59,7 +60,7 @@ export function BottomNav() {
         aria-label="Primary"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 safe-pb"
       >
-        <div className="pointer-events-auto relative flex w-full max-w-[408px] items-center justify-between gap-1 rounded-[1.75rem] border border-border-subtle bg-white/95 px-2 py-1.5 shadow-[0_10px_35px_rgba(23,23,23,0.08)] backdrop-blur-md">
+        <div className="pointer-events-auto relative flex w-full max-w-[408px] items-center justify-between gap-1 rounded-[1.75rem] border border-border-subtle bg-surface/95 px-2 py-1.5 shadow-[0_10px_35px_rgba(0,0,0,0.09)] backdrop-blur-md">
           <div className="flex flex-1 items-center justify-around">
             {LEFT_TABS.map((tab) => (
               <TabLink
@@ -77,7 +78,7 @@ export function BottomNav() {
               type="button"
               onClick={() => setSheetOpen(true)}
               aria-label="Open quick capture menu"
-              className="absolute -top-8 flex h-14 w-14 items-center justify-center rounded-full bg-ink text-white shadow-[0_8px_24px_rgba(23,23,23,0.22)] ring-4 ring-canvas transition hover:scale-105 active:scale-95"
+              className="absolute -top-8 flex h-14 w-14 items-center justify-center rounded-full bg-ink text-canvas shadow-[0_8px_24px_rgba(0,0,0,0.22)] ring-4 ring-canvas transition hover:scale-105 active:scale-95"
             >
               <Plus className="h-6 w-6" strokeWidth={2.5} />
             </button>
@@ -97,7 +98,9 @@ export function BottomNav() {
         </div>
       </nav>
 
-      {sheetOpen && <QuickActionSheet onClose={() => setSheetOpen(false)} />}
+      <AnimatePresence>
+        {sheetOpen && <QuickActionSheet onClose={() => setSheetOpen(false)} />}
+      </AnimatePresence>
     </>
   );
 }

@@ -21,6 +21,7 @@ export interface FactVsStory {
   fact?: string;
   story?: string;
   reframe?: string;
+  bullets?: string[];
 }
 
 export interface RfbaMap {
@@ -49,6 +50,11 @@ export interface Database {
           sprint_context: string | null;
           active_pillar: string | null;
           rfba_map: RfbaMap;
+          xp: number;
+          level: number;
+          morning_read_date: string | null;
+          say_yes_date: string | null;
+          tour_completed_at: string | null;
           onboarding_completed_at: string | null;
           created_at: string;
         };
@@ -64,6 +70,11 @@ export interface Database {
           sprint_context?: string | null;
           active_pillar?: string | null;
           rfba_map?: RfbaMap;
+          xp?: number;
+          level?: number;
+          morning_read_date?: string | null;
+          say_yes_date?: string | null;
+          tour_completed_at?: string | null;
           onboarding_completed_at?: string | null;
           created_at?: string;
         };
@@ -79,6 +90,11 @@ export interface Database {
           sprint_context?: string | null;
           active_pillar?: string | null;
           rfba_map?: RfbaMap;
+          xp?: number;
+          level?: number;
+          morning_read_date?: string | null;
+          say_yes_date?: string | null;
+          tour_completed_at?: string | null;
           onboarding_completed_at?: string | null;
           created_at?: string;
         };
@@ -192,6 +208,36 @@ export interface Database {
         };
         Relationships: [];
       };
+      api_usage_logs: {
+        Row: {
+          id: string;
+          user_id: string;
+          task: string;
+          model: string;
+          input_tokens: number;
+          output_tokens: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          task: string;
+          model: string;
+          input_tokens?: number;
+          output_tokens?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          task?: string;
+          model?: string;
+          input_tokens?: number;
+          output_tokens?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -204,3 +250,4 @@ export type UserProfile = Database["public"]["Tables"]["user_profiles"]["Row"];
 export type PulseLog = Database["public"]["Tables"]["pulse_logs"]["Row"];
 export type DailyCheckin = Database["public"]["Tables"]["daily_checkins"]["Row"];
 export type WeeklyReview = Database["public"]["Tables"]["weekly_reviews"]["Row"];
+export type ApiUsageLog = Database["public"]["Tables"]["api_usage_logs"]["Row"];

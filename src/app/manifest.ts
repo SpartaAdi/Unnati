@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
+import { APP_DESCRIPTION, APP_NAME } from "@/lib/brand";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Anchor — Emotional Mastery",
-    short_name: "Anchor",
-    description:
-      "A calm, personal emotional mastery workspace for 2S2C pulses, daily reflections, and pattern clarity.",
+    name: APP_NAME,
+    short_name: APP_NAME,
+    description: APP_DESCRIPTION,
     start_url: "/",
     scope: "/",
     display: "standalone",

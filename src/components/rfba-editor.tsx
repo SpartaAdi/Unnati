@@ -138,7 +138,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
         <div className="flex items-center gap-2">
           <GitBranch className="h-4 w-4 text-indigo" />
           <h2 className="text-sm font-semibold text-ink">
-            30-Day RFBA Map
+            30-Day Rewire Plan
           </h2>
         </div>
 
@@ -396,9 +396,9 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
           <button
             type="submit"
             disabled={saving}
-            className="min-h-[48px] w-full rounded-2xl bg-ink px-4 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-60"
+            className="min-h-[48px] w-full rounded-2xl bg-ink px-4 text-sm font-semibold text-canvas transition active:scale-[0.99] disabled:opacity-60"
           >
-            {saving ? "Saving..." : "Save RFBA Map"}
+            {saving ? "Saving..." : "Save 30-Day Plan"}
           </button>
         </form>
       )}

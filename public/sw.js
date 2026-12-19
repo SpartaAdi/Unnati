@@ -1,5 +1,5 @@
-const CACHE_NAME = "anchor-shell-v1";
-const PRECACHE_URLS = ["/", "/blueprint", "/trends", "/me"];
+const CACHE_NAME = "unnati-shell-v2";
+const PRECACHE_URLS = ["/", "/blueprint", "/trends", "/me", "/pulse"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -30,7 +30,12 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for navigations so auth state stays fresh.
+  // Never intercept API or auth routes.
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/login")) {
+    return;
+  }
+
+  // Network-first for navigations so auth sessions stay fresh.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).catch(() =>
