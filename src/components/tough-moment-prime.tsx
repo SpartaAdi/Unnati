@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { motion } from "framer-motion";
 import { ShieldCheck, Wind, X } from "lucide-react";
 import { cleanText } from "@/lib/clean-text";
+
+const emptySubscribe = () => () => {};
 
 interface ToughMomentPrimeProps {
   dailyRule: string | null;
@@ -18,6 +21,20 @@ export function ToughMomentPrime({
 }: ToughMomentPrimeProps) {
   const [open, setOpen] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(TOTAL_SECONDS);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open || secondsLeft <= 0) return;
@@ -50,16 +67,15 @@ export function ToughMomentPrime({
         Tough Moment Prime · 30s
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+      {mounted &&
+        open &&
+        createPortal(
+          <div
             role="dialog"
             aria-modal="true"
             aria-label="30-Second Tough Moment Prime"
-            className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-canvas px-6 py-10 safe-pt safe-pb"
+            style={{ backgroundColor: "var(--canvas)" }}
+            className="fixed inset-0 z-[9999] flex flex-col items-center justify-between px-6 py-10 safe-pt safe-pb"
           >
             <div className="flex w-full max-w-[400px] items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
@@ -117,7 +133,7 @@ export function ToughMomentPrime({
 
               <p className="mt-4 text-lg font-bold text-ink">{phaseLabel}</p>
 
-              {/* Active Daily Rule */}
+              {/* Active Focus */}
               {dailyRule && (
                 <div className="bento-card mt-6 w-full max-w-[360px] p-4">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo">
@@ -144,9 +160,9 @@ export function ToughMomentPrime({
             >
               {secondsLeft === 0 ? "I'm ready" : "Done early"}
             </button>
-          </motion.div>
+          </div>,
+          document.body,
         )}
-      </AnimatePresence>
     </>
   );
 }

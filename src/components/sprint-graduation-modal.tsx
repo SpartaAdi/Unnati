@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Award, Check, Loader2, Sparkles, X } from "lucide-react";
@@ -9,6 +10,7 @@ import { cleanText } from "@/lib/clean-text";
 import type { HrcmScores, SprintSnapshot } from "@/types/database";
 
 const PILLARS = ["Health", "Relationships", "Career", "Money"] as const;
+const emptySubscribe = () => () => {};
 
 interface SprintGraduationModalProps {
   mode: "live" | "preview";
@@ -33,6 +35,11 @@ export function SprintGraduationModal({
 }: SprintGraduationModalProps) {
   const router = useRouter();
   const appData = useOptionalAppData();
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const [open, setOpen] = useState(autoOpen);
   const [loading, setLoading] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -129,18 +136,20 @@ export function SprintGraduationModal({
         </button>
       )}
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Sprint ${sprintNumber} Graduation`}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4 py-6 backdrop-blur-[2px]"
-            onClick={() => setOpen(false)}
-          >
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Sprint ${sprintNumber} Graduation`}
+                className="fixed inset-0 z-[70] flex items-center justify-center bg-black/45 px-4 py-6 backdrop-blur-[2px]"
+                onClick={() => setOpen(false)}
+              >
             <motion.div
               initial={{ opacity: 0, scale: 0.92, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -281,9 +290,11 @@ export function SprintGraduationModal({
                 )}
               </button>
             </motion.div>
-          </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
         )}
-      </AnimatePresence>
     </>
   );
 }

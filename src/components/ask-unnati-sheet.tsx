@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { HelpCircle, Loader2, Send, Sparkles, X } from "lucide-react";
 import { VoiceTextarea } from "@/components/voice-field";
@@ -8,6 +9,7 @@ import { cleanText } from "@/lib/clean-text";
 import { matchLocalHelpAnswer } from "@/lib/glossary";
 
 // Voice dictation handled by <VoiceTextarea />.
+const emptySubscribe = () => () => {};
 
 interface AskUnnatiSheetProps {
   open: boolean;
@@ -27,6 +29,11 @@ export function AskUnnatiSheet({
   pageTitle,
 }: AskUnnatiSheetProps) {
   const [question, setQuestion] = useState("");
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [answer, setAnswer] = useState<{
@@ -95,7 +102,9 @@ export function AskUnnatiSheet({
     }
   };
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -107,7 +116,7 @@ export function AskUnnatiSheet({
           role="dialog"
           aria-modal="true"
           aria-label="Ask Unnati"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/35 backdrop-blur-[2px]"
         >
           <motion.div
             initial={{ y: 56, opacity: 0.9 }}
@@ -218,6 +227,7 @@ export function AskUnnatiSheet({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

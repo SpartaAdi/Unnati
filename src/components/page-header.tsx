@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Eye, EyeOff, HelpCircle, Info, X } from "lucide-react";
 import { AskUnnatiSheet } from "@/components/ask-unnati-sheet";
 import { usePrivacy } from "@/components/privacy-provider";
+
+const emptySubscribe = () => () => {};
 
 interface PageHeaderProps {
   eyebrow: string;
@@ -27,6 +30,11 @@ export function PageHeader({
 }: PageHeaderProps) {
   const [infoOpen, setInfoOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const { blurred, toggleBlur } = usePrivacy();
 
   useEffect(() => {
@@ -111,19 +119,21 @@ export function PageHeader({
         pageTitle={title}
       />
 
-      <AnimatePresence>
-        {infoOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            onClick={() => setInfoOpen(false)}
-            role="dialog"
-            aria-modal="true"
-            aria-label={infoTitle ?? `About ${title}`}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 px-5 backdrop-blur-[2px]"
-          >
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {infoOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.16 }}
+                onClick={() => setInfoOpen(false)}
+                role="dialog"
+                aria-modal="true"
+                aria-label={infoTitle ?? `About ${title}`}
+                className="fixed inset-0 z-[70] flex items-center justify-center bg-black/35 px-5 backdrop-blur-[2px]"
+              >
             <motion.div
               initial={{ opacity: 0, scale: 0.94, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -179,9 +189,11 @@ export function PageHeader({
                 Got it
               </button>
             </motion.div>
-          </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
         )}
-      </AnimatePresence>
     </>
   );
 }
