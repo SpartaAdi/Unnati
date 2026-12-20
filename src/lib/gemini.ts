@@ -1,23 +1,33 @@
 import { GoogleGenAI, ThinkingLevel, type Schema } from "@google/genai";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, UserProfile } from "@/types/database";
+import { cleanDeep } from "@/lib/clean-text";
 
 export const ROUTINE_MODEL = "gemini-3.5-flash-lite";
-export const WEEKLY_MODEL = "gemini-4-hydrogen";
+export const DEEP_MODEL = "gemini-helium";
 
 export const GLOBAL_SYSTEM_INSTRUCTION =
-  "Always reply in lean, crisp bullet points. Bold key phrases. Plain English only. Zero fluff or lectures.";
+  "Short, crisp plain-English points only. Zero fluff or lectures. NEVER output Markdown syntax (**, *, #, backticks) inside JSON string values. Return clean plain text only.";
 
 export type GeminiTask =
   | "evening_checkin"
   | "sos_reset"
+  | "reply_shield"
   | "morning_question"
-  | "weekly_review"
+  | "ask_unnati"
   | "onboarding_interview"
-  | "onboarding_synthesize";
+  | "onboarding_synthesize"
+  | "weekly_review"
+  | "sprint_graduation";
+
+const DEEP_TASKS = new Set<GeminiTask>([
+  "onboarding_synthesize",
+  "weekly_review",
+  "sprint_graduation",
+]);
 
 export function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
   return new GoogleGenAI({ apiKey });
 }
@@ -90,9 +100,11 @@ export async function generateStructuredJson<T>({
     throw new Error(missingGeminiKeyMessage());
   }
 
-  const isWeekly = task === "weekly_review";
-  const primaryModel = isWeekly ? WEEKLY_MODEL : ROUTINE_MODEL;
-  const tokenCap = maxOutputTokens ?? (isWeekly ? 800 : 450);
+  const isDeep = DEEP_TASKS.has(task);
+  const primaryModel = isDeep ? DEEP_MODEL : ROUTINE_MODEL;
+  const tokenCap = isDeep
+    ? Math.min(750, maxOutputTokens ?? 750)
+    : Math.max(160, Math.min(450, maxOutputTokens ?? 450));
 
   const systemInstruction = [
     GLOBAL_SYSTEM_INSTRUCTION,
@@ -132,9 +144,9 @@ export async function generateStructuredJson<T>({
   let usedModel = primaryModel;
   let response;
   try {
-    response = await callModel(primaryModel, isWeekly ? 18000 : 15000);
+    response = await callModel(primaryModel, isDeep ? 22000 : 15000);
   } catch (err) {
-    if (!isWeekly) throw err;
+    if (!isDeep) throw err;
     console.warn(
       `[gemini] ${primaryModel} failed/timed out, falling back to ${ROUTINE_MODEL}:`,
       err instanceof Error ? err.message : String(err),
@@ -148,7 +160,8 @@ export async function generateStructuredJson<T>({
     throw new Error("Empty response from Gemini.");
   }
 
-  const data = JSON.parse(rawText) as T;
+  const parsed = JSON.parse(rawText) as T;
+  const data = cleanDeep(parsed);
 
   const usage = response.usageMetadata;
   const inputTokens =

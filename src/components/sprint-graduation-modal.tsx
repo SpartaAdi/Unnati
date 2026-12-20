@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Award, Check, Loader2, Sparkles, X } from "lucide-react";
+import { useOptionalAppData } from "@/components/app-data-provider";
+import { cleanText } from "@/lib/clean-text";
 import type { HrcmScores, SprintSnapshot } from "@/types/database";
 
 const PILLARS = ["Health", "Relationships", "Career", "Money"] as const;
@@ -30,6 +32,7 @@ export function SprintGraduationModal({
   triggerLabel,
 }: SprintGraduationModalProps) {
   const router = useRouter();
+  const appData = useOptionalAppData();
   const [open, setOpen] = useState(autoOpen);
   const [loading, setLoading] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -66,7 +69,7 @@ export function SprintGraduationModal({
         setError(data.error ?? "Could not generate Sprint review.");
         return;
       }
-      setReviewBullets(data.review_bullets ?? []);
+      setReviewBullets((data.review_bullets ?? []).map(cleanText));
     } catch {
       setError("Network error generating Sprint review.");
     } finally {
@@ -99,7 +102,11 @@ export function SprintGraduationModal({
       }
       setGraduated(true);
       setOpen(false);
-      router.refresh();
+      if (appData) {
+        void appData.refresh();
+      } else {
+        router.refresh();
+      }
     } catch {
       setError("Network error starting next sprint.");
     } finally {
@@ -221,7 +228,7 @@ export function SprintGraduationModal({
                       className="flex items-start gap-2 text-xs leading-relaxed text-ink"
                     >
                       <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo" />
-                      <span>{b.replace(/\*\*/g, "")}</span>
+                      <span>{cleanText(b)}</span>
                     </li>
                   ))}
                 </ul>

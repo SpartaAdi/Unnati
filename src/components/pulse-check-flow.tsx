@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Check, CloudOff, Sparkles, Trophy, Wind } from "lucide-react";
+import { useOptionalAppData } from "@/components/app-data-provider";
+import { cleanText } from "@/lib/clean-text";
 import { createClient } from "@/lib/supabase/client";
 import { awardXpAndStats } from "@/lib/gamification";
 import { enqueueOfflinePulse } from "@/lib/offline-queue";
@@ -44,6 +46,7 @@ export function PulseCheckFlow({
   onComplete,
 }: PulseCheckFlowProps) {
   const router = useRouter();
+  const appData = useOptionalAppData();
   const [valence, setValence] = useState<PulseValence | null>(null);
   const [selectedEmotion, setSelectedEmotion] = useState<string | null>(null);
   const [triggerTag, setTriggerTag] = useState<string>("");
@@ -74,7 +77,11 @@ export function PulseCheckFlow({
     } else {
       router.push("/");
     }
-    router.refresh();
+    if (appData) {
+      void appData.refresh();
+    } else {
+      router.refresh();
+    }
   };
 
   const handleSave = (nextValence: PulseValence, emotion: string) => {
@@ -86,6 +93,22 @@ export function PulseCheckFlow({
     setSaved(true);
     setSaveError(null);
     setSavedOffline(false);
+
+    if (appData) {
+      const tempId =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? `temp-${crypto.randomUUID()}`
+          : `temp-${emotion}-${nextValence}`;
+      appData.prependPulse({
+        id: tempId,
+        user_id: userId ?? appData.userId ?? "local",
+        valence: nextValence,
+        emotion,
+        trigger_tag: cleanTrigger,
+        note: cleanNote,
+        created_at: new Date().toISOString(),
+      });
+    }
 
     if (nextValence === "negative") {
       setShowBodyShift(true);
@@ -159,13 +182,17 @@ export function PulseCheckFlow({
                     month: "short",
                     day: "numeric",
                   }).format(new Date(matched.created_at)),
-                  win: matched.new_behavior,
+                  win: cleanText(matched.new_behavior),
                 });
               }
             }
 
             await awardXpAndStats(supabase, uid, "mood_check");
-            router.refresh();
+            if (appData) {
+              void appData.refresh();
+            } else {
+              router.refresh();
+            }
           } catch {
             saveOfflineFallback();
           }
@@ -295,7 +322,7 @@ export function PulseCheckFlow({
                   onChange={(e) => setNote(e.target.value)}
                   maxLength={140}
                   placeholder="Optional 1-line note"
-                  className="min-h-[48px] w-full rounded-2xl border border-border-subtle bg-surface px-4 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+                  className="min-h-[48px] w-full rounded-2xl border border-border-subtle bg-surface px-4 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
                 />
 
                 <div>
@@ -434,7 +461,7 @@ export function PulseCheckFlow({
                 <p className="privacy-blur text-xs font-medium leading-relaxed text-ink">
                   <span className="font-bold text-emerald">Proof:</span> On{" "}
                   {proofCard.date}, you handled this exact trigger calmly —{" "}
-                  {proofCard.win}
+                  {cleanText(proofCard.win)}
                 </p>
               </div>
             )}

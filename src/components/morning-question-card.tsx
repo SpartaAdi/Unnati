@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Lock, MessageCircle, Sparkles } from "lucide-react";
+import { useOptionalAppData } from "@/components/app-data-provider";
+import { cleanText } from "@/lib/clean-text";
 import type { MorningQuestion } from "@/types/database";
 
 interface MorningQuestionCardProps {
@@ -22,6 +24,7 @@ export function MorningQuestionCard({
   initialQuestion,
 }: MorningQuestionCardProps) {
   const router = useRouter();
+  const appData = useOptionalAppData();
   const [item, setItem] = useState<MorningQuestion | null>(initialQuestion);
   const [answer, setAnswer] = useState(initialQuestion?.answer ?? "");
   const [loading, setLoading] = useState(false);
@@ -79,6 +82,7 @@ export function MorningQuestionCard({
         return;
       }
       setItem(data.item);
+      appData?.setMorningQuestion(data.item);
       setAnswer(data.item.answer ?? "");
       setSaved(Boolean(data.item.answer));
     } catch {
@@ -116,9 +120,12 @@ export function MorningQuestionCard({
         setError(data.error ?? "Could not save reply.");
         return;
       }
-      if (data.item) setItem(data.item);
+      if (data.item) {
+        setItem(data.item);
+        appData?.setMorningQuestion(data.item);
+      }
       setSaved(true);
-      router.refresh();
+      if (!appData) router.refresh();
     } catch {
       setError("Network error saving reply.");
     } finally {
@@ -167,7 +174,7 @@ export function MorningQuestionCard({
       ) : (
         <form onSubmit={handleSaveReply} className="space-y-3">
           <p className="privacy-blur text-base font-semibold leading-snug text-ink">
-            {item.question}
+            {cleanText(item.question)}
           </p>
 
           <textarea
@@ -178,7 +185,7 @@ export function MorningQuestionCard({
               setSaved(false);
             }}
             placeholder="Optional short journal reply..."
-            className="privacy-blur w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            className="privacy-blur w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
 
           <button

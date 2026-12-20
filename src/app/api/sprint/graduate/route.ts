@@ -79,7 +79,7 @@ export async function POST() {
 
   try {
     const { data } = await generateStructuredJson<{ review_bullets: string[] }>({
-      task: "weekly_review",
+      task: "sprint_graduation",
       profileSummary: buildCompactProfileSummary(profile),
       taskInstruction:
         "Write a crisp 4-bullet Day-30 Sprint Graduation review. Plain English only. Zero fluff.",
@@ -90,7 +90,7 @@ Wins count: ${winsRes.data?.length ?? 0}. Top win: ${winsRes.data?.[0]?.new_beha
 
 Return strict JSON { review_bullets (4 items) }.`,
       schema: GRADUATION_SCHEMA,
-      maxOutputTokens: 550,
+      maxOutputTokens: 750,
       temperature: 0.35,
       supabase,
       userId: user.id,

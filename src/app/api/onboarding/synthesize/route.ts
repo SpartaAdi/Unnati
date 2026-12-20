@@ -137,7 +137,7 @@ Return strict JSON dossier and 30-Day Rewire Plan.`;
       schema: SYNTHESIS_SCHEMA,
       taskInstruction,
       temperature: 0.35,
-      maxOutputTokens: 700,
+      maxOutputTokens: 750,
       supabase,
       userId: user.id,
     });

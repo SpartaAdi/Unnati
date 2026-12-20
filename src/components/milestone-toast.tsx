@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles, X } from "lucide-react";
+import { useOptionalAppData } from "@/components/app-data-provider";
 import { createClient } from "@/lib/supabase/client";
 
 interface MilestoneToastProps {
@@ -22,10 +23,12 @@ export function MilestoneToast({
   subtitle,
 }: MilestoneToastProps) {
   const router = useRouter();
+  const appData = useOptionalAppData();
   const [visible, setVisible] = useState(true);
 
   const dismiss = async () => {
     setVisible(false);
+    appData?.patchStats({ last_milestone_key: milestoneKey });
     if (mode === "live" && userId) {
       const supabase = createClient();
       if (supabase) {
@@ -33,7 +36,7 @@ export function MilestoneToast({
           .from("user_stats")
           .update({ last_milestone_key: milestoneKey })
           .eq("user_id", userId);
-        router.refresh();
+        if (!appData) router.refresh();
       }
     }
   };

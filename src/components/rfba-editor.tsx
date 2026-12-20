@@ -13,7 +13,9 @@ import {
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useOptionalAppData } from "@/components/app-data-provider";
 import { Define } from "@/components/define";
+import { cleanText } from "@/lib/clean-text";
 import type { RfbaMap } from "@/types/database";
 
 interface RfbaEditorProps {
@@ -35,6 +37,7 @@ function linesToList(text: string) {
 
 export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
   const router = useRouter();
+  const appData = useOptionalAppData();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState<string | null>(null);
@@ -80,14 +83,14 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
     setError(null);
     setSavedToast(null);
 
-    const nextMap: RfbaMap = {
-      result: result.trim(),
-      old_feelings: linesToList(oldFeelings),
-      new_feelings: linesToList(newFeelings),
-      old_beliefs: linesToList(oldBeliefs),
-      new_beliefs: linesToList(newBeliefs),
-      daily_actions: dailyActions.map((a) => a.trim()).filter(Boolean),
-      health_maintenance: healthMaintenance.trim(),
+      const nextMap: RfbaMap = {
+      result: cleanText(result),
+      old_feelings: linesToList(oldFeelings).map(cleanText),
+      new_feelings: linesToList(newFeelings).map(cleanText),
+      old_beliefs: linesToList(oldBeliefs).map(cleanText),
+      new_beliefs: linesToList(newBeliefs).map(cleanText),
+      daily_actions: dailyActions.map((a) => cleanText(a)).filter(Boolean),
+      health_maintenance: cleanText(healthMaintenance),
     };
 
     try {
@@ -113,9 +116,10 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
         return;
       }
 
+      appData?.patchProfile({ rfba_map: nextMap });
       setSavedToast("30-Day Rewire Plan updated.");
       setEditing(false);
-      router.refresh();
+      if (!appData) router.refresh();
     } finally {
       setSaving(false);
     }
@@ -182,7 +186,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
               R · 30-Day Result
             </p>
             <p className="privacy-blur mt-1 text-sm font-medium leading-relaxed text-ink">
-              {initialMap.result || "Define your measurable 30-day result."}
+              {cleanText(initialMap.result) || "Define your measurable 30-day result."}
             </p>
           </div>
 
@@ -193,23 +197,23 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
             </p>
             <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-start gap-2">
               <div className="flex flex-wrap gap-1.5">
-                {(initialMap.old_feelings ?? []).map((item) => (
+                {(initialMap.old_feelings ?? []).map((item, i) => (
                   <span
-                    key={item}
+                    key={`${item}-${i}`}
                     className="rounded-full bg-coral-soft px-2.5 py-1 text-[11px] font-medium text-coral"
                   >
-                    {item}
+                    {cleanText(item)}
                   </span>
                 ))}
               </div>
               <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-ink-muted" />
               <div className="flex flex-wrap gap-1.5">
-                {(initialMap.new_feelings ?? []).map((item) => (
+                {(initialMap.new_feelings ?? []).map((item, i) => (
                   <span
-                    key={item}
+                    key={`${item}-${i}`}
                     className="rounded-full bg-emerald-soft px-2.5 py-1 text-[11px] font-medium text-emerald"
                   >
-                    {item}
+                    {cleanText(item)}
                   </span>
                 ))}
               </div>
@@ -222,20 +226,20 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
               B · Beliefs Shift
             </p>
             <div className="privacy-blur mt-2 space-y-2">
-              {(initialMap.old_beliefs ?? []).map((belief) => (
+              {(initialMap.old_beliefs ?? []).map((belief, i) => (
                 <p
-                  key={belief}
+                  key={`${belief}-${i}`}
                   className="text-xs leading-snug text-ink-muted line-through decoration-coral/50"
                 >
-                  {belief}
+                  {cleanText(belief)}
                 </p>
               ))}
-              {(initialMap.new_beliefs ?? []).map((belief) => (
+              {(initialMap.new_beliefs ?? []).map((belief, i) => (
                 <p
-                  key={belief}
+                  key={`${belief}-${i}`}
                   className="text-xs font-semibold leading-snug text-ink"
                 >
-                  {belief}
+                  {cleanText(belief)}
                 </p>
               ))}
             </div>
@@ -253,7 +257,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
                   className="flex items-start gap-2.5 text-sm text-ink"
                 >
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald" />
-                  <span>{action}</span>
+                  <span>{cleanText(action)}</span>
                 </li>
               ))}
             </ul>
@@ -268,7 +272,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
                   Health Baseline Rule
                 </p>
                 <p className="mt-0.5 text-xs font-medium leading-relaxed text-ink">
-                  {initialMap.health_maintenance}
+                  {cleanText(initialMap.health_maintenance)}
                 </p>
               </div>
             </div>
@@ -284,7 +288,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
               rows={2}
               value={result}
               onChange={(e) => setResult(e.target.value)}
-              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-ink focus:outline-none"
+              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-base text-ink focus:border-ink focus:outline-none"
             />
           </div>
 
@@ -298,7 +302,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
                 value={oldFeelings}
                 onChange={(e) => setOldFeelings(e.target.value)}
                 placeholder="One per line"
-                className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3 py-2 text-xs text-ink focus:border-ink focus:outline-none"
+                className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3 py-2 text-base text-ink focus:border-ink focus:outline-none"
               />
             </div>
             <div>
@@ -310,7 +314,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
                 value={newFeelings}
                 onChange={(e) => setNewFeelings(e.target.value)}
                 placeholder="One per line"
-                className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3 py-2 text-xs text-ink focus:border-ink focus:outline-none"
+                className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3 py-2 text-base text-ink focus:border-ink focus:outline-none"
               />
             </div>
           </div>
@@ -323,7 +327,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
               rows={2}
               value={oldBeliefs}
               onChange={(e) => setOldBeliefs(e.target.value)}
-              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-xs text-ink focus:border-ink focus:outline-none"
+              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-base text-ink focus:border-ink focus:outline-none"
             />
           </div>
 
@@ -335,7 +339,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
               rows={2}
               value={newBeliefs}
               onChange={(e) => setNewBeliefs(e.target.value)}
-              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-xs text-ink focus:border-ink focus:outline-none"
+              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-base text-ink focus:border-ink focus:outline-none"
             />
           </div>
 
@@ -347,7 +351,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
               <button
                 type="button"
                 onClick={() => setDailyActions((prev) => [...prev, ""])}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo"
+                className="inline-flex min-h-[44px] items-center gap-1 px-2 text-xs font-semibold text-indigo"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add
@@ -361,7 +365,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
                     value={action}
                     onChange={(e) => updateAction(index, e.target.value)}
                     placeholder="Small daily action"
-                    className="min-h-[44px] flex-1 rounded-2xl border border-border-subtle bg-canvas px-3.5 text-xs text-ink focus:border-ink focus:outline-none"
+                    className="min-h-[44px] flex-1 rounded-2xl border border-border-subtle bg-canvas px-3.5 text-base text-ink focus:border-ink focus:outline-none"
                   />
                   <button
                     type="button"
@@ -384,7 +388,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
               rows={2}
               value={healthMaintenance}
               onChange={(e) => setHealthMaintenance(e.target.value)}
-              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-xs text-ink focus:border-ink focus:outline-none"
+              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-base text-ink focus:border-ink focus:outline-none"
             />
           </div>
 

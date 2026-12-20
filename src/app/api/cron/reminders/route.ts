@@ -147,7 +147,14 @@ async function handleCron(request: Request) {
         })
         .eq("user_id", row.user_id);
     } else if (result.error) {
-      errors.push(`${row.user_id}: ${result.error}`);
+      errors.push(
+        JSON.stringify({
+          user_id: row.user_id,
+          error: result.error,
+          statusCode: result.statusCode ?? null,
+          body: result.body ?? null,
+        }),
+      );
     }
   }
 

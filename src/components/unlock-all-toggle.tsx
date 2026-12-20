@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Unlock } from "lucide-react";
+import { useOptionalAppData } from "@/components/app-data-provider";
 import { createClient } from "@/lib/supabase/client";
 
 interface UnlockAllToggleProps {
@@ -18,12 +19,14 @@ export function UnlockAllToggle({
   initialValue,
 }: UnlockAllToggleProps) {
   const router = useRouter();
+  const appData = useOptionalAppData();
   const [enabled, setEnabled] = useState(initialValue);
   const [saving, setSaving] = useState(false);
 
   const handleToggle = async () => {
     const next = !enabled;
     setEnabled(next);
+    appData?.patchProfile({ unlock_all_override: next });
     if (mode !== "live") return;
 
     setSaving(true);
@@ -34,7 +37,7 @@ export function UnlockAllToggle({
         .from("user_profiles")
         .update({ unlock_all_override: next })
         .eq("id", profileId);
-      router.refresh();
+      if (!appData) router.refresh();
     } finally {
       setSaving(false);
     }

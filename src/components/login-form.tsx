@@ -30,7 +30,7 @@ export function LoginForm({ next }: { next: string }) {
           autoComplete="email"
           required
           placeholder="you@example.com"
-          className="min-h-[48px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+          className="min-h-[48px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
         />
       </div>
 
@@ -48,7 +48,7 @@ export function LoginForm({ next }: { next: string }) {
           autoComplete="current-password"
           required
           placeholder="••••••••"
-          className="min-h-[48px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+          className="min-h-[48px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
         />
       </div>
 

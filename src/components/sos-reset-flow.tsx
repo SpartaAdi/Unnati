@@ -16,6 +16,7 @@ import {
   Timer,
 } from "lucide-react";
 import { ReplyShieldTab } from "@/components/reply-shield-tab";
+import { cleanText } from "@/lib/clean-text";
 
 const COOLDOWN_SECONDS = 10 * 60;
 
@@ -130,8 +131,8 @@ export function SosResetFlow({
       }
 
       setResult({
-        reframe: data.reframe ?? "",
-        resetSteps: data.reset_steps ?? [],
+        reframe: cleanText(data.reframe),
+        resetSteps: (data.reset_steps ?? []).map(cleanText),
       });
     } catch {
       setError("Network error. Please try again.");
@@ -239,7 +240,7 @@ export function SosResetFlow({
               onChange={(e) => setFact(e.target.value)}
               maxLength={280}
               placeholder="e.g., My message got a one-word reply."
-              className="min-h-[48px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+              className="min-h-[48px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
             />
           </div>
 
@@ -253,7 +254,7 @@ export function SosResetFlow({
               onChange={(e) => setStory(e.target.value)}
               maxLength={280}
               placeholder="e.g., They're upset and about to pull back."
-              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-4 py-3 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
             />
           </div>
 
@@ -292,7 +293,7 @@ export function SosResetFlow({
               Grounded Reframe
             </p>
             <p className="mt-1 text-sm font-medium leading-relaxed text-ink">
-              {result.reframe.replace(/\*\*/g, "")}
+              {cleanText(result.reframe)}
             </p>
           </div>
 
@@ -326,7 +327,7 @@ export function SosResetFlow({
                     {checked && <Check className="h-3 w-3" strokeWidth={3} />}
                   </span>
                   <span className="text-xs font-medium leading-relaxed text-ink">
-                    {step}
+                    {cleanText(step)}
                   </span>
                 </button>
               );

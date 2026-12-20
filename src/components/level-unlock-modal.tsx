@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, Sparkles } from "lucide-react";
+import { useOptionalAppData } from "@/components/app-data-provider";
 import { createClient } from "@/lib/supabase/client";
 import { LEVEL_TOOLS, type UnlockLevel } from "@/lib/unlocks";
 
@@ -21,6 +22,7 @@ export function LevelUnlockModal({
   celebratedLevel,
 }: LevelUnlockModalProps) {
   const router = useRouter();
+  const appData = useOptionalAppData();
   const [dismissed, setDismissed] = useState(false);
   const shouldShow = !dismissed && newLevel > celebratedLevel && newLevel >= 2;
 
@@ -28,6 +30,7 @@ export function LevelUnlockModal({
 
   const handleClose = async () => {
     setDismissed(true);
+    appData?.patchProfile({ celebrated_level: newLevel });
     if (mode === "live") {
       const supabase = createClient();
       if (supabase) {
@@ -35,7 +38,7 @@ export function LevelUnlockModal({
           .from("user_profiles")
           .update({ celebrated_level: newLevel })
           .eq("id", profileId);
-        router.refresh();
+        if (!appData) router.refresh();
       }
     }
   };

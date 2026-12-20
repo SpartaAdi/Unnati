@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Check, Sparkles, Sun } from "lucide-react";
 import { Define } from "@/components/define";
+import { useOptionalAppData } from "@/components/app-data-provider";
+import { cleanText } from "@/lib/clean-text";
 import { createClient } from "@/lib/supabase/client";
 import { awardXpAndStats } from "@/lib/gamification";
 import type { RfbaMap } from "@/types/database";
@@ -27,6 +29,7 @@ export function MorningReadCard({
   initialReadDone,
 }: MorningReadCardProps) {
   const router = useRouter();
+  const appData = useOptionalAppData();
   const [sayYes, setSayYes] = useState(initialSayYesDone);
   const [done, setDone] = useState(initialReadDone);
   const [xpLocal, setXpLocal] = useState(currentXp);
@@ -37,6 +40,7 @@ export function MorningReadCard({
   const toggleSayYes = async () => {
     const next = !sayYes;
     setSayYes(next);
+    appData?.patchProfile({ say_yes_date: next ? todayIso : null });
     if (mode !== "live") return;
 
     const supabase = createClient();
@@ -53,6 +57,14 @@ export function MorningReadCard({
     setSaving(true);
     const nextXp = xpLocal + 15;
     setXpLocal(nextXp);
+    appData?.patchProfile({
+      morning_read_date: todayIso,
+      say_yes_date: todayIso,
+      xp: nextXp,
+    });
+    if (appData?.stats) {
+      appData.patchStats({ xp: (appData.stats.xp ?? 0) + 15 });
+    }
 
     try {
       if (mode !== "live") return;
@@ -67,7 +79,11 @@ export function MorningReadCard({
         .eq("id", profileId);
       await awardXpAndStats(supabase, profileId, "morning_read");
       setSayYes(true);
-      router.refresh();
+      if (appData) {
+        void appData.refresh();
+      } else {
+        router.refresh();
+      }
     } finally {
       setSaving(false);
     }
@@ -90,12 +106,12 @@ export function MorningReadCard({
       {/* Feelings */}
       {(rfba.new_feelings?.length ?? 0) > 0 && (
         <div className="flex flex-wrap gap-1.5">
-          {rfba.new_feelings?.map((feeling) => (
+          {rfba.new_feelings?.map((feeling, i) => (
             <span
-              key={feeling}
+              key={`${feeling}-${i}`}
               className="rounded-full bg-emerald-soft px-3 py-1 text-xs font-semibold text-emerald"
             >
-              {feeling}
+              {cleanText(feeling)}
             </span>
           ))}
         </div>
@@ -104,12 +120,12 @@ export function MorningReadCard({
       {/* New Beliefs */}
       {(rfba.new_beliefs?.length ?? 0) > 0 && (
         <ul className="mt-3 space-y-1.5">
-          {rfba.new_beliefs?.slice(0, 3).map((belief) => (
+          {rfba.new_beliefs?.slice(0, 3).map((belief, i) => (
             <li
-              key={belief}
+              key={`${belief}-${i}`}
               className="privacy-blur text-sm font-medium leading-snug text-ink"
             >
-              “{belief}”
+              “{cleanText(belief)}”
             </li>
           ))}
         </ul>
@@ -124,7 +140,7 @@ export function MorningReadCard({
               className="flex items-start gap-2.5 text-xs leading-relaxed text-ink-secondary"
             >
               <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
-              <span>{action}</span>
+              <span>{cleanText(action)}</span>
             </li>
           ))}
         </ul>

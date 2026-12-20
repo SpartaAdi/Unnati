@@ -15,7 +15,7 @@ const SOS_SCHEMA = {
     reframe: {
       type: Type.STRING,
       description:
-        "1 lean grounded bullet (plain English, bold key phrase with **...**, max 22 words) separating the raw fact from the fear story.",
+        "1 lean grounded plain-text bullet (plain English, no Markdown symbols, max 22 words) separating the raw fact from the fear story.",
     },
     reset_steps: {
       type: Type.ARRAY,

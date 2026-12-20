@@ -120,12 +120,12 @@ export const SAMPLE_CHECKIN: DailyCheckin = {
   negative_count: 1,
   fact_vs_story: {
     bullets: [
-      "**Fact:** The reply was short and neutral.",
-      "**Story:** They must be upset with my progress.",
+      "Fact: The reply was short and neutral.",
+      "Story: They must be upset with my progress.",
     ],
   },
   conduct_audit:
-    "**Paused** before replying instead of firing back.\n**Took a 5-min walk** to reset before the follow-up call.",
+    "Paused before replying instead of firing back.\nTook a 5-min walk to reset before the follow-up call.",
   hooponopono_script: "60-Sec Reset: Slow breath, release blame, return calm.",
   evidence_win: "Held my boundary without over-explaining.",
   tomorrow_anchor: "Take one quiet hour before opening messages.",

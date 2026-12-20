@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Download } from "lucide-react";
+import { cleanText } from "@/lib/clean-text";
 import type {
   DailyCheckin,
   UserProfile,
@@ -70,14 +71,14 @@ export function ExportJourneyButton({
       "",
       "## Wins Vault",
       ...(wins.length
-        ? wins.map((w) => `- **${w.situation}** → ${w.new_behavior}`)
+        ? wins.map((w) => `- ${cleanText(w.situation)} → ${cleanText(w.new_behavior)}`)
         : ["- No wins logged yet."]),
       "",
       "## Evening Check-Ins",
       ...(checkins.length
         ? checkins.map(
             (c) =>
-              `- **Day ${c.day_number}** (${c.created_at.slice(0, 10)}): ${c.raw_input}${c.tomorrow_anchor ? ` | Rule: ${c.tomorrow_anchor}` : ""}`,
+              `- Day ${c.day_number} (${c.created_at.slice(0, 10)}): ${cleanText(c.raw_input)}${c.tomorrow_anchor ? ` | Rule: ${cleanText(c.tomorrow_anchor)}` : ""}`,
           )
         : ["- No check-ins yet."]),
       "",
@@ -85,7 +86,7 @@ export function ExportJourneyButton({
       ...(reviews.length
         ? reviews.map(
             (r) =>
-              `### Week ${r.week_number} (${Math.round(r.positive_ratio * 100)}% positive)\n${r.insights ?? ""}`,
+              `### Week ${r.week_number} (${Math.round(r.positive_ratio * 100)}% positive)\n${cleanText(r.insights)}`,
           )
         : ["- No weekly reviews yet."]),
     ];

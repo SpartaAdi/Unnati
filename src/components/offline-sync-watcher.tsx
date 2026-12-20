@@ -4,12 +4,15 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { CloudUpload } from "lucide-react";
+import { useOptionalAppData } from "@/components/app-data-provider";
 import { createClient } from "@/lib/supabase/client";
 import { awardXpAndStats } from "@/lib/gamification";
 import { getOfflineQueue, saveOfflineQueue } from "@/lib/offline-queue";
 
 export function OfflineSyncWatcher({ userId }: { userId: string | null }) {
   const router = useRouter();
+  const appData = useOptionalAppData();
+  const refreshAppData = appData?.refresh;
   const [syncedCount, setSyncedCount] = useState<number | null>(null);
 
   useEffect(() => {
@@ -46,7 +49,11 @@ export function OfflineSyncWatcher({ userId }: { userId: string | null }) {
       saveOfflineQueue(remaining);
       if (synced > 0) {
         setSyncedCount(synced);
-        router.refresh();
+        if (refreshAppData) {
+          void refreshAppData();
+        } else {
+          router.refresh();
+        }
         window.setTimeout(() => setSyncedCount(null), 3200);
       }
     };
@@ -54,7 +61,7 @@ export function OfflineSyncWatcher({ userId }: { userId: string | null }) {
     void flush();
     window.addEventListener("online", flush);
     return () => window.removeEventListener("online", flush);
-  }, [userId, router]);
+  }, [userId, router, refreshAppData]);
 
   return (
     <AnimatePresence>

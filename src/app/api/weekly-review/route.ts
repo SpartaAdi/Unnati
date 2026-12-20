@@ -16,7 +16,7 @@ const WEEKLY_SCHEMA = {
       type: Type.ARRAY,
       items: { type: Type.STRING },
       description:
-        "2 to 3 crisp bullets comparing Expected vs. Actual triggers spotted this week (bold key phrases).",
+        "2 to 3 crisp plain-text bullets comparing Expected vs. Actual triggers spotted this week. No Markdown symbols.",
     },
     deeper_pattern: {
       type: Type.STRING,
@@ -185,7 +185,7 @@ export async function POST(request: Request) {
 
 Return strict JSON with trigger_reality_check, deeper_pattern, suggested_plan_updates, hrcm_prompt, and top_triggers.`,
         schema: WEEKLY_SCHEMA,
-        maxOutputTokens: 800,
+        maxOutputTokens: 750,
         temperature: 0.35,
         supabase,
         userId: user.id,
@@ -193,7 +193,7 @@ Return strict JSON with trigger_reality_check, deeper_pattern, suggested_plan_up
 
     const insightsText = [
       ...calibration.trigger_reality_check.slice(0, 3),
-      `**Deeper pattern:** ${calibration.deeper_pattern}`,
+      `Deeper pattern: ${calibration.deeper_pattern}`,
     ].join("\n");
 
     const nextWeek = (latestReviewRes.data?.week_number ?? 0) + 1;

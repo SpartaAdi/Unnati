@@ -1,20 +1,21 @@
+"use client";
+
+import { useAppData } from "@/components/app-data-provider";
 import { PageTransition } from "@/components/page-transition";
 import { RemindersManager } from "@/components/reminders-manager";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createClient } from "@/lib/supabase/server";
 import {
   DEFAULT_REMINDER_SLOTS,
   DEFAULT_TIMEZONE,
 } from "@/lib/reminders/schedule";
 import type { ReminderSettings } from "@/types/database";
 
-export const dynamic = "force-dynamic";
+const VAPID_PUBLIC_KEY = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "").trim();
 
-export default async function RemindersPage() {
-  const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+export default function RemindersPage() {
+  const { mode, userId, reminders, loaded } = useAppData();
 
   const fallback: ReminderSettings = {
-    user_id: "preview-user",
+    user_id: userId ?? "preview-user",
     enabled: false,
     timezone: DEFAULT_TIMEZONE,
     slots: [...DEFAULT_REMINDER_SLOTS],
@@ -23,53 +24,27 @@ export default async function RemindersPage() {
     max_nags: 3,
     push_subscription: null,
     last_sent_key: null,
-    updated_at: new Date().toISOString(),
+    updated_at: new Date(0).toISOString(),
   };
 
-  if (!isSupabaseConfigured()) {
+  if (!loaded && !reminders) {
     return (
       <PageTransition>
-        <RemindersManager
-          mode="preview"
-          userId={null}
-          initialSettings={fallback}
-          vapidPublicKey={vapidPublicKey}
-        />
+        <div className="space-y-3 pt-2" aria-busy="true">
+          <div className="bento-card h-24 animate-pulse" />
+          <div className="bento-card h-56 animate-pulse" />
+        </div>
       </PageTransition>
     );
   }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
-
-  if (!supabase || !user) {
-    return (
-      <PageTransition>
-        <RemindersManager
-          mode="preview"
-          userId={null}
-          initialSettings={fallback}
-          vapidPublicKey={vapidPublicKey}
-        />
-      </PageTransition>
-    );
-  }
-
-  const { data: settings } = await supabase
-    .from("reminder_settings")
-    .select("*")
-    .eq("user_id", user.id)
-    .maybeSingle();
 
   return (
     <PageTransition>
       <RemindersManager
-        mode="live"
-        userId={user.id}
-        initialSettings={settings ?? { ...fallback, user_id: user.id }}
-        vapidPublicKey={vapidPublicKey}
+        mode={mode}
+        userId={userId}
+        initialSettings={reminders ?? fallback}
+        vapidPublicKey={VAPID_PUBLIC_KEY}
       />
     </PageTransition>
   );

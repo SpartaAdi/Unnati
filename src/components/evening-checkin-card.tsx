@@ -4,7 +4,9 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Check, Loader2, Mic, MicOff, Moon, Sparkles } from "lucide-react";
+import { useOptionalAppData } from "@/components/app-data-provider";
 import { Define } from "@/components/define";
+import { cleanText } from "@/lib/clean-text";
 import type { DailyCheckin } from "@/types/database";
 
 interface EveningCheckinCardProps {
@@ -34,19 +36,7 @@ interface SpeechRecognitionLike {
   stop: () => void;
 }
 
-function renderBoldText(text: string) {
-  const parts = text.split(/(\*\*.*?\*\*)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith("**") && part.endsWith("**")) {
-      return (
-        <strong key={idx} className="font-semibold text-ink">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    return <span key={idx}>{part}</span>;
-  });
-}
+// Markdown bold rendering removed in favor of plain cleanText().
 
 export function EveningCheckinCard({
   mode,
@@ -55,6 +45,7 @@ export function EveningCheckinCard({
   latestCheckin,
 }: EveningCheckinCardProps) {
   const router = useRouter();
+  const appData = useOptionalAppData();
   const [rawInput, setRawInput] = useState("");
   const [listening, setListening] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -68,19 +59,26 @@ export function EveningCheckinCard({
     if (!latestCheckin) return null;
     const fvs = latestCheckin.fact_vs_story;
     const factBullets = fvs?.bullets?.length
-      ? fvs.bullets
+      ? fvs.bullets.map(cleanText)
       : [
-          fvs?.fact ? `**Fact:** ${fvs.fact}` : "",
-          fvs?.story ? `**Story:** ${fvs.story}` : "",
+          fvs?.fact ? `Fact: ${cleanText(fvs.fact)}` : "",
+          fvs?.story ? `Story: ${cleanText(fvs.story)}` : "",
         ].filter(Boolean);
     const auditBullets = latestCheckin.conduct_audit
-      ? latestCheckin.conduct_audit.split("\n").filter(Boolean)
+      ? latestCheckin.conduct_audit
+          .split("\n")
+          .map(cleanText)
+          .filter(Boolean)
       : [];
     return {
       factBullets,
       auditBullets,
-      evidenceWin: latestCheckin.evidence_win,
-      tomorrowRule: latestCheckin.tomorrow_anchor,
+      evidenceWin: latestCheckin.evidence_win
+        ? cleanText(latestCheckin.evidence_win)
+        : null,
+      tomorrowRule: latestCheckin.tomorrow_anchor
+        ? cleanText(latestCheckin.tomorrow_anchor)
+        : null,
     };
   });
 
@@ -170,14 +168,37 @@ export function EveningCheckinCard({
         return;
       }
 
+      const cleanFact = (data.fact_vs_story ?? []).map(cleanText);
+      const cleanAudit = (data.conduct_audit ?? []).map(cleanText);
+      const cleanWin = data.evidence_win ? cleanText(data.evidence_win) : null;
+      const cleanRule = data.tomorrow_rule ? cleanText(data.tomorrow_rule) : null;
+
       setResult({
-        factBullets: data.fact_vs_story ?? [],
-        auditBullets: data.conduct_audit ?? [],
-        evidenceWin: data.evidence_win ?? null,
-        tomorrowRule: data.tomorrow_rule ?? null,
+        factBullets: cleanFact,
+        auditBullets: cleanAudit,
+        evidenceWin: cleanWin,
+        tomorrowRule: cleanRule,
       });
+      if (appData) {
+        appData.setCheckin({
+          id: `temp-${Date.now()}`,
+          user_id: appData.userId ?? "local",
+          day_number: (latestCheckin?.day_number ?? 0) + 1,
+          raw_input: trimmed,
+          positive_count: positiveCount,
+          negative_count: negativeCount,
+          fact_vs_story: { bullets: cleanFact },
+          conduct_audit: cleanAudit.join("\n"),
+          hooponopono_script: null,
+          evidence_win: cleanWin,
+          tomorrow_anchor: cleanRule,
+          created_at: new Date().toISOString(),
+        });
+        void appData.refresh();
+      } else {
+        router.refresh();
+      }
       setRawInput("");
-      router.refresh();
     } catch {
       setError("Network error while saving check-in.");
     } finally {
@@ -209,7 +230,7 @@ export function EveningCheckinCard({
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
             placeholder="Speak or write 2–3 lines: what triggered you, and how did you handle it?"
-            className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-4 py-3 pr-14 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-4 py-3 pr-14 text-base leading-relaxed text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
           <button
             type="button"
@@ -266,7 +287,7 @@ export function EveningCheckinCard({
                 {result.factBullets.map((line, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo" />
-                    <span>{renderBoldText(line)}</span>
+                    <span>{cleanText(line)}</span>
                   </li>
                 ))}
               </ul>
@@ -282,7 +303,7 @@ export function EveningCheckinCard({
                 {result.auditBullets.map((line, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
-                    <span>{renderBoldText(line)}</span>
+                    <span>{cleanText(line)}</span>
                   </li>
                 ))}
               </ul>
@@ -297,7 +318,7 @@ export function EveningCheckinCard({
                   <Define term="Evidence Win">Evidence Win</Define>
                 </p>
                 <p className="privacy-blur mt-0.5 text-xs font-medium text-ink">
-                  {result.evidenceWin}
+                  {cleanText(result.evidenceWin)}
                 </p>
               </div>
             </div>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ShieldCheck, Wind, X } from "lucide-react";
+import { cleanText } from "@/lib/clean-text";
 
 interface ToughMomentPrimeProps {
   dailyRule: string | null;
@@ -123,7 +124,7 @@ export function ToughMomentPrime({
                     Today&apos;s Rule
                   </p>
                   <p className="privacy-blur mt-1 text-sm font-semibold text-ink">
-                    {dailyRule}
+                    {cleanText(dailyRule)}
                   </p>
                 </div>
               )}
@@ -131,7 +132,7 @@ export function ToughMomentPrime({
               {/* Grounding Belief Flash */}
               {groundingBelief && (
                 <p className="privacy-blur mt-4 max-w-[320px] text-sm font-medium italic leading-relaxed text-emerald">
-                  “{groundingBelief}”
+                  “{cleanText(groundingBelief)}”
                 </p>
               )}
             </div>

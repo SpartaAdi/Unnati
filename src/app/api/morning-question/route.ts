@@ -72,7 +72,7 @@ export async function GET() {
         "Write ONE sharp non-work perspective question for the morning (relationships, energy, stillness, identity, joy, or letting go — NOT productivity or work tasks).",
       prompt: `Date: ${todayIso}. Return strict JSON { question }.`,
       schema: QUESTION_SCHEMA,
-      maxOutputTokens: 160,
+      maxOutputTokens: 180,
       temperature: 0.7,
       supabase,
       userId: user.id,

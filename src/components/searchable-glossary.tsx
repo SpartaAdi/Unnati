@@ -42,7 +42,7 @@ export function SearchableGlossary() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search concepts (e.g., Trigger, Fact vs. Story)..."
-          className="min-h-[44px] w-full rounded-2xl border border-border-subtle bg-canvas pl-10 pr-4 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+          className="min-h-[44px] w-full rounded-2xl border border-border-subtle bg-canvas pl-10 pr-4 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
         />
       </div>
 

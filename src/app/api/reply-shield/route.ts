@@ -74,7 +74,7 @@ export async function POST(request: Request) {
       hidden_emotion: string;
       calm_rewrite: string;
     }>({
-      task: "sos_reset",
+      task: "reply_shield",
       profileSummary: buildCompactProfileSummary(profile),
       taskInstruction:
         "Act as Reply Shield. Detect the hidden emotion beneath a tense message and provide ONE calm, professional rewrite. Plain English only. Zero lectures.",

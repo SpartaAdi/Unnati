@@ -4,7 +4,9 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Lock, Sparkles } from "lucide-react";
+import { useOptionalAppData } from "@/components/app-data-provider";
 import { HrcmSlider } from "@/components/onboarding/hrcm-slider";
+import { cleanText } from "@/lib/clean-text";
 import { HRCM_PILLARS } from "@/lib/onboarding/constants";
 import type { HrcmScores } from "@/types/database";
 
@@ -37,6 +39,7 @@ export function WeeklyCalibrationCard({
   initialScores,
 }: WeeklyCalibrationCardProps) {
   const router = useRouter();
+  const appData = useOptionalAppData();
   const [loading, setLoading] = useState(false);
   const [evolving, setEvolving] = useState(false);
   const [evolvedVersion, setEvolvedVersion] = useState<number | null>(null);
@@ -107,9 +110,30 @@ export function WeeklyCalibrationCard({
         return;
       }
       if (data.calibration) {
-        setCalibration(data.calibration);
+        setCalibration({
+          trigger_reality_check: (
+            data.calibration.trigger_reality_check ?? []
+          ).map(cleanText),
+          deeper_pattern: cleanText(data.calibration.deeper_pattern),
+          suggested_plan_updates: {
+            new_belief: data.calibration.suggested_plan_updates.new_belief
+              ? cleanText(data.calibration.suggested_plan_updates.new_belief)
+              : undefined,
+            new_action: data.calibration.suggested_plan_updates.new_action
+              ? cleanText(data.calibration.suggested_plan_updates.new_action)
+              : undefined,
+            health_rule: data.calibration.suggested_plan_updates.health_rule
+              ? cleanText(data.calibration.suggested_plan_updates.health_rule)
+              : undefined,
+          },
+          hrcm_prompt: cleanText(data.calibration.hrcm_prompt),
+        });
       }
-      router.refresh();
+      if (appData) {
+        void appData.refresh();
+      } else {
+        router.refresh();
+      }
     } catch {
       setError("Network error running weekly calibration.");
     } finally {
@@ -143,7 +167,15 @@ export function WeeklyCalibrationCard({
         return;
       }
       setEvolvedVersion(data.version ?? null);
-      router.refresh();
+      if (appData) {
+        appData.patchProfile({
+          hrcm_scores: scores,
+          ...(data.version ? { version: data.version } : {}),
+        });
+        void appData.refresh();
+      } else {
+        router.refresh();
+      }
     } catch {
       setError("Network error evolving profile.");
     } finally {
@@ -208,7 +240,7 @@ export function WeeklyCalibrationCard({
               {calibration.trigger_reality_check.map((bullet, i) => (
                 <li key={i} className="flex items-start gap-2">
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-coral" />
-                  <span>{bullet.replace(/\*\*/g, "")}</span>
+                  <span>{cleanText(bullet)}</span>
                 </li>
               ))}
             </ul>
@@ -220,7 +252,7 @@ export function WeeklyCalibrationCard({
               Deeper Pattern Noticed
             </p>
             <p className="mt-1 text-xs font-medium leading-relaxed text-ink">
-              {calibration.deeper_pattern}
+              {cleanText(calibration.deeper_pattern)}
             </p>
           </div>
 
@@ -232,19 +264,19 @@ export function WeeklyCalibrationCard({
             {calibration.suggested_plan_updates.new_belief && (
               <p className="text-xs text-ink">
                 <span className="font-semibold">Belief:</span>{" "}
-                {calibration.suggested_plan_updates.new_belief}
+                {cleanText(calibration.suggested_plan_updates.new_belief)}
               </p>
             )}
             {calibration.suggested_plan_updates.new_action && (
               <p className="text-xs text-ink">
                 <span className="font-semibold">Action:</span>{" "}
-                {calibration.suggested_plan_updates.new_action}
+                {cleanText(calibration.suggested_plan_updates.new_action)}
               </p>
             )}
             {calibration.suggested_plan_updates.health_rule && (
               <p className="text-xs text-ink">
                 <span className="font-semibold">Health floor:</span>{" "}
-                {calibration.suggested_plan_updates.health_rule}
+                {cleanText(calibration.suggested_plan_updates.health_rule)}
               </p>
             )}
           </div>

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Check, Copy, Loader2, Shield, Sparkles } from "lucide-react";
+import { cleanText } from "@/lib/clean-text";
 
 export function ReplyShieldTab() {
   const [message, setMessage] = useState("");
@@ -43,8 +44,8 @@ export function ReplyShieldTab() {
       }
 
       setResult({
-        hidden_emotion: data.hidden_emotion ?? "",
-        calm_rewrite: data.calm_rewrite ?? "",
+        hidden_emotion: cleanText(data.hidden_emotion),
+        calm_rewrite: cleanText(data.calm_rewrite),
       });
     } catch {
       setError("Network error checking message.");
@@ -81,7 +82,7 @@ export function ReplyShieldTab() {
           onChange={(e) => setMessage(e.target.value)}
           maxLength={700}
           placeholder="Paste the tense message here..."
-          className="privacy-blur w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-4 py-3 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+          className="privacy-blur w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-4 py-3 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
         />
 
         {error && (
@@ -116,7 +117,7 @@ export function ReplyShieldTab() {
               Hidden Emotion
             </p>
             <p className="privacy-blur mt-1 text-xs font-medium leading-relaxed text-ink">
-              {result.hidden_emotion.replace(/\*\*/g, "")}
+              {cleanText(result.hidden_emotion)}
             </p>
           </div>
 
@@ -144,7 +145,7 @@ export function ReplyShieldTab() {
               </button>
             </div>
             <p className="privacy-blur mt-1.5 text-sm font-medium leading-relaxed text-ink">
-              {result.calm_rewrite}
+              {cleanText(result.calm_rewrite)}
             </p>
           </div>
         </div>

@@ -12,6 +12,7 @@ import {
   Send,
   Sparkles,
 } from "lucide-react";
+import { cleanText } from "@/lib/clean-text";
 import { HrcmSlider } from "@/components/onboarding/hrcm-slider";
 import { UnnatiLogo } from "@/components/unnati-logo";
 import { APP_NAME } from "@/lib/brand";
@@ -412,7 +413,7 @@ export function OnboardingFlow({
               onChange={(e) => setContext(e.target.value)}
               maxLength={600}
               placeholder="e.g., Pausing instead of spiraling after blunt feedback at work..."
-              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas p-4 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas p-4 text-base leading-relaxed text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
             />
           </div>
 
@@ -471,7 +472,7 @@ export function OnboardingFlow({
                     </span>
                   )}
                   <div className="bento-card rounded-tl-lg px-4 py-3.5 text-[15px] leading-relaxed text-ink">
-                    {msg.content}
+                    {cleanText(msg.content)}
                   </div>
                 </div>
               ) : (
@@ -527,7 +528,7 @@ export function OnboardingFlow({
               }}
               disabled={loadingAI || Boolean(aiError && messages.length === 0)}
               placeholder="Write honestly in 1–3 sentences..."
-              className="max-h-32 flex-1 resize-none bg-transparent px-2.5 py-2 text-sm text-ink placeholder:text-ink-muted focus:outline-none disabled:opacity-50"
+              className="max-h-32 flex-1 resize-none bg-transparent px-2.5 py-2 text-base text-ink placeholder:text-ink-muted focus:outline-none disabled:opacity-50"
             />
             <button
               type="submit"

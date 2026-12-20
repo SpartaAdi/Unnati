@@ -5,9 +5,38 @@ import { getSupabaseConfig } from "./config";
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
+function hasSupabaseAuthCookie(request: NextRequest): boolean {
+  return request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+}
+
 export async function updateSession(request: NextRequest) {
   const config = getSupabaseConfig();
   if (!config) {
+    return NextResponse.next({ request });
+  }
+
+  const pathname = request.nextUrl.pathname;
+  const isAuthRoute = pathname.startsWith("/login");
+  const isApiRoute = pathname.startsWith("/api/");
+  const isPublicAsset =
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/sw.js" ||
+    pathname.startsWith("/icons/");
+
+  if (isApiRoute || isPublicAsset) {
+    return NextResponse.next({ request });
+  }
+
+  // Fast path: skip blocking auth.getUser() network round-trips on Next.js RSC
+  // soft navigations and link prefetches when a session cookie already exists.
+  const isRscOrPrefetch =
+    request.headers.get("rsc") === "1" ||
+    request.headers.get("next-router-prefetch") === "1" ||
+    request.headers.get("purpose") === "prefetch";
+
+  if (isRscOrPrefetch && hasSupabaseAuthCookie(request) && !isAuthRoute) {
     return NextResponse.next({ request });
   }
 
@@ -43,22 +72,15 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Refresh the auth session cookie so returning users stay signed in.
+  // Full document loads verify & refresh the persistent cookie session.
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isAuthRoute = request.nextUrl.pathname.startsWith("/login");
-  const isApiRoute = request.nextUrl.pathname.startsWith("/api/");
-  const isPublicAsset =
-    request.nextUrl.pathname === "/manifest.webmanifest" ||
-    request.nextUrl.pathname === "/sw.js" ||
-    request.nextUrl.pathname.startsWith("/icons/");
-
-  if (!user && !isAuthRoute && !isApiRoute && !isPublicAsset) {
+  if (!user && !isAuthRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("next", request.nextUrl.pathname);
+    url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
 

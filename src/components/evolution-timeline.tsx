@@ -1,4 +1,5 @@
 import { History } from "lucide-react";
+import { cleanText } from "@/lib/clean-text";
 import type { ProfileEvolutionEntry } from "@/types/database";
 
 export function EvolutionTimeline({
@@ -33,7 +34,7 @@ export function EvolutionTimeline({
                 </span>
               </div>
               <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
-                {entry.summary}
+                {cleanText(entry.summary)}
               </p>
             </li>
           ))}

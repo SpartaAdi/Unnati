@@ -58,12 +58,23 @@ export async function POST() {
       })
       .eq("user_id", user.id);
 
-    return NextResponse.json({ error: result.error }, { status: 410 });
+    return NextResponse.json(
+      {
+        error: result.error,
+        statusCode: result.statusCode ?? 410,
+        body: result.body ?? null,
+      },
+      { status: 410 },
+    );
   }
 
   if (!result.ok) {
     return NextResponse.json(
-      { error: result.error ?? "Could not send test notification." },
+      {
+        error: result.error ?? "Could not send test notification.",
+        statusCode: result.statusCode ?? 500,
+        body: result.body ?? null,
+      },
       { status: 500 },
     );
   }

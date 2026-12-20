@@ -16,13 +16,13 @@ const CHECKIN_SCHEMA = {
       type: Type.ARRAY,
       items: { type: Type.STRING },
       description:
-        "EXACTLY 2 lean bullets separating raw Fact from added Story. Bold key phrases with **...**.",
+        "EXACTLY 2 lean plain-text bullets separating raw Fact from added Story. No Markdown symbols.",
     },
     conduct_audit: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
       description:
-        "EXACTLY 2 lean bullets reviewing how the user responded (1 steady move, 1 small tweak). Bold key phrases.",
+        "EXACTLY 2 lean plain-text bullets reviewing how the user responded (1 steady move, 1 small tweak). No Markdown symbols.",
     },
     evidence_win: {
       type: Type.STRING,

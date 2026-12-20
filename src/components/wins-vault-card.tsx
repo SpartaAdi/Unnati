@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Lock, Plus, Trophy, X } from "lucide-react";
+import { useOptionalAppData } from "@/components/app-data-provider";
 import { Define } from "@/components/define";
+import { cleanText } from "@/lib/clean-text";
 import { createClient } from "@/lib/supabase/client";
 import { awardXpAndStats } from "@/lib/gamification";
 import type { WinEntry } from "@/types/database";
@@ -28,6 +30,7 @@ export function WinsVaultCard({
   initialWins,
 }: WinsVaultCardProps) {
   const router = useRouter();
+  const appData = useOptionalAppData();
   const [wins, setWins] = useState<WinEntry[]>(initialWins);
   const [adding, setAdding] = useState(false);
   const [situation, setSituation] = useState("");
@@ -81,6 +84,7 @@ export function WinsVaultCard({
     };
 
     setWins((prev) => [optimistic, ...prev]);
+    appData?.prependWin(optimistic);
     setSituation("");
     setNewBehavior("");
     setAdding(false);
@@ -113,9 +117,14 @@ export function WinsVaultCard({
         setWins((prev) =>
           prev.map((w) => (w.id === optimistic.id ? data : w)),
         );
+        appData?.prependWin(data);
       }
       await awardXpAndStats(supabase, userId, "win_logged");
-      router.refresh();
+      if (appData) {
+        void appData.refresh();
+      } else {
+        router.refresh();
+      }
     } finally {
       setSaving(false);
     }
@@ -166,7 +175,7 @@ export function WinsVaultCard({
             onChange={(e) => setSituation(e.target.value)}
             maxLength={180}
             placeholder="Same situation (e.g., got curt email)"
-            className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-surface px-3.5 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-surface px-3.5 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
           <input
             type="text"
@@ -174,7 +183,7 @@ export function WinsVaultCard({
             onChange={(e) => setNewBehavior(e.target.value)}
             maxLength={180}
             placeholder="New behavior (e.g., waited 10 min & replied calm)"
-            className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-surface px-3.5 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-surface px-3.5 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
           <button
             type="submit"
@@ -205,14 +214,14 @@ export function WinsVaultCard({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
-                  {win.situation}
+                  {cleanText(win.situation)}
                 </span>
                 <span className="rounded-full bg-emerald-soft px-2 py-0.5 text-[10px] font-semibold text-emerald">
                   {win.source === "checkin" ? "Check-in" : "Manual"}
                 </span>
               </div>
               <p className="privacy-blur mt-1 text-sm font-semibold leading-snug text-ink">
-                {win.new_behavior}
+                {cleanText(win.new_behavior)}
               </p>
             </li>
           ))}

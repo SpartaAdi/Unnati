@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Lock, Zap } from "lucide-react";
+import { useOptionalAppData } from "@/components/app-data-provider";
+import { cleanText } from "@/lib/clean-text";
 import { createClient } from "@/lib/supabase/client";
 import type { ConfidenceTransfer } from "@/types/database";
 
@@ -27,6 +29,7 @@ export function ConfidenceTransferCard({
   initialTransfers,
 }: ConfidenceTransferCardProps) {
   const router = useRouter();
+  const appData = useOptionalAppData();
   const [transfers, setTransfers] =
     useState<ConfidenceTransfer[]>(initialTransfers);
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -79,6 +82,7 @@ export function ConfidenceTransferCard({
       created_at: new Date().toISOString(),
     };
     setTransfers((prev) => [optimistic, ...prev]);
+    appData?.prependTransfer(optimistic);
     setSaved(true);
     setSourceArea("");
     setFeeling("");
@@ -102,8 +106,9 @@ export function ConfidenceTransferCard({
       setTransfers((prev) =>
         prev.map((t) => (t.id === optimistic.id ? data : t)),
       );
+      appData?.prependTransfer(data);
     }
-    router.refresh();
+    if (!appData) router.refresh();
   };
 
   const latest = transfers[0];
@@ -137,7 +142,7 @@ export function ConfidenceTransferCard({
               setSourceArea(e.target.value);
             }}
             placeholder="1. Where do you already feel capable & calm?"
-            className="min-h-[46px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            className="min-h-[46px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
           <button
             type="button"
@@ -157,7 +162,7 @@ export function ConfidenceTransferCard({
             value={feeling}
             onChange={(e) => setFeeling(e.target.value)}
             placeholder="2. How does your body feel there? (e.g., steady, patient)"
-            className="min-h-[46px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            className="min-h-[46px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -186,7 +191,7 @@ export function ConfidenceTransferCard({
             value={targetAction}
             onChange={(e) => setTargetAction(e.target.value)}
             placeholder={`3. Bring that energy into 1 ${activePillar} step today`}
-            className="min-h-[46px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            className="min-h-[46px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -218,9 +223,9 @@ export function ConfidenceTransferCard({
         <div className="mt-4 rounded-2xl border border-border-subtle bg-canvas p-3.5 text-xs leading-relaxed">
           <p className="text-ink-muted">Latest transfer</p>
           <p className="privacy-blur mt-1 font-medium text-ink">
-            Bring <span className="text-amber">{latest.certainty_feeling}</span>{" "}
-            from <span className="font-semibold">{latest.source_area}</span> →{" "}
-            {latest.target_action}
+            Bring <span className="text-amber">{cleanText(latest.certainty_feeling)}</span>{" "}
+            from <span className="font-semibold">{cleanText(latest.source_area)}</span> →{" "}
+            {cleanText(latest.target_action)}
           </p>
         </div>
       )}

@@ -17,6 +17,7 @@ import {
   Smartphone,
   Trash2,
 } from "lucide-react";
+import { useOptionalAppData } from "@/components/app-data-provider";
 import { createClient } from "@/lib/supabase/client";
 import {
   DEFAULT_REMINDER_SLOTS,
@@ -57,6 +58,7 @@ export function RemindersManager({
   vapidPublicKey,
 }: RemindersManagerProps) {
   const router = useRouter();
+  const appData = useOptionalAppData();
   const [enabled, setEnabled] = useState(initialSettings.enabled);
   const [timezone, setTimezone] = useState(initialSettings.timezone);
   const [slots, setSlots] = useState<string[]>(() =>
@@ -76,6 +78,7 @@ export function RemindersManager({
   const persistPatch = async (patch: Partial<ReminderSettings>, toast?: string) => {
     setErrorMessage(null);
     setStatusMessage(null);
+    appData?.patchReminders(patch);
 
     if (mode !== "live" || !userId) {
       setStatusMessage(toast ?? "Preview mode — sign in to save settings.");
@@ -110,7 +113,7 @@ export function RemindersManager({
       }
 
       if (toast) setStatusMessage(toast);
-      router.refresh();
+      if (!appData) router.refresh();
     } finally {
       setSaving(false);
     }
@@ -213,13 +216,15 @@ export function RemindersManager({
       const registration = await navigator.serviceWorker.register("/sw.js");
       await navigator.serviceWorker.ready;
 
-      let subscription = await registration.pushManager.getSubscription();
-      if (!subscription) {
-        subscription = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-        });
+      const existingSub = await registration.pushManager.getSubscription();
+      if (existingSub) {
+        await existingSub.unsubscribe();
       }
+
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey.trim()),
+      });
 
       const subJson = subscription.toJSON() as unknown as PushSubscriptionJson;
       const detectedTz =
@@ -256,10 +261,19 @@ export function RemindersManager({
       const response = await fetch("/api/reminders/test", { method: "POST" });
       const data = (await response.json()) as {
         error?: string;
+        statusCode?: number;
+        body?: string | null;
         message?: string;
       };
       if (!response.ok) {
-        setErrorMessage(data.error ?? "Test notification failed.");
+        const detail = [
+          data.error ?? "Test notification failed.",
+          data.statusCode ? `(HTTP ${data.statusCode})` : "",
+          data.body ? `— ${data.body}` : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        setErrorMessage(detail);
         return;
       }
       setStatusMessage(data.message ?? "Test notification sent!");
@@ -271,7 +285,7 @@ export function RemindersManager({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-6">
       <header className="mb-2 flex items-center justify-between gap-3 pt-2">
         <div className="flex items-center gap-3">
           <Link
