@@ -66,6 +66,20 @@
   --color-indigo: var(--indigo);
   --color-indigo-soft: var(--indigo-soft);
 
+  /* Gently bumped typography scale (+1px) for comfortable mobile readability */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.5625rem;
+  --text-2xl--line-height: 1.25;
+
   --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui,
     -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -83,6 +97,7 @@
 
   body {
     font-family: var(--font-sans);
+    font-size: 15px;
     min-height: 100dvh;
     transition:
       background-color 180ms ease,
@@ -93,7 +108,7 @@
   input,
   textarea,
   select {
-    font-size: 16px;
+    font-size: 17px;
   }
 }
 

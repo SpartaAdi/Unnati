@@ -478,7 +478,7 @@ export function OnboardingFlow({
                   <div className="space-y-3 animate-fade-in">
                     <div>
                       {activeQuestion.focusArea && (
-                        <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-indigo-soft px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo">
+                        <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-indigo-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-indigo">
                           {activeQuestion.focusArea}
                         </span>
                       )}
@@ -547,7 +547,7 @@ export function OnboardingFlow({
 
                 {priorMessages.length > 0 && (
                   <div className="space-y-2 border-t border-border-subtle pt-4">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                       Earlier in this diagnostic
                     </p>
                     <div className="space-y-2">

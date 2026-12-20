@@ -167,7 +167,7 @@ export default function TrendsPage() {
                           className="inline-flex items-center gap-1.5 rounded-full bg-coral-soft px-3 py-1.5 text-xs font-semibold text-coral"
                         >
                           {cleanText(item.label)}
-                          <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] tabular-nums text-ink-muted">
+                          <span className="rounded-full bg-surface px-1.5 py-0.5 text-[11px] tabular-nums text-ink-muted">
                             {item.count}
                           </span>
                         </span>
@@ -198,7 +198,7 @@ export default function TrendsPage() {
                             }`}
                           >
                             {cleanText(item.label)}
-                            <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] tabular-nums text-ink-muted">
+                            <span className="rounded-full bg-surface px-1.5 py-0.5 text-[11px] tabular-nums text-ink-muted">
                               {item.count}
                             </span>
                           </span>
@@ -253,7 +253,7 @@ export default function TrendsPage() {
                           {rev.top_triggers.map((t, i) => (
                             <span
                               key={`${t}-${i}`}
-                              className="rounded-full bg-coral-soft px-2.5 py-0.5 text-[10px] font-semibold text-coral"
+                              className="rounded-full bg-coral-soft px-2.5 py-0.5 text-[11px] font-semibold text-coral"
                             >
                               {cleanText(t)}
                             </span>

@@ -222,7 +222,7 @@ export default function MePage() {
                       <p className="text-xs font-bold text-ink">
                         Sprint {arch.sprint_number} · {cleanText(arch.pillar)}
                       </p>
-                      <span className="text-[10px] text-ink-muted">
+                      <span className="text-[11px] text-ink-muted">
                         {arch.start_date} → {arch.end_date}
                       </span>
                     </div>
@@ -281,7 +281,7 @@ export default function MePage() {
                     <p className="text-lg font-bold tabular-nums text-ink">
                       {usage.totalCalls}
                     </p>
-                    <p className="text-[10px] font-medium uppercase tracking-wider text-ink-muted">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
                       Calls
                     </p>
                   </div>
@@ -289,7 +289,7 @@ export default function MePage() {
                     <p className="text-lg font-bold tabular-nums text-ink">
                       {usage.inputTokens.toLocaleString()}
                     </p>
-                    <p className="text-[10px] font-medium uppercase tracking-wider text-ink-muted">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
                       In tok
                     </p>
                   </div>
@@ -297,7 +297,7 @@ export default function MePage() {
                     <p className="text-lg font-bold tabular-nums text-ink">
                       {usage.outputTokens.toLocaleString()}
                     </p>
-                    <p className="text-[10px] font-medium uppercase tracking-wider text-ink-muted">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
                       Out tok
                     </p>
                   </div>

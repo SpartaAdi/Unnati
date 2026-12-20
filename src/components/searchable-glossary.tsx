@@ -4,7 +4,10 @@ import { useMemo, useState } from "react";
 import { BookOpen, Search } from "lucide-react";
 import { GLOSSARY } from "@/lib/glossary";
 
-const ENTRIES = Object.entries(GLOSSARY);
+const ENTRIES = Object.entries(GLOSSARY).filter(
+  ([, entry], index, arr) =>
+    arr.findIndex(([, other]) => other.title === entry.title) === index,
+);
 
 export function SearchableGlossary() {
   const [query, setQuery] = useState("");

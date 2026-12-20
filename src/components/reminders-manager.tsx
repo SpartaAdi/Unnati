@@ -304,7 +304,7 @@ export function RemindersManager({
             </h1>
           </div>
         </div>
-        <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[10px] font-semibold text-ink-muted">
+        <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-ink-muted">
           {saving ? "Saving..." : timezone}
         </span>
       </header>
@@ -487,7 +487,7 @@ export function RemindersManager({
           <div>
             <div className="flex items-center gap-2">
               <p className="text-sm font-semibold text-ink">Alarm Nag Mode</p>
-              <span className="rounded-full bg-coral-soft px-2 py-0.5 text-[10px] font-semibold text-coral">
+              <span className="rounded-full bg-coral-soft px-2 py-0.5 text-[11px] font-semibold text-coral">
                 Every 2m
               </span>
             </div>

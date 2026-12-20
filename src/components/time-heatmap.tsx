@@ -24,7 +24,7 @@ export function TimeHeatmap({ dayLabels, rows, insight }: TimeHeatmapProps) {
             Time-of-Day Pattern Heatmap
           </h2>
         </div>
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
           7 days
         </span>
       </div>
@@ -36,7 +36,7 @@ export function TimeHeatmap({ dayLabels, rows, insight }: TimeHeatmapProps) {
           {dayLabels.map((label, idx) => (
             <span
               key={idx}
-              className="text-center text-[10px] font-semibold text-ink-muted"
+              className="text-center text-[11px] font-semibold text-ink-muted"
             >
               {label}
             </span>
@@ -48,7 +48,7 @@ export function TimeHeatmap({ dayLabels, rows, insight }: TimeHeatmapProps) {
             key={row.slot}
             className="grid grid-cols-[54px_repeat(7,1fr)] items-center gap-1.5"
           >
-            <span className="text-[10px] font-medium tabular-nums text-ink-muted">
+            <span className="text-[11px] font-medium tabular-nums text-ink-muted">
               {row.label}
             </span>
             {row.cells.map((cell) => (

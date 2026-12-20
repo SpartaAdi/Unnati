@@ -27,7 +27,7 @@ interface RfbaEditorProps {
 }
 
 function listToLines(items?: string[]) {
-  return (items ?? []).join("\n");
+  return (items ?? []).map(cleanText).filter(Boolean).join("\n");
 }
 
 function linesToList(text: string) {
@@ -45,7 +45,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
   const [savedToast, setSavedToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const [result, setResult] = useState(initialMap.result ?? "");
+  const [result, setResult] = useState(cleanText(initialMap.result));
   const [oldFeelings, setOldFeelings] = useState(
     listToLines(initialMap.old_feelings),
   );
@@ -59,22 +59,26 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
     listToLines(initialMap.new_beliefs),
   );
   const [dailyActions, setDailyActions] = useState<string[]>(
-    initialMap.daily_actions?.length ? initialMap.daily_actions : [""],
+    initialMap.daily_actions?.length
+      ? initialMap.daily_actions.map(cleanText)
+      : [""],
   );
   const [healthMaintenance, setHealthMaintenance] = useState(
-    initialMap.health_maintenance ?? "",
+    cleanText(initialMap.health_maintenance),
   );
 
   const handleCancel = () => {
-    setResult(initialMap.result ?? "");
+    setResult(cleanText(initialMap.result));
     setOldFeelings(listToLines(initialMap.old_feelings));
     setNewFeelings(listToLines(initialMap.new_feelings));
     setOldBeliefs(listToLines(initialMap.old_beliefs));
     setNewBeliefs(listToLines(initialMap.new_beliefs));
     setDailyActions(
-      initialMap.daily_actions?.length ? initialMap.daily_actions : [""],
+      initialMap.daily_actions?.length
+        ? initialMap.daily_actions.map(cleanText)
+        : [""],
     );
-    setHealthMaintenance(initialMap.health_maintenance ?? "");
+    setHealthMaintenance(cleanText(initialMap.health_maintenance));
     setError(null);
     setEditing(false);
   };

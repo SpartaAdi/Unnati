@@ -50,7 +50,7 @@ export function LifePillarsCard({
             </h2>
           </div>
           {activePillar && (
-            <span className="rounded-full bg-emerald-soft px-2.5 py-0.5 text-[10px] font-semibold text-emerald">
+            <span className="rounded-full bg-emerald-soft px-2.5 py-0.5 text-[11px] font-semibold text-emerald">
               Focus: {activePillar}
             </span>
           )}
@@ -77,7 +77,7 @@ export function LifePillarsCard({
                 <p className="text-base font-bold tabular-nums text-ink">
                   {val !== undefined ? val : "—"}
                   {val !== undefined && (
-                    <span className="ml-0.5 text-[10px] font-medium text-ink-muted">
+                    <span className="ml-0.5 text-[11px] font-medium text-ink-muted">
                       /10
                     </span>
                   )}
@@ -96,7 +96,7 @@ export function LifePillarsCard({
 
       {hasChart ? (
         <div className="rounded-2xl bg-canvas p-3">
-          <div className="mb-2 flex flex-wrap items-center gap-3 text-[10px] font-semibold text-ink-muted">
+          <div className="mb-2 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-ink-muted">
             {HRCM_PILLARS.map((p) => (
               <span key={p.key} className="inline-flex items-center gap-1">
                 <span

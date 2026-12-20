@@ -92,7 +92,7 @@ export function ConfidenceTransferCard({
             Confidence Transfer
           </h2>
         </div>
-        <span className="rounded-full bg-amber-soft px-2.5 py-0.5 text-[10px] font-semibold text-amber">
+        <span className="rounded-full bg-amber-soft px-2.5 py-0.5 text-[11px] font-semibold text-amber">
           Step {step}/3
         </span>
       </div>

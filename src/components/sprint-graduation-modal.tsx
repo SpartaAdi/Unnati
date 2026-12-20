@@ -3,7 +3,6 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
 import { Award, Check, Loader2, Sparkles, X } from "lucide-react";
 import { useOptionalAppData } from "@/components/app-data-provider";
 import { cleanText } from "@/lib/clean-text";
@@ -137,25 +136,20 @@ export function SprintGraduationModal({
       )}
 
       {mounted &&
+        open &&
         createPortal(
-          <AnimatePresence>
-            {open && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                role="dialog"
-                aria-modal="true"
-                aria-label={`Sprint ${sprintNumber} Graduation`}
-                className="fixed inset-0 z-[70] flex items-center justify-center bg-black/45 px-4 py-6 backdrop-blur-[2px]"
-                onClick={() => setOpen(false)}
-              >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.92, y: 18 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Sprint ${sprintNumber} Graduation`}
+            style={{ backgroundColor: "rgba(0, 0, 0, 0.55)" }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center px-4 py-6 backdrop-blur-[2px]"
+            onClick={() => setOpen(false)}
+          >
+            <div
               onClick={(e) => e.stopPropagation()}
-              className="max-h-[88dvh] w-full max-w-[400px] space-y-4 overflow-y-auto rounded-[2rem] border border-border-subtle bg-surface p-6 shadow-2xl"
+              style={{ backgroundColor: "var(--surface)" }}
+              className="max-h-[88dvh] w-full max-w-[400px] space-y-4 overflow-y-auto rounded-[2rem] border border-border-subtle p-6 shadow-2xl"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -178,7 +172,7 @@ export function SprintGraduationModal({
 
               {/* Side-by-Side Day 1 vs Day 30 */}
               <div className="rounded-2xl border border-border-subtle bg-canvas p-4">
-                <div className="grid grid-cols-3 text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                <div className="grid grid-cols-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                   <span>Metric</span>
                   <span className="text-center">Day 1</span>
                   <span className="text-right text-emerald">Day 30</span>
@@ -289,10 +283,8 @@ export function SprintGraduationModal({
                   `Archive & Start Sprint ${sprintNumber + 1}`
                 )}
               </button>
-            </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
+            </div>
+          </div>,
           document.body,
         )}
     </>

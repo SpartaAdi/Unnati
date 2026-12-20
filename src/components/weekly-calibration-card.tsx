@@ -166,7 +166,7 @@ export function WeeklyCalibrationCard({
               : `Last AI review ${daysSince}d ago · re-score pillars anytime.`}
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-indigo-soft px-2.5 py-0.5 text-[10px] font-semibold text-indigo">
+        <span className="shrink-0 rounded-full bg-indigo-soft px-2.5 py-0.5 text-[11px] font-semibold text-indigo">
           Weekly
         </span>
       </div>

@@ -207,7 +207,7 @@ export function AskUnnatiSheet({
                   <p className="truncate text-xs font-semibold text-ink">
                     {answer.question}
                   </p>
-                  <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-indigo">
+                  <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-indigo">
                     {answer.source === "local" ? "Instant Guide" : "Unnati"}
                   </span>
                 </div>

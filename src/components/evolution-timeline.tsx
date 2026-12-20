@@ -26,7 +26,7 @@ export function EvolutionTimeline({
               <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-indigo ring-4 ring-surface" />
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-bold text-ink">v{entry.version}</p>
-                <span className="text-[10px] text-ink-muted">
+                <span className="text-[11px] text-ink-muted">
                   {new Intl.DateTimeFormat("en-US", {
                     month: "short",
                     day: "numeric",

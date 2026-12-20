@@ -60,7 +60,7 @@ export function EqRing({ eq, weeklyDelta }: EqRingProps) {
             <span className="text-2xl font-bold tabular-nums leading-none text-ink">
               {eq.score}
             </span>
-            <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+            <span className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
               EQ
             </span>
           </div>
@@ -92,7 +92,7 @@ export function EqRing({ eq, weeklyDelta }: EqRingProps) {
           <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
             {pillars.map((p) => (
               <div key={p.label}>
-                <div className="flex items-center justify-between text-[10px] font-medium">
+                <div className="flex items-center justify-between text-[11px] font-medium">
                   <span className="text-ink-muted">{p.label}</span>
                   <span className="tabular-nums text-ink">{p.value}/25</span>
                 </div>

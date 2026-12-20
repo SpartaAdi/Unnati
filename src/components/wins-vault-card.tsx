@@ -183,10 +183,10 @@ export function WinsVaultCard({
               className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                   {cleanText(win.situation)}
                 </span>
-                <span className="rounded-full bg-emerald-soft px-2 py-0.5 text-[10px] font-semibold text-emerald">
+                <span className="rounded-full bg-emerald-soft px-2 py-0.5 text-[11px] font-semibold text-emerald">
                   {win.source === "checkin" ? "Check-in" : "Manual"}
                 </span>
               </div>
