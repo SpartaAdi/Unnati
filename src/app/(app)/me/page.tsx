@@ -19,6 +19,8 @@ import { clearAppDataCache, useAppData } from "@/components/app-data-provider";
 import { Define } from "@/components/define";
 import { EvolutionTimeline } from "@/components/evolution-timeline";
 import { ExportJourneyButton } from "@/components/export-journey-button";
+import { GrowthCenterCard } from "@/components/growth-center-card";
+import { LifePillarsCard } from "@/components/life-pillars-card";
 import { PageHeader } from "@/components/page-header";
 import { PageTransition } from "@/components/page-transition";
 import { RfbaEditor } from "@/components/rfba-editor";
@@ -26,7 +28,6 @@ import { SearchableGlossary } from "@/components/searchable-glossary";
 import { SprintGraduationModal } from "@/components/sprint-graduation-modal";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { UnlockAllToggle } from "@/components/unlock-all-toggle";
-import { XpBar } from "@/components/xp-bar";
 import { signOut } from "@/lib/auth/actions";
 import { cleanText } from "@/lib/clean-text";
 
@@ -72,8 +73,19 @@ export default function MePage() {
           </div>
         ) : (
           <>
-            <XpBar xp={xpTotal} streakDays={streakDays} />
+            <GrowthCenterCard
+              profile={profile}
+              xp={xpTotal}
+              streakDays={streakDays}
+            />
 
+            <LifePillarsCard
+              scores={profile?.hrcm_scores ?? {}}
+              evolution={evolution}
+              activePillar={profile?.active_pillar}
+            />
+
+            {/* 30-Day Focus Pillar */}
             <section className="bento-card p-5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-emerald">
@@ -83,7 +95,7 @@ export default function MePage() {
                   </span>
                 </div>
                 <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-semibold text-ink-secondary">
-                  Lvl {profile?.level ?? 1} · {profile?.xp ?? 0} XP
+                  v{profile?.version ?? 1}
                 </span>
               </div>
               <p className="mt-2 text-2xl font-bold tracking-tight text-ink">

@@ -2,27 +2,31 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Eye, EyeOff, Info, X } from "lucide-react";
+import { Eye, EyeOff, HelpCircle, Info, X } from "lucide-react";
+import { AskUnnatiSheet } from "@/components/ask-unnati-sheet";
 import { usePrivacy } from "@/components/privacy-provider";
 
 interface PageHeaderProps {
   eyebrow: string;
   title: string;
   mode?: "live" | "preview";
-  trailing?: ReactNode;
+  meta?: ReactNode;
   infoTitle?: string;
   infoBullets?: string[];
+  compactTitle?: boolean;
 }
 
 export function PageHeader({
   eyebrow,
   title,
   mode,
-  trailing,
+  meta,
   infoTitle,
   infoBullets,
+  compactTitle = false,
 }: PageHeaderProps) {
   const [infoOpen, setInfoOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
   const { blurred, toggleBlur } = usePrivacy();
 
   useEffect(() => {
@@ -36,10 +40,10 @@ export function PageHeader({
 
   return (
     <>
-      <header className="mb-5 flex items-start justify-between gap-3 pt-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+      <header className="mb-4 flex items-start justify-between gap-2 pt-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
               {eyebrow}
             </p>
             {mode === "preview" && (
@@ -48,18 +52,43 @@ export function PageHeader({
               </span>
             )}
           </div>
-          <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-ink">
+          <h1
+            className={`mt-1 truncate font-bold leading-tight tracking-tight text-ink ${
+              compactTitle ? "text-[24px]" : "text-[28px]"
+            }`}
+          >
             {title}
           </h1>
+          {meta && <div className="mt-1.5">{meta}</div>}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          {trailing}
+        {/* Always-visible side-by-side header controls: i · ? · Eye */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setInfoOpen(true)}
+            aria-label={`What ${title} is for`}
+            title="Page guide"
+            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border-subtle bg-surface text-ink-secondary transition hover:text-ink active:scale-95"
+          >
+            <Info className="h-[18px] w-[18px]" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setAskOpen(true)}
+            aria-label="Ask Unnati"
+            title="Ask Unnati"
+            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border-subtle bg-surface text-indigo transition active:scale-95"
+          >
+            <HelpCircle className="h-[18px] w-[18px]" />
+          </button>
+
           <button
             type="button"
             onClick={toggleBlur}
             aria-pressed={blurred}
-            aria-label={blurred ? "Disable Peek Shield" : "Enable Peek Shield"}
+            aria-label={blurred ? "Disable Privacy Blur" : "Enable Privacy Blur"}
             title={blurred ? "Show private notes" : "Blur private notes"}
             className={`flex h-11 w-11 items-center justify-center rounded-2xl border transition active:scale-95 ${
               blurred
@@ -68,23 +97,19 @@ export function PageHeader({
             }`}
           >
             {blurred ? (
-              <EyeOff className="h-[19px] w-[19px]" />
+              <EyeOff className="h-[18px] w-[18px]" />
             ) : (
-              <Eye className="h-[19px] w-[19px]" />
+              <Eye className="h-[18px] w-[18px]" />
             )}
           </button>
-          {infoBullets && infoBullets.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setInfoOpen(true)}
-              aria-label={`What ${title} is for`}
-              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border-subtle bg-surface text-ink-secondary transition hover:text-ink active:scale-95"
-            >
-              <Info className="h-[19px] w-[19px]" />
-            </button>
-          )}
         </div>
       </header>
+
+      <AskUnnatiSheet
+        open={askOpen}
+        onClose={() => setAskOpen(false)}
+        pageTitle={title}
+      />
 
       <AnimatePresence>
         {infoOpen && (
@@ -129,7 +154,13 @@ export function PageHeader({
               </h2>
 
               <ul className="mt-4 space-y-2.5">
-                {infoBullets?.map((bullet, idx) => (
+                {(
+                  infoBullets ?? [
+                    "Stay focused on one calm step at a time.",
+                    "Tap ? anytime to ask Unnati about this screen.",
+                    "Tap the Eye icon to blur private notes instantly.",
+                  ]
+                ).map((bullet, idx) => (
                   <li
                     key={idx}
                     className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-secondary"

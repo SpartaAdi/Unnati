@@ -128,7 +128,7 @@ export function AppTour({
                     icon: Sun,
                     tint: "bg-amber-soft text-amber",
                     label: "Today",
-                    desc: "Morning read, tomorrow's 1 rule & evening check-in.",
+                    desc: "Morning read, today's 1 focus & evening check-in.",
                   },
                   {
                     icon: Compass,

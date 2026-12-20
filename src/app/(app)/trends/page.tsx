@@ -5,6 +5,7 @@ import { Flame, Smile, Sparkles } from "lucide-react";
 import { useAppData } from "@/components/app-data-provider";
 import { Define } from "@/components/define";
 import { EqRing } from "@/components/eq-ring";
+import { LifePillarsCard } from "@/components/life-pillars-card";
 import { PageHeader } from "@/components/page-header";
 import { PageTransition } from "@/components/page-transition";
 import { TimeHeatmap } from "@/components/time-heatmap";
@@ -16,7 +17,7 @@ import {
   computeTimeOfDayHeatmap,
   getTopCounts,
 } from "@/lib/gamification";
-import { getEffectiveLevel, LEVEL_THRESHOLDS } from "@/lib/unlocks";
+import { getEffectiveLevel } from "@/lib/unlocks";
 
 const emptySubscribe = () => () => {};
 
@@ -30,6 +31,7 @@ export default function TrendsPage() {
     latestReview,
     pulses,
     profile,
+    evolution,
     reminderSlots,
     loaded,
   } = useAppData();
@@ -41,7 +43,6 @@ export default function TrendsPage() {
   );
 
   const effectiveLevel = getEffectiveLevel(profile);
-  const activeDays = profile?.active_days ?? 0;
 
   const { ratioSeries, heatmap, topTriggers, topEmotions, valenceByEmotion } =
     useMemo(() => {
@@ -84,9 +85,9 @@ export default function TrendsPage() {
           mode={mode}
           infoTitle="Spot patterns gently"
           infoBullets={[
-            "Track your rolling 14-day EQ score and 30-day Positive Mood Ratio toward 80%.",
-            "See your top recurring triggers and emotions without any guesswork.",
-            "Run Weekly Living Calibration every 7 days to evolve your 30-Day Rewire Plan.",
+            "Watch your EQ score and positive mood ratio grow as mood checks add up.",
+            "Re-score your 4 Life Pillars every Sunday in your Weekly Review.",
+            "Charts appear automatically once there is enough real data to plot.",
           ]}
         />
 
@@ -99,127 +100,135 @@ export default function TrendsPage() {
           <>
             <EqRing eq={eq} weeklyDelta={eqWeeklyDelta} />
 
-            <section className="bento-card p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-ink">EQ Trend</h2>
-                <span className="text-xs text-ink-muted">
-                  {eqSnapshots.length} snapshot{eqSnapshots.length === 1 ? "" : "s"}
-                </span>
-              </div>
-              <EqTrendChart snapshots={eqSnapshots} />
-            </section>
-
-            <section className="bento-card p-5">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-semibold text-ink">
-                    30-Day Positive Mood Ratio
-                  </h2>
-                  <p className="mt-0.5 text-xs text-ink-muted">
-                    Aim gently for the dashed 80% baseline.
-                  </p>
-                </div>
-                <span className="rounded-full bg-emerald-soft px-2.5 py-1 text-xs font-bold tabular-nums text-emerald">
-                  {ratioSeries.length > 0
-                    ? `${ratioSeries[ratioSeries.length - 1].ratio}%`
-                    : "—"}
-                </span>
-              </div>
-              <MoodRatioChart points={ratioSeries} />
-            </section>
-
-            <TimeHeatmap
-              dayLabels={heatmap.dayLabels}
-              rows={heatmap.rows}
-              insight={cleanText(heatmap.insight)}
+            {/* Life Pillars + Sunday Weekly Progress Chart */}
+            <LifePillarsCard
+              scores={profile?.hrcm_scores ?? {}}
+              evolution={evolution}
+              activePillar={profile?.active_pillar}
             />
 
-            <section className="bento-card p-5">
-              <div className="mb-3 flex items-center gap-2 text-coral">
-                <Flame className="h-4 w-4" />
-                <h2 className="text-sm font-semibold text-ink">
-                  <Define term="Trigger">Top 5 Triggers</Define>
-                </h2>
-              </div>
-
-              {topTriggers.length > 0 ? (
-                <div className="privacy-blur flex flex-wrap gap-2">
-                  {topTriggers.map((item) => (
-                    <span
-                      key={item.label}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-coral-soft px-3 py-1.5 text-xs font-semibold text-coral"
-                    >
-                      {cleanText(item.label)}
-                      <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] tabular-nums text-ink-muted">
-                        {item.count}
+            {/* Hide empty charts until populated; show 1 calm sentence instead */}
+            {pulses.length === 0 ? (
+              <p className="bento-card px-5 py-4 text-center text-xs leading-relaxed text-ink-muted">
+                Log a few Mood Checks using the + button and your calm trend
+                charts will appear here.
+              </p>
+            ) : (
+              <>
+                {eqSnapshots.length >= 2 && (
+                  <section className="bento-card p-5">
+                    <div className="mb-3 flex items-center justify-between">
+                      <h2 className="text-sm font-semibold text-ink">EQ Trend</h2>
+                      <span className="text-xs text-ink-muted">
+                        {eqSnapshots.length} snapshots
                       </span>
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-ink-muted">
-                  Add trigger tags on Mood Checks or Evening Check-Ins to surface
-                  recurring friction.
-                </p>
-              )}
-            </section>
+                    </div>
+                    <EqTrendChart snapshots={eqSnapshots} />
+                  </section>
+                )}
 
-            <section className="bento-card p-5">
-              <div className="mb-3 flex items-center gap-2 text-indigo">
-                <Smile className="h-4 w-4" />
-                <h2 className="text-sm font-semibold text-ink">Top Emotions</h2>
-              </div>
+                {ratioSeries.length > 0 && (
+                  <section className="bento-card p-5">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-sm font-semibold text-ink">
+                          30-Day Positive Mood Ratio
+                        </h2>
+                        <p className="mt-0.5 text-xs text-ink-muted">
+                          Aim gently for the dashed 80% baseline.
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-emerald-soft px-2.5 py-1 text-xs font-bold tabular-nums text-emerald">
+                        {ratioSeries[ratioSeries.length - 1].ratio}%
+                      </span>
+                    </div>
+                    <MoodRatioChart points={ratioSeries} />
+                  </section>
+                )}
 
-              {topEmotions.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {topEmotions.map((item) => {
-                    const isPos = valenceByEmotion.get(item.label) === "positive";
-                    return (
-                      <span
-                        key={item.label}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
-                          isPos
-                            ? "bg-emerald-soft text-emerald"
-                            : "bg-amber-soft text-amber"
-                        }`}
-                      >
-                        {cleanText(item.label)}
-                        <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] tabular-nums text-ink-muted">
-                          {item.count}
+                <TimeHeatmap
+                  dayLabels={heatmap.dayLabels}
+                  rows={heatmap.rows}
+                  insight={cleanText(heatmap.insight)}
+                />
+
+                {topTriggers.length > 0 && (
+                  <section className="bento-card p-5">
+                    <div className="mb-3 flex items-center gap-2 text-coral">
+                      <Flame className="h-4 w-4" />
+                      <h2 className="text-sm font-semibold text-ink">
+                        <Define term="Trigger">Top 5 Triggers</Define>
+                      </h2>
+                    </div>
+                    <div className="privacy-blur flex flex-wrap gap-2">
+                      {topTriggers.map((item) => (
+                        <span
+                          key={item.label}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-coral-soft px-3 py-1.5 text-xs font-semibold text-coral"
+                        >
+                          {cleanText(item.label)}
+                          <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] tabular-nums text-ink-muted">
+                            {item.count}
+                          </span>
                         </span>
-                      </span>
-                    );
-                  })}
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {topEmotions.length > 0 && (
+                  <section className="bento-card p-5">
+                    <div className="mb-3 flex items-center gap-2 text-indigo">
+                      <Smile className="h-4 w-4" />
+                      <h2 className="text-sm font-semibold text-ink">
+                        Top Emotions
+                      </h2>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {topEmotions.map((item) => {
+                        const isPos =
+                          valenceByEmotion.get(item.label) === "positive";
+                        return (
+                          <span
+                            key={item.label}
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                              isPos
+                                ? "bg-emerald-soft text-emerald"
+                                : "bg-amber-soft text-amber"
+                            }`}
+                          >
+                            {cleanText(item.label)}
+                            <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] tabular-nums text-ink-muted">
+                              {item.count}
+                            </span>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+              </>
+            )}
+
+            {/* Sunday Weekly Review (strictly hidden until Level 3 unlocked) */}
+            {effectiveLevel >= 3 && (
+              <WeeklyCalibrationCard
+                mode={mode}
+                unlocked={true}
+                daysSinceLastReview={daysSinceLastReview}
+                initialScores={profile?.hrcm_scores ?? {}}
+              />
+            )}
+
+            {/* Weekly Review History — only render when populated */}
+            {reviews.length > 0 && (
+              <section className="bento-card p-5">
+                <div className="mb-3 flex items-center gap-2 text-indigo">
+                  <Sparkles className="h-4 w-4" />
+                  <h2 className="text-sm font-semibold text-ink">
+                    Weekly Review History
+                  </h2>
                 </div>
-              ) : (
-                <p className="text-xs text-ink-muted">
-                  Log Mood Checks to see your most frequent emotional states.
-                </p>
-              )}
-            </section>
-
-            <WeeklyCalibrationCard
-              mode={mode}
-              unlocked={effectiveLevel >= 3}
-              activeDays={activeDays}
-              requiredDays={LEVEL_THRESHOLDS[3]}
-              daysSinceLastReview={daysSinceLastReview}
-              initialScores={profile?.hrcm_scores ?? {}}
-            />
-
-            <section className="bento-card p-5">
-              <div className="mb-3 flex items-center gap-2 text-indigo">
-                <Sparkles className="h-4 w-4" />
-                <h2 className="text-sm font-semibold text-ink">
-                  Weekly Review History
-                </h2>
-              </div>
-
-              {reviews.length === 0 ? (
-                <p className="rounded-2xl bg-canvas px-4 py-5 text-center text-xs text-ink-muted">
-                  Your weekly living calibrations will appear here.
-                </p>
-              ) : (
                 <div className="space-y-3">
                   {reviews.map((rev) => (
                     <article
@@ -254,8 +263,8 @@ export default function TrendsPage() {
                     </article>
                   ))}
                 </div>
-              )}
-            </section>
+              </section>
+            )}
           </>
         )}
       </div>

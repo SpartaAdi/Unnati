@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, GitBranch, HeartPulse, Layers, Pencil, Wind } from "lucide-react";
+import {
+  ArrowRight,
+  GitBranch,
+  HeartPulse,
+  Layers,
+  Pencil,
+  Wind,
+} from "lucide-react";
 import { useAppData } from "@/components/app-data-provider";
 import { ConfidenceTransferCard } from "@/components/confidence-transfer-card";
 import { Define } from "@/components/define";
@@ -9,19 +16,14 @@ import { PageHeader } from "@/components/page-header";
 import { PageTransition } from "@/components/page-transition";
 import { WinsVaultCard } from "@/components/wins-vault-card";
 import { cleanText } from "@/lib/clean-text";
-import { HRCM_PILLARS } from "@/lib/onboarding/constants";
+import { resolveFeelingShifts } from "@/lib/feeling-shifts";
 import { getEffectiveLevel, LEVEL_THRESHOLDS } from "@/lib/unlocks";
-
-function normalizeTenScale(score?: number) {
-  if (score === undefined) return undefined;
-  return score > 10 ? Math.round(score / 10) : score;
-}
 
 export default function BlueprintPage() {
   const { mode, userId, profile, wins, confidenceTransfers, loaded } =
     useAppData();
-  const scores = profile?.hrcm_scores ?? {};
   const rfba = profile?.rfba_map ?? {};
+  const feelingShifts = resolveFeelingShifts(rfba);
   const effectiveLevel = getEffectiveLevel(profile);
   const activeDays = profile?.active_days ?? 0;
 
@@ -34,9 +36,9 @@ export default function BlueprintPage() {
           mode={mode}
           infoTitle="Your 30-day direction"
           infoBullets={[
-            "See where your 4 Life Pillars stand from 0 to 10 right now.",
             "Stay locked onto one focus pillar for 30 days while protecting Health.",
-            "Review and tweak your 30-Day Rewire Plan anytime from the Me tab.",
+            "Every Feeling Shift includes a concrete 30-sec step you can run immediately.",
+            "Edit your 30-Day Rewire Plan anytime from the Me tab.",
           ]}
         />
 
@@ -73,40 +75,7 @@ export default function BlueprintPage() {
               )}
             </section>
 
-            <div>
-              <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">
-                <Define term="HRCM">4 Life Pillars</Define>
-              </p>
-              <section className="grid grid-cols-2 gap-3">
-                {HRCM_PILLARS.map((pillar) => {
-                  const val = normalizeTenScale(scores[pillar.key]);
-                  const pct =
-                    val !== undefined ? Math.min(100, Math.max(0, val * 10)) : 0;
-                  return (
-                    <div key={pillar.key} className="bento-card p-5">
-                      <p className="text-xs font-semibold text-ink-muted">
-                        {pillar.label}
-                      </p>
-                      <p className="mt-2 text-2xl font-bold tracking-tight tabular-nums text-ink">
-                        {val !== undefined ? val : "—"}
-                        {val !== undefined && (
-                          <span className="ml-0.5 text-xs font-medium text-ink-muted">
-                            /10
-                          </span>
-                        )}
-                      </p>
-                      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-muted">
-                        <div
-                          className={`h-full rounded-full ${pillar.accentBg}`}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </section>
-            </div>
-
+            {/* 30-Day Rewire Plan with actionable 30-sec Feeling Shift steps */}
             <section className="bento-card p-5">
               <div className="mb-4 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -126,73 +95,77 @@ export default function BlueprintPage() {
               </div>
 
               <div className="space-y-3">
-                <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    30-Day Goal
-                  </p>
-                  <p className="privacy-blur mt-1 text-sm font-medium leading-relaxed text-ink">
-                    {cleanText(rfba.result) || "Not mapped yet"}
-                  </p>
-                </div>
+                {rfba.result && (
+                  <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                      30-Day Goal
+                    </p>
+                    <p className="privacy-blur mt-1 text-sm font-medium leading-relaxed text-ink">
+                      {cleanText(rfba.result)}
+                    </p>
+                  </div>
+                )}
 
-                <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    Feelings Shift
-                  </p>
-                  <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-start gap-2">
-                    <div className="flex flex-wrap gap-1.5">
-                      {(rfba.old_feelings ?? []).map((item, i) => (
-                        <span
-                          key={`${item}-${i}`}
-                          className="rounded-full bg-coral-soft px-2.5 py-1 text-[11px] font-medium text-coral"
+                {feelingShifts.length > 0 && (
+                  <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                      Feeling Shifts
+                    </p>
+                    <ul className="mt-2.5 space-y-3">
+                      {feelingShifts.map((shift, idx) => (
+                        <li
+                          key={`${shift.from}-${shift.to}-${idx}`}
+                          className="border-t border-border-subtle pt-2.5 first:border-t-0 first:pt-0"
                         >
-                          {cleanText(item)}
-                        </span>
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                            <span className="text-coral">{shift.from}</span>
+                            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                            <span className="text-emerald">{shift.to}</span>
+                          </div>
+                          <p className="privacy-blur mt-1 text-xs leading-relaxed text-ink-secondary">
+                            <span className="font-semibold text-ink">
+                              How to shift it (30-sec step):
+                            </span>{" "}
+                            {shift.step}
+                          </p>
+                        </li>
                       ))}
-                    </div>
-                    <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-ink-muted" />
-                    <div className="flex flex-wrap gap-1.5">
-                      {(rfba.new_feelings ?? []).map((item, i) => (
-                        <span
-                          key={`${item}-${i}`}
-                          className="rounded-full bg-emerald-soft px-2.5 py-1 text-[11px] font-medium text-emerald"
+                    </ul>
+                  </div>
+                )}
+
+                {((rfba.old_beliefs?.length ?? 0) > 0 ||
+                  (rfba.new_beliefs?.length ?? 0) > 0) && (
+                  <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                      Belief Shift
+                    </p>
+                    <div className="privacy-blur mt-2 space-y-2">
+                      {(rfba.old_beliefs ?? []).map((belief, i) => (
+                        <p
+                          key={`${belief}-${i}`}
+                          className="text-xs leading-snug text-ink-muted line-through decoration-coral/50"
                         >
-                          {cleanText(item)}
-                        </span>
+                          {cleanText(belief)}
+                        </p>
+                      ))}
+                      {(rfba.new_beliefs ?? []).map((belief, i) => (
+                        <p
+                          key={`${belief}-${i}`}
+                          className="text-xs font-semibold leading-snug text-ink"
+                        >
+                          {cleanText(belief)}
+                        </p>
                       ))}
                     </div>
                   </div>
-                </div>
+                )}
 
-                <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    Belief Shift
-                  </p>
-                  <div className="privacy-blur mt-2 space-y-2">
-                    {(rfba.old_beliefs ?? []).map((belief, i) => (
-                      <p
-                        key={`${belief}-${i}`}
-                        className="text-xs leading-snug text-ink-muted line-through decoration-coral/50"
-                      >
-                        {cleanText(belief)}
-                      </p>
-                    ))}
-                    {(rfba.new_beliefs ?? []).map((belief, i) => (
-                      <p
-                        key={`${belief}-${i}`}
-                        className="text-xs font-semibold leading-snug text-ink"
-                      >
-                        {cleanText(belief)}
-                      </p>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    Daily Habits
-                  </p>
-                  {(rfba.daily_actions ?? []).length > 0 ? (
+                {(rfba.daily_actions?.length ?? 0) > 0 && (
+                  <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                      Daily Habits
+                    </p>
                     <ul className="privacy-blur mt-2 space-y-1.5">
                       {(rfba.daily_actions ?? []).map((action, idx) => (
                         <li
@@ -204,52 +177,63 @@ export default function BlueprintPage() {
                         </li>
                       ))}
                     </ul>
-                  ) : (
-                    <p className="mt-1 text-sm text-ink-muted">No daily habits yet.</p>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </section>
 
-            <WinsVaultCard
-              mode={mode}
-              userId={userId}
-              unlocked={effectiveLevel >= 2}
-              activeDays={activeDays}
-              requiredDays={LEVEL_THRESHOLDS[2]}
-              initialWins={wins}
-            />
+            {/* Level 2: Wins Vault (hidden until unlocked) */}
+            {effectiveLevel >= 2 && (
+              <WinsVaultCard
+                mode={mode}
+                userId={userId}
+                unlocked={true}
+                activeDays={activeDays}
+                requiredDays={LEVEL_THRESHOLDS[2]}
+                initialWins={wins}
+              />
+            )}
 
-            <ConfidenceTransferCard
-              mode={mode}
-              userId={userId}
-              activePillar={profile?.active_pillar ?? "your focus pillar"}
-              unlocked={effectiveLevel >= 3}
-              activeDays={activeDays}
-              requiredDays={LEVEL_THRESHOLDS[3]}
-              initialTransfers={confidenceTransfers}
-            />
+            {/* Level 3: Confidence Transfer & Solo Calm (strictly hidden until unlocked) */}
+            {effectiveLevel >= 3 && (
+              <>
+                <ConfidenceTransferCard
+                  mode={mode}
+                  userId={userId}
+                  activePillar={profile?.active_pillar ?? "your focus pillar"}
+                  unlocked={true}
+                  activeDays={activeDays}
+                  requiredDays={LEVEL_THRESHOLDS[3]}
+                  initialTransfers={confidenceTransfers}
+                />
 
-            <Link
-              href="/calm"
-              prefetch={true}
-              className="bento-card flex min-h-[60px] items-center justify-between gap-3 px-5 py-4 transition active:scale-[0.99]"
-            >
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-soft text-emerald">
-                  <Wind className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-ink">Solo Calm Timer</p>
-                  <p className="text-xs text-ink-secondary">
-                    5 / 10 / 15-min silence practice
-                  </p>
-                </div>
-              </div>
-              <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[10px] font-semibold text-ink-muted">
-                {effectiveLevel >= 3 ? "Open" : "Lvl 3"}
-              </span>
-            </Link>
+                <Link
+                  href="/calm"
+                  prefetch={true}
+                  className="bento-card flex min-h-[60px] items-center justify-between gap-3 px-5 py-4 transition active:scale-[0.99]"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-soft text-emerald">
+                      <Wind className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-ink">
+                        Solo Calm Timer
+                      </p>
+                      <p className="text-xs text-ink-secondary">
+                        5 / 10 / 15-min silence practice
+                      </p>
+                    </div>
+                  </div>
+                </Link>
+              </>
+            )}
+
+            {effectiveLevel < 2 && (
+              <p className="px-2 text-center text-xs text-ink-muted">
+                More tools appear here gently as you build steady daily reps.
+              </p>
+            )}
           </>
         )}
       </div>

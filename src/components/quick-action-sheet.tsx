@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Activity, ArrowLeft, Lock, ShieldAlert, X } from "lucide-react";
+import { Activity, ArrowLeft, ShieldAlert, X } from "lucide-react";
 import { PulseCheckFlow } from "@/components/pulse-check-flow";
 import { SosResetFlow } from "@/components/sos-reset-flow";
 import { LEVEL_THRESHOLDS, type UnlockLevel } from "@/lib/unlocks";
@@ -108,36 +108,25 @@ export function QuickActionSheet({
                 </div>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setView("reset")}
-                className="flex min-h-[76px] w-full items-center gap-4 rounded-3xl border border-coral/25 bg-coral-soft p-4 text-left transition active:scale-[0.99]"
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-coral text-white shadow-xs">
-                  {sosUnlocked ? (
+              {sosUnlocked && (
+                <button
+                  type="button"
+                  onClick={() => setView("reset")}
+                  className="flex min-h-[76px] w-full items-center gap-4 rounded-3xl border border-coral/25 bg-coral-soft p-4 text-left transition active:scale-[0.99]"
+                >
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-coral text-white shadow-xs">
                     <ShieldAlert className="h-6 w-6" />
-                  ) : (
-                    <Lock className="h-5 w-5" />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
+                  </div>
+                  <div className="min-w-0 flex-1">
                     <p className="text-base font-semibold text-ink">
                       SOS Reset
                     </p>
-                    {!sosUnlocked && (
-                      <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-ink-muted">
-                        Lvl 2
-                      </span>
-                    )}
+                    <p className="text-sm text-ink-secondary">
+                      10-min cooldown + reframe + 60-Sec Reset.
+                    </p>
                   </div>
-                  <p className="text-sm text-ink-secondary">
-                    {sosUnlocked
-                      ? "10-min cooldown + reframe + 60-Sec Reset."
-                      : `${activeDays} of ${LEVEL_THRESHOLDS[2]} active days to unlock.`}
-                  </p>
-                </div>
-              </button>
+                </button>
+              )}
 
               <Link
                 href="/pulse"

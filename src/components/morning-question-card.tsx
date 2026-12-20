@@ -1,9 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, Lock, MessageCircle, Sparkles } from "lucide-react";
+import { Check, Loader2, MessageCircle, Sparkles } from "lucide-react";
 import { useOptionalAppData } from "@/components/app-data-provider";
 import { cleanText } from "@/lib/clean-text";
 import type { MorningQuestion } from "@/types/database";
@@ -19,8 +18,6 @@ interface MorningQuestionCardProps {
 export function MorningQuestionCard({
   mode,
   unlocked,
-  activeDays,
-  requiredDays,
   initialQuestion,
 }: MorningQuestionCardProps) {
   const router = useRouter();
@@ -34,36 +31,7 @@ export function MorningQuestionCard({
   const inFlightRef = useRef(false);
 
   if (!unlocked) {
-    const pct = Math.min(100, Math.round((activeDays / requiredDays) * 100));
-    return (
-      <section className="bento-card p-5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-ink-muted">
-            <Lock className="h-4 w-4" />
-            <h2 className="text-sm font-semibold">Morning Deep Question</h2>
-          </div>
-          <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[10px] font-semibold text-ink-muted">
-            Level 3
-          </span>
-        </div>
-        <p className="mt-2 text-xs text-ink-secondary">
-          {activeDays} of {requiredDays} active days to unlock 1 daily
-          perspective question.
-        </p>
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-muted">
-          <div
-            className="h-full rounded-full bg-indigo transition-all"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-        <Link
-          href="/me#settings"
-          className="mt-3 inline-block text-xs font-semibold text-indigo hover:underline"
-        >
-          Unlock All in Me → Settings
-        </Link>
-      </section>
-    );
+    return null;
   }
 
   const handleLoadQuestion = async () => {

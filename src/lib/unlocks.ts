@@ -21,7 +21,7 @@ export const LEVEL_TOOLS: LevelToolMeta[] = [
     id: "morning_read",
     name: "Morning Read",
     level: 1,
-    summary: "Daily beliefs, feelings, and Say Yes Today.",
+    summary: "Daily Feel, Remember, and Do reading.",
   },
   {
     id: "mood_check",
@@ -33,7 +33,7 @@ export const LEVEL_TOOLS: LevelToolMeta[] = [
     id: "evening_checkin",
     name: "Evening Check-In",
     level: 1,
-    summary: "Voice or text wrap-up + Tomorrow's 1 Rule.",
+    summary: "Voice or text wrap-up + Today's 1 Focus.",
   },
   {
     id: "sos_reset",

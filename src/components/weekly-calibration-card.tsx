@@ -1,9 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, Lock, Sparkles } from "lucide-react";
+import { Check, Loader2, Sparkles } from "lucide-react";
 import { useOptionalAppData } from "@/components/app-data-provider";
 import { HrcmSlider } from "@/components/onboarding/hrcm-slider";
 import { cleanText } from "@/lib/clean-text";
@@ -24,8 +23,6 @@ interface CalibrationData {
 interface WeeklyCalibrationCardProps {
   mode: "live" | "preview";
   unlocked: boolean;
-  activeDays: number;
-  requiredDays: number;
   daysSinceLastReview: number | null;
   initialScores: HrcmScores;
 }
@@ -33,8 +30,6 @@ interface WeeklyCalibrationCardProps {
 export function WeeklyCalibrationCard({
   mode,
   unlocked,
-  activeDays,
-  requiredDays,
   daysSinceLastReview,
   initialScores,
 }: WeeklyCalibrationCardProps) {
@@ -53,37 +48,9 @@ export function WeeklyCalibrationCard({
     money: initialScores.money ?? 5,
   });
 
+  // Strict hide-until-unlocked rule: never render locked preview cards on Trends.
   if (!unlocked) {
-    const pct = Math.min(100, Math.round((activeDays / requiredDays) * 100));
-    return (
-      <section className="bento-card p-5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-ink-muted">
-            <Lock className="h-4 w-4" />
-            <h2 className="text-sm font-semibold">Weekly Living Calibration</h2>
-          </div>
-          <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[10px] font-semibold text-ink-muted">
-            Level 3
-          </span>
-        </div>
-        <p className="mt-2 text-xs text-ink-secondary">
-          {activeDays} of {requiredDays} active days to unlock weekly deep
-          calibration.
-        </p>
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-muted">
-          <div
-            className="h-full rounded-full bg-indigo transition-all"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-        <Link
-          href="/me#settings"
-          className="mt-3 inline-block text-xs font-semibold text-indigo hover:underline"
-        >
-          Unlock All in Me → Settings
-        </Link>
-      </section>
-    );
+    return null;
   }
 
   const daysSince = daysSinceLastReview;
@@ -143,7 +110,7 @@ export function WeeklyCalibrationCard({
   };
 
   const handleEvolve = async () => {
-    if (!calibration || evolving) return;
+    if (evolving) return;
     setEvolving(true);
     setError(null);
     try {
@@ -152,10 +119,10 @@ export function WeeklyCalibrationCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           hrcmScores: scores,
-          deeperPattern: calibration.deeper_pattern,
-          newBelief: calibration.suggested_plan_updates.new_belief,
-          newAction: calibration.suggested_plan_updates.new_action,
-          healthRule: calibration.suggested_plan_updates.health_rule,
+          deeperPattern: calibration?.deeper_pattern,
+          newBelief: calibration?.suggested_plan_updates.new_belief,
+          newAction: calibration?.suggested_plan_updates.new_action,
+          healthRule: calibration?.suggested_plan_updates.health_rule,
         }),
       });
       const data = (await response.json()) as {
@@ -163,7 +130,7 @@ export function WeeklyCalibrationCard({
         version?: number;
       };
       if (!response.ok) {
-        setError(data.error ?? "Could not evolve profile.");
+        setError(data.error ?? "Could not save pillar scores.");
         return;
       }
       setEvolvedVersion(data.version ?? null);
@@ -177,7 +144,7 @@ export function WeeklyCalibrationCard({
         router.refresh();
       }
     } catch {
-      setError("Network error evolving profile.");
+      setError("Network error saving pillar check-in.");
     } finally {
       setEvolving(false);
     }
@@ -190,17 +157,17 @@ export function WeeklyCalibrationCard({
           <div className="flex items-center gap-2 text-indigo">
             <Sparkles className="h-4 w-4" />
             <h2 className="text-sm font-semibold text-ink">
-              Weekly Living Calibration
+              Sunday Weekly Review
             </h2>
           </div>
           <p className="mt-1 text-xs text-ink-secondary">
             {dueNow
-              ? "Ready to calibrate from your last 7 days of aggregated stats."
-              : `Last run ${daysSince}d ago · next scheduled at 7 days.`}
+              ? "Re-score your 4 Life Pillars and review the last 7 days."
+              : `Last AI review ${daysSince}d ago · re-score pillars anytime.`}
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-indigo-soft px-2.5 py-0.5 text-[10px] font-semibold text-indigo">
-          1× / week
+          Weekly
         </span>
       </div>
 
@@ -218,7 +185,7 @@ export function WeeklyCalibrationCard({
         ) : (
           <>
             <Sparkles className="h-3.5 w-3.5" />
-            {dueNow ? "Run Weekly Calibration" : "Manual Test Trigger"}
+            {dueNow ? "Generate Weekly Insights" : "Run Early Check"}
           </>
         )}
       </button>
@@ -230,9 +197,8 @@ export function WeeklyCalibrationCard({
       )}
 
       {calibration && (
-        <div className="space-y-4 border-t border-border-subtle pt-4">
-          {/* Expected vs Actual Trigger Reality Check */}
-          <div className="rounded-2xl bg-canvas border border-border-subtle p-3.5">
+        <div className="space-y-3 border-t border-border-subtle pt-4">
+          <div className="rounded-2xl border border-border-subtle bg-canvas p-3.5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
               Expected vs. Actual Triggers
             </p>
@@ -246,7 +212,6 @@ export function WeeklyCalibrationCard({
             </ul>
           </div>
 
-          {/* Deeper Pattern Noticed */}
           <div className="rounded-2xl bg-amber-soft p-3.5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-amber">
               Deeper Pattern Noticed
@@ -256,8 +221,7 @@ export function WeeklyCalibrationCard({
             </p>
           </div>
 
-          {/* Suggested micro-updates */}
-          <div className="rounded-2xl bg-indigo-soft p-3.5 space-y-1.5">
+          <div className="space-y-1.5 rounded-2xl bg-indigo-soft p-3.5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo">
               Suggested 30-Day Plan Updates
             </p>
@@ -280,51 +244,55 @@ export function WeeklyCalibrationCard({
               </p>
             )}
           </div>
-
-          {/* Quick HRCM Re-Score Sliders */}
-          <div className="space-y-2.5">
-            <p className="text-xs font-semibold text-ink">
-              {calibration.hrcm_prompt || "Quick HRCM re-score (0–10):"}
-            </p>
-            {HRCM_PILLARS.map((pillar) => (
-              <HrcmSlider
-                key={pillar.key}
-                pillar={pillar}
-                value={scores[pillar.key]}
-                onChange={(val) =>
-                  setScores((prev) => ({ ...prev, [pillar.key]: val }))
-                }
-              />
-            ))}
-          </div>
-
-          {/* 1-Tap Approve & Evolve */}
-          <button
-            type="button"
-            disabled={evolving || evolvedVersion !== null}
-            onClick={() => void handleEvolve()}
-            className={`flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold transition ${
-              evolvedVersion !== null
-                ? "bg-emerald-soft text-emerald"
-                : "bg-emerald text-white"
-            }`}
-          >
-            {evolvedVersion !== null ? (
-              <>
-                <Check className="h-4 w-4" />
-                Evolved to Profile v{evolvedVersion}
-              </>
-            ) : evolving ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Evolving profile...
-              </>
-            ) : (
-              "Approve & Evolve My Profile"
-            )}
-          </button>
         </div>
       )}
+
+      {/* Always-available Sunday 0-10 Life Pillar Re-Sliders */}
+      <div className="space-y-3 border-t border-border-subtle pt-4">
+        <p className="text-xs font-semibold text-ink">
+          {calibration?.hrcm_prompt || "Quick Sunday Life Pillar Check-In (0–10)"}
+        </p>
+        <div className="space-y-2.5">
+          {HRCM_PILLARS.map((pillar) => (
+            <HrcmSlider
+              key={pillar.key}
+              pillar={pillar}
+              value={scores[pillar.key]}
+              onChange={(val) => {
+                setEvolvedVersion(null);
+                setScores((prev) => ({ ...prev, [pillar.key]: val }));
+              }}
+            />
+          ))}
+        </div>
+
+        <button
+          type="button"
+          disabled={evolving || mode !== "live" || evolvedVersion !== null}
+          onClick={() => void handleEvolve()}
+          className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold transition ${
+            evolvedVersion !== null
+              ? "bg-emerald-soft text-emerald"
+              : "bg-emerald text-white"
+          } disabled:opacity-60`}
+        >
+          {evolvedVersion !== null ? (
+            <>
+              <Check className="h-4 w-4" />
+              Saved as Profile v{evolvedVersion}
+            </>
+          ) : evolving ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Saving...
+            </>
+          ) : calibration ? (
+            "Approve & Evolve My Profile"
+          ) : (
+            "Save Sunday Pillar Scores"
+          )}
+        </button>
+      </div>
     </section>
   );
 }

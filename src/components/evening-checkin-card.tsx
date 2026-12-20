@@ -270,7 +270,7 @@ export function EveningCheckinCard({
           ) : (
             <>
               <Sparkles className="h-4 w-4" />
-              Reflect &amp; Set Tomorrow&apos;s Rule
+              Save &amp; Set Tomorrow&apos;s Focus
             </>
           )}
         </motion.button>

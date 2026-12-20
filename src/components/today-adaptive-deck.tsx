@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, Sparkles } from "lucide-react";
 
-interface AdaptiveItem {
-  id: "morning_read" | "morning_question" | "daily_rule" | "mood_block" | "evening_checkin";
+export interface AdaptiveItem {
+  id: "morning_read" | "morning_question" | "workday_focus" | "evening_checkin";
   label: string;
+  subtitle: string;
+  doneLabel: string;
   completed?: boolean;
   content: ReactNode;
 }
@@ -24,28 +27,10 @@ function getClientPeriod(): DayPeriod {
   return "evening";
 }
 
-const ORDER_BY_PERIOD: Record<DayPeriod, AdaptiveItem["id"][]> = {
-  morning: [
-    "morning_read",
-    "morning_question",
-    "daily_rule",
-    "mood_block",
-    "evening_checkin",
-  ],
-  workday: [
-    "daily_rule",
-    "mood_block",
-    "morning_read",
-    "morning_question",
-    "evening_checkin",
-  ],
-  evening: [
-    "evening_checkin",
-    "daily_rule",
-    "mood_block",
-    "morning_read",
-    "morning_question",
-  ],
+const DEFAULT_FOCUS_BY_PERIOD: Record<DayPeriod, AdaptiveItem["id"][]> = {
+  morning: ["morning_read", "morning_question", "workday_focus", "evening_checkin"],
+  workday: ["workday_focus", "morning_read", "morning_question", "evening_checkin"],
+  evening: ["evening_checkin", "workday_focus", "morning_read", "morning_question"],
 };
 
 const emptySubscribe = () => () => {};
@@ -60,55 +45,96 @@ export function TodayAdaptiveDeck({
     () => false,
   );
   const period: DayPeriod = mounted ? getClientPeriod() : "workday";
-  const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const [selectedId, setSelectedId] = useState<AdaptiveItem["id"] | null>(null);
 
-  const toggleExpand = (id: string) => {
-    setExpandedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
-  };
-
-  const order = ORDER_BY_PERIOD[period];
+  const order = DEFAULT_FOCUS_BY_PERIOD[period];
   const sorted = [...items].sort(
     (a, b) => order.indexOf(a.id) - order.indexOf(b.id),
   );
 
-  // Move collapsed completed items below active items for calm focus
-  const active = sorted.filter((item) => !item.completed || expandedIds.includes(item.id));
-  const collapsed = sorted.filter((item) => item.completed && !expandedIds.includes(item.id));
+  // Pick a single default expanded item: first incomplete item in the period's priority order.
+  const firstIncomplete = sorted.find((item) => !item.completed);
+  const activeId =
+    selectedId && items.some((i) => i.id === selectedId)
+      ? selectedId
+      : firstIncomplete?.id ?? null;
+
+  const activeItem = sorted.find((i) => i.id === activeId) ?? null;
+  const completedPills = sorted.filter(
+    (item) => item.completed && item.id !== activeId,
+  );
+  const quietRows = sorted.filter(
+    (item) => !item.completed && item.id !== activeId,
+  );
+
+  const handleSelect = (id: AdaptiveItem["id"]) => {
+    setSelectedId((prev) => (prev === id ? null : id));
+  };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {showWelcomeBack && (
         <div className="flex items-center gap-2.5 rounded-2xl border border-amber/25 bg-amber-soft px-4 py-3">
           <Sparkles className="h-4 w-4 shrink-0 text-amber" />
           <p className="text-xs font-medium text-ink">
-            Welcome back — pick up right here. Zero guilt, Grace Days had your
-            back.
+            Welcome back — pick up right here. Grace Days had your back.
           </p>
         </div>
       )}
 
-      {collapsed.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {collapsed.map((item) => (
+      {/* Single Expanded Focus Card */}
+      <AnimatePresence mode="wait">
+        {activeItem && (
+          <motion.div
+            key={activeItem.id}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {activeItem.content}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Quiet 1-line expandable rows for other remaining habits */}
+      {quietRows.length > 0 && (
+        <div className="space-y-2 pt-1">
+          {quietRows.map((item) => (
             <button
               key={item.id}
               type="button"
-              onClick={() => toggleExpand(item.id)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-emerald-soft px-4 text-xs font-semibold text-emerald transition active:scale-95"
+              onClick={() => handleSelect(item.id)}
+              className="bento-card flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition active:scale-[0.99]"
             >
-              <Check className="h-3.5 w-3.5" strokeWidth={2.75} />
-              {item.label}
-              <ChevronDown className="h-3 w-3 opacity-70" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-ink">
+                  {item.label}
+                </p>
+                <p className="truncate text-xs text-ink-muted">{item.subtitle}</p>
+              </div>
+              <ChevronDown className="h-4 w-4 shrink-0 text-ink-muted" />
             </button>
           ))}
         </div>
       )}
 
-      {active.map((item) => (
-        <div key={item.id}>{item.content}</div>
-      ))}
+      {/* Slim emerald check pills for completed habits */}
+      {completedPills.length > 0 && (
+        <div className="flex flex-wrap gap-2 pt-1">
+          {completedPills.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleSelect(item.id)}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-emerald-soft px-4 text-xs font-semibold text-emerald transition active:scale-95"
+            >
+              <Check className="h-3.5 w-3.5" strokeWidth={2.75} />
+              {item.doneLabel}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

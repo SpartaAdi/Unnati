@@ -86,7 +86,7 @@ export async function POST(request: Request) {
 
   const summary =
     deeperPattern ||
-    "Weekly HRCM re-score and 30-Day Rewire Plan calibration approved.";
+    "Sunday Life Pillar check-in saved.";
 
   await supabase.from("profile_evolution").insert({
     user_id: user.id,

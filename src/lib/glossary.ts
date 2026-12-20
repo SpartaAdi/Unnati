@@ -54,10 +54,16 @@ export const GLOSSARY = {
     whyItMatters: "Clearing old friction frees your energy for the next calm decision.",
     example: "Exhale slowly, own your part, let the rest go, move forward light.",
   },
+  "Today's 1 Focus": {
+    title: "Today's 1 Focus",
+    meaning: "One small rule from last night's check-in to practice today.",
+    whyItMatters: "One clear focus beats trying to fix ten habits at once.",
+    example: "Take one quiet hour before opening messages.",
+  },
   "Tomorrow's 1 Rule": {
-    title: "Tomorrow's 1 Rule",
-    meaning: "One concrete sentence pinned to the top of Today for tomorrow morning.",
-    whyItMatters: "One clear rule beats a vague wish to 'be calmer tomorrow.'",
+    title: "Today's 1 Focus",
+    meaning: "One small rule from last night's check-in to practice today.",
+    whyItMatters: "One clear focus beats trying to fix ten habits at once.",
     example: "Take one quiet hour before opening messages.",
   },
   "Blind Spot": {
@@ -87,3 +93,84 @@ export const GLOSSARY = {
 } as const satisfies Record<string, GlossaryEntry>;
 
 export type GlossaryTerm = keyof typeof GLOSSARY;
+
+const LOCAL_PAGE_HELP: Record<string, string[]> = {
+  today: [
+    "Focus on the single open card for this time of day.",
+    "Use the center + button anytime to log a quick 2-tap Mood Check.",
+    "Tap Done when finished so completed habits tuck neatly into green pills.",
+  ],
+  blueprint: [
+    "Blueprint holds your active 30-day focus pillar and Rewire Plan.",
+    "Pair each Feeling Shift with its 30-sec step when tension pops up.",
+    "Edit your plan anytime from Me so it stays realistic.",
+  ],
+  trends: [
+    "Trends turns your mood checks into calm weekly patterns over time.",
+    "Re-score your 4 Life Pillars every Sunday inside Weekly Review.",
+    "Look for gentle direction, never perfection.",
+  ],
+  me: [
+    "Me holds your personal dossier, 3-level growth roadmap, and settings.",
+    "Tap Appearance to switch Light, Dark, or System mode anytime.",
+    "Open Reminders inside Settings to manage your mood check schedule.",
+  ],
+};
+
+/**
+ * Answers glossary and "what is this page/card for?" questions locally (zero AI cost).
+ */
+export function matchLocalHelpAnswer(
+  question: string,
+  pageTitle?: string,
+): string[] | null {
+  const q = question.trim().toLowerCase();
+  if (!q) return null;
+
+  if (
+    q.includes("what is this page") ||
+    q.includes("what is this tab") ||
+    q.includes("what is this card") ||
+    q.includes("how does this page") ||
+    q.includes("what am i supposed to do")
+  ) {
+    const key = (pageTitle ?? "today").toLowerCase();
+    for (const [pageKey, bullets] of Object.entries(LOCAL_PAGE_HELP)) {
+      if (key.includes(pageKey)) return bullets;
+    }
+    return LOCAL_PAGE_HELP.today;
+  }
+
+  for (const [rawKey, entry] of Object.entries(GLOSSARY)) {
+    const k = rawKey.toLowerCase();
+    const title = entry.title.toLowerCase();
+    const firstWord = k.split(" ")[0];
+    const matchesTerm =
+      q.includes(k) ||
+      q.includes(title) ||
+      (k === "hrcm" && (q.includes("life pillar") || q.includes("pillar"))) ||
+      (k === "today's 1 focus" &&
+        (q.includes("1 focus") || q.includes("daily focus") || q.includes("rule"))) ||
+      (k === "mood check" && q.includes("mood")) ||
+      (k === "30-day rewire plan" && (q.includes("rewire") || q.includes("blueprint"))) ||
+      (firstWord.length >= 6 && q.includes(firstWord));
+
+    if (
+      matchesTerm &&
+      (q.includes("what") ||
+        q.includes("mean") ||
+        q.includes("explain") ||
+        q.includes("define") ||
+        q.includes("why") ||
+        q.length <= 36)
+    ) {
+      return [
+        entry.meaning,
+        `Why it matters: ${entry.whyItMatters}`,
+        `Example: ${entry.example}`,
+      ];
+    }
+  }
+
+  return null;
+}

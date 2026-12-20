@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Lock, Plus, Trophy, X } from "lucide-react";
+import { Plus, Trophy, X } from "lucide-react";
 import { useOptionalAppData } from "@/components/app-data-provider";
 import { Define } from "@/components/define";
 import { cleanText } from "@/lib/clean-text";
@@ -25,8 +24,6 @@ export function WinsVaultCard({
   mode,
   userId,
   unlocked,
-  activeDays,
-  requiredDays,
   initialWins,
 }: WinsVaultCardProps) {
   const router = useRouter();
@@ -39,35 +36,7 @@ export function WinsVaultCard({
   const [error, setError] = useState<string | null>(null);
 
   if (!unlocked) {
-    const pct = Math.min(100, Math.round((activeDays / requiredDays) * 100));
-    return (
-      <section className="bento-card p-5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-ink-muted">
-            <Lock className="h-4 w-4" />
-            <h2 className="text-sm font-semibold">Wins Vault</h2>
-          </div>
-          <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[10px] font-semibold text-ink-muted">
-            Level 2
-          </span>
-        </div>
-        <p className="mt-2 text-xs text-ink-secondary">
-          {activeDays} of {requiredDays} active days to unlock your proof feed.
-        </p>
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-muted">
-          <div
-            className="h-full rounded-full bg-emerald transition-all"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-        <Link
-          href="/me#settings"
-          className="mt-3 inline-block text-xs font-semibold text-indigo hover:underline"
-        >
-          Unlock All in Me → Settings
-        </Link>
-      </section>
-    );
+    return null;
   }
 
   const handleAddWin = async (event: React.FormEvent) => {

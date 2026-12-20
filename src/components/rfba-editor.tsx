@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useOptionalAppData } from "@/components/app-data-provider";
 import { Define } from "@/components/define";
 import { cleanText } from "@/lib/clean-text";
+import { resolveFeelingShifts } from "@/lib/feeling-shifts";
 import type { RfbaMap } from "@/types/database";
 
 interface RfbaEditorProps {
@@ -83,7 +84,7 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
     setError(null);
     setSavedToast(null);
 
-      const nextMap: RfbaMap = {
+    const nextMap: RfbaMap = {
       result: cleanText(result),
       old_feelings: linesToList(oldFeelings).map(cleanText),
       new_feelings: linesToList(newFeelings).map(cleanText),
@@ -193,31 +194,28 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
           {/* Feelings shift */}
           <div className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3.5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              F · Feelings Shift
+              F · Feeling Shifts
             </p>
-            <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-start gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {(initialMap.old_feelings ?? []).map((item, i) => (
-                  <span
-                    key={`${item}-${i}`}
-                    className="rounded-full bg-coral-soft px-2.5 py-1 text-[11px] font-medium text-coral"
-                  >
-                    {cleanText(item)}
-                  </span>
-                ))}
-              </div>
-              <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-ink-muted" />
-              <div className="flex flex-wrap gap-1.5">
-                {(initialMap.new_feelings ?? []).map((item, i) => (
-                  <span
-                    key={`${item}-${i}`}
-                    className="rounded-full bg-emerald-soft px-2.5 py-1 text-[11px] font-medium text-emerald"
-                  >
-                    {cleanText(item)}
-                  </span>
-                ))}
-              </div>
-            </div>
+            <ul className="mt-2.5 space-y-2.5">
+              {resolveFeelingShifts(initialMap).map((shift, idx) => (
+                <li
+                  key={`${shift.from}-${shift.to}-${idx}`}
+                  className="border-t border-border-subtle pt-2 first:border-t-0 first:pt-0"
+                >
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                    <span className="text-coral">{shift.from}</span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                    <span className="text-emerald">{shift.to}</span>
+                  </div>
+                  <p className="privacy-blur mt-1 text-xs leading-relaxed text-ink-secondary">
+                    <span className="font-semibold text-ink">
+                      How to shift it (30-sec step):
+                    </span>{" "}
+                    {shift.step}
+                  </p>
+                </li>
+              ))}
+            </ul>
           </div>
 
           {/* Beliefs shift */}

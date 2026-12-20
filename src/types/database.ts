@@ -24,10 +24,17 @@ export interface FactVsStory {
   bullets?: string[];
 }
 
+export interface FeelingShift {
+  from: string;
+  to: string;
+  step: string;
+}
+
 export interface RfbaMap {
   result?: string;
   old_feelings?: string[];
   new_feelings?: string[];
+  feeling_shifts?: FeelingShift[];
   old_beliefs?: string[];
   new_beliefs?: string[];
   daily_actions?: string[];

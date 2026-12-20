@@ -50,6 +50,22 @@ const SYNTHESIS_SCHEMA = {
         result: { type: Type.STRING },
         old_feelings: { type: Type.ARRAY, items: { type: Type.STRING } },
         new_feelings: { type: Type.ARRAY, items: { type: Type.STRING } },
+        feeling_shifts: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              from: { type: Type.STRING },
+              to: { type: Type.STRING },
+              step: {
+                type: Type.STRING,
+                description:
+                  "Concrete 30-sec body/behavior step to shift from old feeling to new feeling.",
+              },
+            },
+            required: ["from", "to", "step"],
+          },
+        },
         old_beliefs: { type: Type.ARRAY, items: { type: Type.STRING } },
         new_beliefs: { type: Type.ARRAY, items: { type: Type.STRING } },
         daily_actions: { type: Type.ARRAY, items: { type: Type.STRING } },
@@ -59,6 +75,7 @@ const SYNTHESIS_SCHEMA = {
         "result",
         "old_feelings",
         "new_feelings",
+        "feeling_shifts",
         "old_beliefs",
         "new_beliefs",
         "daily_actions",
@@ -120,7 +137,8 @@ export async function POST(request: Request) {
   const taskInstruction = `Synthesize a plain-English personal Baseline Dossier and a single 30-Day Rewire Plan.
 - top_patterns must have EXACTLY 3 crisp patterns.
 - Choose ONE active_pillar (if Health <= 4 prioritize Health; otherwise pick the highest-leverage lowest pillar and always give a Health baseline maintenance rule).
-- Daily actions must be tiny (<10 min) realistic daily reps.`;
+- Daily actions must be tiny (<10 min) realistic daily reps.
+- feeling_shifts must pair each old feeling with a target feeling and a concrete 30-sec shift step (e.g., "Drop shoulders, exhale slowly 3x, wait 5 mins before replying").`;
 
   const prompt = `Scores(0-10): H=${hrcmScores.health}, R=${hrcmScores.relationships}, C=${hrcmScores.career}, M=${hrcmScores.money}.
 Lowest focus: ${lowestPillars.map((p) => p.label).join(", ")}.
