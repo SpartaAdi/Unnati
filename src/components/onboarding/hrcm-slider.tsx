@@ -1,7 +1,10 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import type { HrcmPillarMeta } from "@/lib/onboarding/constants";
+import {
+  getHrcmBandDescription,
+  type HrcmPillarMeta,
+} from "@/lib/onboarding/constants";
 
 interface HrcmSliderProps {
   pillar: HrcmPillarMeta;
@@ -15,6 +18,7 @@ export function HrcmSlider({ pillar, value, onChange }: HrcmSliderProps) {
     background: `linear-gradient(to right, ${pillar.sliderHex} 0%, ${pillar.sliderHex} ${pct}%, var(--surface-muted) ${pct}%, var(--surface-muted) 100%)`,
     ["--slider-color" as string]: pillar.sliderHex,
   };
+  const bandDescription = getHrcmBandDescription(pillar, value);
 
   return (
     <div className="bento-card p-5">
@@ -49,11 +53,10 @@ export function HrcmSlider({ pillar, value, onChange }: HrcmSliderProps) {
         />
       </div>
 
-      <div className="flex justify-between text-[10px] font-medium uppercase tracking-wider text-ink-muted">
-        <span>Drained</span>
-        <span>Steady</span>
-        <span>Thriving</span>
-      </div>
+      {/* Dynamic score-band description updating live as slider moves (0–3, 4–6, 7–8, 9–10) */}
+      <p className="mt-1 min-h-[32px] text-xs font-medium leading-relaxed text-ink">
+        {bandDescription}
+      </p>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Check, CloudOff, Sparkles, Trophy, Wind } from "lucide-react";
 import { useOptionalAppData } from "@/components/app-data-provider";
+import { VoiceInput } from "@/components/voice-field";
 import { cleanText } from "@/lib/clean-text";
 import { createClient } from "@/lib/supabase/client";
 import { awardXpAndStats } from "@/lib/gamification";
@@ -316,13 +317,13 @@ export function PulseCheckFlow({
                   </div>
                 )}
 
-                <input
+                <VoiceInput
                   type="text"
                   value={note}
-                  onChange={(e) => setNote(e.target.value)}
+                  onValueChange={setNote}
                   maxLength={140}
                   placeholder="Optional 1-line note"
-                  className="min-h-[48px] w-full rounded-2xl border border-border-subtle bg-surface px-4 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+                  className="min-h-[48px] rounded-2xl border border-border-subtle bg-surface px-4 text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
                 />
 
                 <div>

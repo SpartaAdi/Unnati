@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, MessageCircle, Sparkles } from "lucide-react";
 import { useOptionalAppData } from "@/components/app-data-provider";
+import { VoiceTextarea } from "@/components/voice-field";
 import { cleanText } from "@/lib/clean-text";
 import type { MorningQuestion } from "@/types/database";
 
@@ -145,15 +146,15 @@ export function MorningQuestionCard({
             {cleanText(item.question)}
           </p>
 
-          <textarea
+          <VoiceTextarea
             rows={2}
             value={answer}
-            onChange={(e) => {
-              setAnswer(e.target.value);
+            onValueChange={(val) => {
+              setAnswer(val);
               setSaved(false);
             }}
             placeholder="Optional short journal reply..."
-            className="privacy-blur w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            className="privacy-blur rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
 
           <button

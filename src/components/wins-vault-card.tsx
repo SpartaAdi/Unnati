@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Plus, Trophy, X } from "lucide-react";
 import { useOptionalAppData } from "@/components/app-data-provider";
 import { Define } from "@/components/define";
+import { VoiceInput } from "@/components/voice-field";
 import { cleanText } from "@/lib/clean-text";
 import { createClient } from "@/lib/supabase/client";
 import { awardXpAndStats } from "@/lib/gamification";
@@ -138,21 +139,21 @@ export function WinsVaultCard({
           onSubmit={handleAddWin}
           className="mb-4 space-y-2.5 rounded-2xl border border-emerald/25 bg-emerald-soft p-3.5"
         >
-          <input
+          <VoiceInput
             type="text"
             value={situation}
-            onChange={(e) => setSituation(e.target.value)}
+            onValueChange={setSituation}
             maxLength={180}
             placeholder="Same situation (e.g., got curt email)"
-            className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-surface px-3.5 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            className="min-h-[46px] rounded-xl border border-border-subtle bg-surface px-3.5 text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
-          <input
+          <VoiceInput
             type="text"
             value={newBehavior}
-            onChange={(e) => setNewBehavior(e.target.value)}
+            onValueChange={setNewBehavior}
             maxLength={180}
             placeholder="New behavior (e.g., waited 10 min & replied calm)"
-            className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-surface px-3.5 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            className="min-h-[46px] rounded-xl border border-border-subtle bg-surface px-3.5 text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
           <button
             type="submit"

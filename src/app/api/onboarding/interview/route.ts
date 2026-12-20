@@ -91,11 +91,13 @@ export async function POST(request: Request) {
     .map((p) => `${p.label} (${hrcmScores[p.key]}/10)`)
     .join(", ");
 
-  // Send compact Q/A digest (last 3 turns max + topic tags) instead of raw chat history.
-  const recentDigest = history
-    .slice(-4)
-    .map((m) => `${m.role === "assistant" ? "Q" : "A"}: ${m.content.slice(0, 180)}`)
-    .join(" | ");
+  // Send the FULL Q&A transcript so far so Gemini probes one layer deeper on exact phrases.
+  const fullTranscript = history
+    .map(
+      (m, idx) =>
+        `${idx + 1}. ${m.role === "assistant" ? "Q" : "A"}${m.focusArea ? ` [${m.focusArea}]` : ""}: ${m.content}`,
+    )
+    .join("\n");
   const askedFocusAreas = history
     .filter((m) => m.role === "assistant" && m.focusArea)
     .map((m) => m.focusArea)
@@ -108,13 +110,15 @@ export async function POST(request: Request) {
 - Probe ONLY these lowest life pillar(s): ${lowestSummary}.
 - Probe ONLY these selected friction chip(s): ${frictionChips.length ? frictionChips.join(", ") : "none — stay on lowest pillar(s)"}.
 - Never repeat topics already asked: ${askedFocusAreas || "none yet"}.
+- ${userAnswersCount > 0 ? "CRITICAL: Reference a specific phrase or situation from the user's previous answer and probe one layer deeper into the trigger, emotional habit, or root belief behind it. Never ask generic template questions." : "Ask a sharp, grounded opening question anchored directly to their lowest pillar(s) and 30-day context."}
 - Ask ONE crisp plain-English question (max 2 sentences). Zero lectures or advice yet.
 - ${canFinish ? "You may set done=true if you have clear signal." : `Set done=false and ask question ${nextQuestionNumber}.`}`;
 
   const prompt = `Scores(0-10): H=${hrcmScores.health}, R=${hrcmScores.relationships}, C=${hrcmScores.career}, M=${hrcmScores.money}.
 Focus: ${lowestSummary}. Friction: ${frictionChips.join(", ") || "None"}.
 30-day context: ${context || "None"}.
-Recent digest: ${recentDigest || "(Opening question)"}.
+Full Q&A transcript so far:
+${fullTranscript || "(Opening question — no answers yet)"}
 Answers received: ${userAnswersCount}. Return JSON { question, focusArea, done }.`;
 
   try {
@@ -128,7 +132,7 @@ Answers received: ${userAnswersCount}. Return JSON { question, focusArea, done }
       schema: INTERVIEW_SCHEMA,
       taskInstruction,
       temperature: 0.6,
-      maxOutputTokens: 300,
+      maxOutputTokens: 350,
       supabase,
       userId: user.id,
     });

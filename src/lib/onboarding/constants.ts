@@ -4,6 +4,12 @@ export interface HrcmPillarMeta {
   key: HrcmPillarKey;
   label: string;
   prompt: string;
+  scoreBands: {
+    low: string;      // 0–3
+    mid: string;      // 4–6
+    good: string;     // 7–8
+    thriving: string; // 9–10
+  };
   accentText: string;
   accentBg: string;
   accentSoft: string;
@@ -15,6 +21,12 @@ export const HRCM_PILLARS: HrcmPillarMeta[] = [
     key: "health",
     label: "Health",
     prompt: "Sleep, energy, movement, and nervous system steadiness.",
+    scoreBands: {
+      low: "Drained, low stamina, neglecting body",
+      mid: "Inconsistent energy, sluggish, irregular routine",
+      good: "Steady energy, regular movement, mostly disciplined",
+      thriving: "High stamina, calm nervous system, strong daily routine",
+    },
     accentText: "text-emerald",
     accentBg: "bg-emerald",
     accentSoft: "bg-emerald-soft",
@@ -24,6 +36,12 @@ export const HRCM_PILLARS: HrcmPillarMeta[] = [
     key: "relationships",
     label: "Relationships",
     prompt: "Depth, honesty, boundaries, and emotional presence.",
+    scoreBands: {
+      low: "Guarded, frequent friction, weak boundaries or feeling unseen",
+      mid: "Polite on the surface, occasional tension or over-explaining",
+      good: "Open, mostly honest, healthy give-and-take with trusted people",
+      thriving: "Deep trust, clear calm boundaries, emotionally present",
+    },
     accentText: "text-indigo",
     accentBg: "bg-indigo",
     accentSoft: "bg-indigo-soft",
@@ -33,6 +51,12 @@ export const HRCM_PILLARS: HrcmPillarMeta[] = [
     key: "career",
     label: "Career",
     prompt: "Focus, leverage, craft, and work-life clarity.",
+    scoreBands: {
+      low: "Burned out, reactive, unclear direction or dreading workdays",
+      mid: "Getting by, scattered focus, occasional work stress spillover",
+      good: "Clear priorities, steady output, growing leverage in your craft",
+      thriving: "Deep focus, high impact, calm ownership and boundaries",
+    },
     accentText: "text-amber",
     accentBg: "bg-amber",
     accentSoft: "bg-amber-soft",
@@ -42,12 +66,28 @@ export const HRCM_PILLARS: HrcmPillarMeta[] = [
     key: "money",
     label: "Money",
     prompt: "Security, runway, calm decisions, and earning momentum.",
+    scoreBands: {
+      low: "Anxious about bills, reactive spending, or avoiding numbers",
+      mid: "Covering basics, inconsistent saving, occasional money worry",
+      good: "Solid cushion, clear tracking, steady calm financial choices",
+      thriving: "Strong runway, abundant mindset, disciplined wealth building",
+    },
     accentText: "text-coral",
     accentBg: "bg-coral",
     accentSoft: "bg-coral-soft",
     sliderHex: "#F43F5E",
   },
 ];
+
+export function getHrcmBandDescription(
+  pillar: HrcmPillarMeta,
+  score: number,
+): string {
+  if (score <= 3) return pillar.scoreBands.low;
+  if (score <= 6) return pillar.scoreBands.mid;
+  if (score <= 8) return pillar.scoreBands.good;
+  return pillar.scoreBands.thriving;
+}
 
 export const FRICTION_CHIPS = [
   "Overthinking",

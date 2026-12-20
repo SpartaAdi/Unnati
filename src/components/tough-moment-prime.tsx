@@ -121,7 +121,7 @@ export function ToughMomentPrime({
               {dailyRule && (
                 <div className="bento-card mt-6 w-full max-w-[360px] p-4">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo">
-                    Today&apos;s Rule
+                    Today&apos;s 1 Focus
                   </p>
                   <p className="privacy-blur mt-1 text-sm font-semibold text-ink">
                     {cleanText(dailyRule)}

@@ -15,6 +15,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { useOptionalAppData } from "@/components/app-data-provider";
 import { Define } from "@/components/define";
+import { VoiceInput, VoiceTextarea } from "@/components/voice-field";
 import { cleanText } from "@/lib/clean-text";
 import { resolveFeelingShifts } from "@/lib/feeling-shifts";
 import type { RfbaMap } from "@/types/database";
@@ -282,37 +283,37 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
             <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
               30-Day Result
             </label>
-            <textarea
+            <VoiceTextarea
               rows={2}
               value={result}
-              onChange={(e) => setResult(e.target.value)}
-              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-base text-ink focus:border-ink focus:outline-none"
+              onValueChange={setResult}
+              className="rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-ink focus:border-ink focus:outline-none"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-coral">
                 Old Feelings
               </label>
-              <textarea
+              <VoiceTextarea
                 rows={3}
                 value={oldFeelings}
-                onChange={(e) => setOldFeelings(e.target.value)}
+                onValueChange={setOldFeelings}
                 placeholder="One per line"
-                className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3 py-2 text-base text-ink focus:border-ink focus:outline-none"
+                className="rounded-2xl border border-border-subtle bg-canvas px-3 py-2 text-ink focus:border-ink focus:outline-none"
               />
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-emerald">
                 New Feelings
               </label>
-              <textarea
+              <VoiceTextarea
                 rows={3}
                 value={newFeelings}
-                onChange={(e) => setNewFeelings(e.target.value)}
+                onValueChange={setNewFeelings}
                 placeholder="One per line"
-                className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3 py-2 text-base text-ink focus:border-ink focus:outline-none"
+                className="rounded-2xl border border-border-subtle bg-canvas px-3 py-2 text-ink focus:border-ink focus:outline-none"
               />
             </div>
           </div>
@@ -321,11 +322,11 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
             <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
               Old Beliefs (one per line)
             </label>
-            <textarea
+            <VoiceTextarea
               rows={2}
               value={oldBeliefs}
-              onChange={(e) => setOldBeliefs(e.target.value)}
-              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-base text-ink focus:border-ink focus:outline-none"
+              onValueChange={setOldBeliefs}
+              className="rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-ink focus:border-ink focus:outline-none"
             />
           </div>
 
@@ -333,11 +334,11 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
             <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
               New Beliefs (one per line)
             </label>
-            <textarea
+            <VoiceTextarea
               rows={2}
               value={newBeliefs}
-              onChange={(e) => setNewBeliefs(e.target.value)}
-              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-base text-ink focus:border-ink focus:outline-none"
+              onValueChange={setNewBeliefs}
+              className="rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-ink focus:border-ink focus:outline-none"
             />
           </div>
 
@@ -358,12 +359,13 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
             <div className="space-y-2">
               {dailyActions.map((action, index) => (
                 <div key={index} className="flex items-center gap-2">
-                  <input
+                  <VoiceInput
                     type="text"
                     value={action}
-                    onChange={(e) => updateAction(index, e.target.value)}
+                    onValueChange={(val) => updateAction(index, val)}
                     placeholder="Small daily action"
-                    className="min-h-[44px] flex-1 rounded-2xl border border-border-subtle bg-canvas px-3.5 text-base text-ink focus:border-ink focus:outline-none"
+                    wrapperClassName="flex-1"
+                    className="min-h-[46px] rounded-2xl border border-border-subtle bg-canvas px-3.5 text-ink focus:border-ink focus:outline-none"
                   />
                   <button
                     type="button"
@@ -382,11 +384,11 @@ export function RfbaEditor({ profileId, initialMap, mode }: RfbaEditorProps) {
             <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-emerald">
               Health Baseline Rule
             </label>
-            <textarea
+            <VoiceTextarea
               rows={2}
               value={healthMaintenance}
-              onChange={(e) => setHealthMaintenance(e.target.value)}
-              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-base text-ink focus:border-ink focus:outline-none"
+              onValueChange={setHealthMaintenance}
+              className="rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-ink focus:border-ink focus:outline-none"
             />
           </div>
 

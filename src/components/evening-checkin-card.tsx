@@ -3,9 +3,10 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Check, Loader2, Mic, MicOff, Moon, Sparkles } from "lucide-react";
+import { Check, Loader2, Moon, Sparkles } from "lucide-react";
 import { useOptionalAppData } from "@/components/app-data-provider";
 import { Define } from "@/components/define";
+import { VoiceTextarea } from "@/components/voice-field";
 import { cleanText } from "@/lib/clean-text";
 import type { DailyCheckin } from "@/types/database";
 
@@ -16,25 +17,7 @@ interface EveningCheckinCardProps {
   latestCheckin: DailyCheckin | null;
 }
 
-interface SpeechRecognitionEventLike {
-  results: {
-    [index: number]: {
-      [index: number]: { transcript: string };
-    };
-    length: number;
-  };
-}
-
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
+// Voice dictation handled by <VoiceTextarea />.
 
 // Markdown bold rendering removed in favor of plain cleanText().
 
@@ -47,7 +30,6 @@ export function EveningCheckinCard({
   const router = useRouter();
   const appData = useOptionalAppData();
   const [rawInput, setRawInput] = useState("");
-  const [listening, setListening] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{
@@ -82,53 +64,9 @@ export function EveningCheckinCard({
     };
   });
 
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const inFlightRef = useRef(false);
   const total = positiveCount + negativeCount;
   const pct = total > 0 ? Math.round((positiveCount / total) * 100) : null;
-
-  const toggleMic = () => {
-    if (listening) {
-      recognitionRef.current?.stop();
-      setListening(false);
-      return;
-    }
-
-    const win = window as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionLike;
-      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-    };
-    const SpeechRec = win.SpeechRecognition ?? win.webkitSpeechRecognition;
-
-    if (!SpeechRec) {
-      setError("Voice input isn't supported in this browser — type instead.");
-      return;
-    }
-
-    setError(null);
-    const rec = new SpeechRec();
-    rec.lang = "en-US";
-    rec.interimResults = false;
-    rec.continuous = false;
-
-    rec.onresult = (event) => {
-      let spoken = "";
-      for (let i = 0; i < event.results.length; i += 1) {
-        spoken += event.results[i][0].transcript + " ";
-      }
-      setRawInput((prev) => `${prev} ${spoken.trim()}`.trim());
-    };
-    rec.onerror = () => {
-      setListening(false);
-    };
-    rec.onend = () => {
-      setListening(false);
-    };
-
-    recognitionRef.current = rec;
-    setListening(true);
-    rec.start();
-  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -224,31 +162,13 @@ export function EveningCheckinCard({
       </div>
 
       <form onSubmit={handleSubmit} className="mt-3 space-y-2.5">
-        <div className="relative">
-          <textarea
-            rows={3}
-            value={rawInput}
-            onChange={(e) => setRawInput(e.target.value)}
-            placeholder="Speak or write 2–3 lines: what triggered you, and how did you handle it?"
-            className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-4 py-3 pr-14 text-base leading-relaxed text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
-          />
-          <button
-            type="button"
-            onClick={toggleMic}
-            aria-label={listening ? "Stop voice input" : "Start voice input"}
-            className={`absolute right-2.5 bottom-2.5 flex h-11 w-11 items-center justify-center rounded-xl transition active:scale-95 ${
-              listening
-                ? "bg-coral text-white animate-pulse"
-                : "bg-surface text-ink-secondary border border-border-subtle"
-            }`}
-          >
-            {listening ? (
-              <MicOff className="h-4 w-4" />
-            ) : (
-              <Mic className="h-4 w-4" />
-            )}
-          </button>
-        </div>
+        <VoiceTextarea
+          rows={3}
+          value={rawInput}
+          onValueChange={setRawInput}
+          placeholder="Speak or write 2–3 lines: what triggered you, and how did you handle it?"
+          className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3 leading-relaxed text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+        />
 
         {error && (
           <p className="rounded-2xl bg-coral-soft px-3.5 py-2.5 text-xs font-medium text-coral">

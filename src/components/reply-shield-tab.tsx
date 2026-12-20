@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Check, Copy, Loader2, Shield, Sparkles } from "lucide-react";
+import { VoiceTextarea } from "@/components/voice-field";
 import { cleanText } from "@/lib/clean-text";
 
 export function ReplyShieldTab() {
@@ -76,13 +77,13 @@ export function ReplyShieldTab() {
       </div>
 
       <form onSubmit={handleCheck} className="space-y-3">
-        <textarea
+        <VoiceTextarea
           rows={3}
           value={message}
-          onChange={(e) => setMessage(e.target.value)}
+          onValueChange={setMessage}
           maxLength={700}
-          placeholder="Paste the tense message here..."
-          className="privacy-blur w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-4 py-3 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+          placeholder="Paste or speak the tense message here..."
+          className="privacy-blur rounded-2xl border border-border-subtle bg-canvas px-4 py-3 text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
         />
 
         {error && (

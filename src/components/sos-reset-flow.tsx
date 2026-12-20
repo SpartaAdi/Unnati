@@ -16,6 +16,7 @@ import {
   Timer,
 } from "lucide-react";
 import { ReplyShieldTab } from "@/components/reply-shield-tab";
+import { VoiceInput, VoiceTextarea } from "@/components/voice-field";
 import { cleanText } from "@/lib/clean-text";
 
 const COOLDOWN_SECONDS = 10 * 60;
@@ -234,13 +235,13 @@ export function SosResetFlow({
             <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
               What happened (Fact)?
             </label>
-            <input
+            <VoiceInput
               type="text"
               value={fact}
-              onChange={(e) => setFact(e.target.value)}
+              onValueChange={setFact}
               maxLength={280}
               placeholder="e.g., My message got a one-word reply."
-              className="min-h-[48px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+              className="min-h-[48px] rounded-2xl border border-border-subtle bg-canvas px-4 text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
             />
           </div>
 
@@ -248,13 +249,13 @@ export function SosResetFlow({
             <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
               Story in my head?
             </label>
-            <textarea
+            <VoiceTextarea
               rows={2}
               value={story}
-              onChange={(e) => setStory(e.target.value)}
+              onValueChange={setStory}
               maxLength={280}
               placeholder="e.g., They're upset and about to pull back."
-              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas px-4 py-3 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+              className="rounded-2xl border border-border-subtle bg-canvas px-4 py-3 text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
             />
           </div>
 

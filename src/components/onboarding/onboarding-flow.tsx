@@ -15,6 +15,7 @@ import {
 import { cleanText } from "@/lib/clean-text";
 import { HrcmSlider } from "@/components/onboarding/hrcm-slider";
 import { UnnatiLogo } from "@/components/unnati-logo";
+import { VoiceTextarea } from "@/components/voice-field";
 import { APP_NAME } from "@/lib/brand";
 import {
   FRICTION_CHIPS,
@@ -287,20 +288,15 @@ export function OnboardingFlow({
         )}
       </header>
 
-      {/* Hairline Progress Bar */}
-      <div className="mb-6 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-        <div
-          className={`h-full rounded-full transition-all duration-300 ${
-            stage === "interview" ? "bg-indigo" : "bg-emerald"
-          }`}
-          style={{
-            width:
-              stage === "interview"
-                ? `${Math.min(100, (Math.min(questionNumber, targetTotal) / targetTotal) * 100)}%`
-                : `${(baselineStepIndex / 3) * 100}%`,
-          }}
-        />
-      </div>
+      {/* Top Progress Bar — ONLY for Step 1-3 (Diagnostic moves progress bar to BOTTOM) */}
+      {stage !== "interview" && (
+        <div className="mb-6 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+          <div
+            className="h-full rounded-full bg-emerald transition-all duration-300"
+            style={{ width: `${(baselineStepIndex / 3) * 100}%` }}
+          />
+        </div>
+      )}
 
       {/* STAGE 1 — SCREEN 1: HRCM Sliders */}
       {stage === "baseline-1" && (
@@ -407,13 +403,14 @@ export function OnboardingFlow({
           </div>
 
           <div className="bento-card p-5">
-            <textarea
+            <VoiceTextarea
               rows={4}
               value={context}
-              onChange={(e) => setContext(e.target.value)}
-              maxLength={600}
+              onValueChange={setContext}
+              maxLength={1500}
+              showCount
               placeholder="e.g., Pausing instead of spiraling after blunt feedback at work..."
-              className="w-full resize-none rounded-2xl border border-border-subtle bg-canvas p-4 text-base leading-relaxed text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+              className="rounded-2xl border border-border-subtle bg-canvas p-4 leading-relaxed text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
             />
           </div>
 
@@ -461,84 +458,151 @@ export function OnboardingFlow({
 
       {/* STAGE 2 — Adaptive AI Diagnostic Interview */}
       {stage === "interview" && (
-        <div className="flex flex-1 flex-col">
-          <div className="flex-1 space-y-3 overflow-y-auto pb-4">
-            {messages.map((msg, idx) =>
-              msg.role === "assistant" ? (
-                <div key={idx} className="max-w-[92%] animate-fade-in">
-                  {msg.focusArea && (
-                    <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-indigo-soft px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo">
-                      {msg.focusArea}
-                    </span>
-                  )}
-                  <div className="bento-card rounded-tl-lg px-4 py-3.5 text-[15px] leading-relaxed text-ink">
-                    {cleanText(msg.content)}
+        <div className="flex flex-1 flex-col gap-4">
+          {/* Active Question Card + Answer Box DIRECTLY underneath */}
+          {(() => {
+            const lastAssistantIdx = (() => {
+              for (let i = messages.length - 1; i >= 0; i -= 1) {
+                if (messages[i].role === "assistant") return i;
+              }
+              return -1;
+            })();
+            const activeQuestion =
+              lastAssistantIdx >= 0 ? messages[lastAssistantIdx] : null;
+            const priorMessages =
+              lastAssistantIdx > 0 ? messages.slice(0, lastAssistantIdx) : [];
+
+            return (
+              <div className="space-y-4">
+                {activeQuestion && (
+                  <div className="space-y-3 animate-fade-in">
+                    <div>
+                      {activeQuestion.focusArea && (
+                        <span className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-indigo-soft px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo">
+                          {activeQuestion.focusArea}
+                        </span>
+                      )}
+                      <div className="bento-card rounded-tl-lg px-5 py-4 text-[16px] font-medium leading-relaxed text-ink">
+                        {cleanText(activeQuestion.content)}
+                      </div>
+                    </div>
+
+                    <form onSubmit={handleSendAnswer} className="space-y-2.5">
+                      <VoiceTextarea
+                        ref={inputRef}
+                        rows={4}
+                        value={answer}
+                        onValueChange={setAnswer}
+                        maxLength={1500}
+                        showCount
+                        autoGrow
+                        disabled={loadingAI}
+                        placeholder="Speak or write honestly — take your space..."
+                        className="rounded-2xl border border-border-subtle bg-surface p-4 leading-relaxed text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none disabled:opacity-50"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!answer.trim() || loadingAI}
+                        aria-label="Send answer"
+                        className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 text-sm font-semibold text-canvas transition active:scale-[0.99] disabled:opacity-40"
+                      >
+                        {loadingAI ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Listening deeper...
+                          </>
+                        ) : (
+                          <>
+                            <Send className="h-4 w-4" />
+                            Continue
+                          </>
+                        )}
+                      </button>
+                    </form>
                   </div>
-                </div>
-              ) : (
-                <div
-                  key={idx}
-                  className="ml-auto max-w-[85%] rounded-3xl rounded-tr-lg bg-ink px-4 py-3 text-sm leading-relaxed text-canvas animate-fade-in"
-                >
-                  {msg.content}
-                </div>
-              ),
-            )}
+                )}
 
-            {loadingAI && (
-              <div className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface px-4 py-2.5 text-xs font-medium text-ink-muted">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo" />
-                Thinking...
+                {loadingAI && !activeQuestion && (
+                  <div className="bento-card flex items-center gap-2.5 px-5 py-4 text-sm font-medium text-ink-muted">
+                    <Loader2 className="h-4 w-4 animate-spin text-indigo" />
+                    Preparing your first question...
+                  </div>
+                )}
+
+                {aiError && (
+                  <div className="rounded-3xl border border-coral/25 bg-coral-soft p-4">
+                    <p className="text-sm font-medium leading-relaxed text-coral">
+                      {aiError}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleRetry}
+                      className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-canvas transition active:scale-95"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Retry
+                    </button>
+                  </div>
+                )}
+
+                {priorMessages.length > 0 && (
+                  <div className="space-y-2 border-t border-border-subtle pt-4">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                      Earlier in this diagnostic
+                    </p>
+                    <div className="space-y-2">
+                      {priorMessages.map((msg, idx) =>
+                        msg.role === "assistant" ? (
+                          <p
+                            key={idx}
+                            className="text-xs leading-relaxed text-ink-muted"
+                          >
+                            <span className="font-semibold text-ink-secondary">
+                              Q:
+                            </span>{" "}
+                            {cleanText(msg.content)}
+                          </p>
+                        ) : (
+                          <p
+                            key={idx}
+                            className="rounded-2xl bg-surface-muted px-3 py-2 text-xs leading-relaxed text-ink"
+                          >
+                            {msg.content}
+                          </p>
+                        ),
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div ref={endRef} />
               </div>
-            )}
+            );
+          })()}
 
-            {aiError && (
-              <div className="rounded-3xl border border-coral/25 bg-coral-soft p-4">
-                <p className="text-sm font-medium leading-relaxed text-coral">
-                  {aiError}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleRetry}
-                  className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-semibold text-canvas transition active:scale-95"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Retry
-                </button>
-              </div>
-            )}
-
-            <div ref={endRef} />
+          {/* Progress Bar moved to BOTTOM of diagnostic screen */}
+          <div className="mt-auto pt-6 safe-pb">
+            <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-ink-muted">
+              <span>
+                Question {Math.min(questionNumber, targetTotal)} of{" "}
+                {targetTotal}
+              </span>
+              <span className="tabular-nums text-indigo">
+                {Math.round(
+                  (Math.min(questionNumber, targetTotal) / targetTotal) * 100,
+                )}
+                %
+              </span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+              <div
+                className="h-full rounded-full bg-indigo transition-all duration-300"
+                style={{
+                  width: `${Math.min(100, (Math.min(questionNumber, targetTotal) / targetTotal) * 100)}%`,
+                }}
+              />
+            </div>
           </div>
-
-          <form
-            onSubmit={handleSendAnswer}
-            className="mt-2 flex items-end gap-2 rounded-3xl border border-border-subtle bg-surface p-2 shadow-[0_6px_24px_rgba(23,23,23,0.05)] safe-pb"
-          >
-            <textarea
-              ref={inputRef}
-              rows={2}
-              value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void handleSendAnswer();
-                }
-              }}
-              disabled={loadingAI || Boolean(aiError && messages.length === 0)}
-              placeholder="Write honestly in 1–3 sentences..."
-              className="max-h-32 flex-1 resize-none bg-transparent px-2.5 py-2 text-base text-ink placeholder:text-ink-muted focus:outline-none disabled:opacity-50"
-            />
-            <button
-              type="submit"
-              disabled={!answer.trim() || loadingAI}
-              aria-label="Send answer"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ink text-canvas transition active:scale-95 disabled:opacity-40"
-            >
-              <Send className="h-4 w-4" />
-            </button>
-          </form>
         </div>
       )}
     </main>

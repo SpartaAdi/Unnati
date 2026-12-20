@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Zap } from "lucide-react";
 import { useOptionalAppData } from "@/components/app-data-provider";
+import { VoiceInput } from "@/components/voice-field";
 import { cleanText } from "@/lib/clean-text";
 import { createClient } from "@/lib/supabase/client";
 import type { ConfidenceTransfer } from "@/types/database";
@@ -103,15 +104,15 @@ export function ConfidenceTransferCard({
 
       {step === 1 && (
         <div className="space-y-2.5">
-          <input
+          <VoiceInput
             type="text"
             value={sourceArea}
-            onChange={(e) => {
+            onValueChange={(val) => {
               setSaved(false);
-              setSourceArea(e.target.value);
+              setSourceArea(val);
             }}
             placeholder="1. Where do you already feel capable & calm?"
-            className="min-h-[46px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            className="min-h-[48px] rounded-2xl border border-border-subtle bg-canvas px-4 text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
           <button
             type="button"
@@ -126,12 +127,12 @@ export function ConfidenceTransferCard({
 
       {step === 2 && (
         <div className="space-y-2.5">
-          <input
+          <VoiceInput
             type="text"
             value={feeling}
-            onChange={(e) => setFeeling(e.target.value)}
+            onValueChange={setFeeling}
             placeholder="2. How does your body feel there? (e.g., steady, patient)"
-            className="min-h-[46px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            className="min-h-[48px] rounded-2xl border border-border-subtle bg-canvas px-4 text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -155,12 +156,12 @@ export function ConfidenceTransferCard({
 
       {step === 3 && (
         <div className="space-y-2.5">
-          <input
+          <VoiceInput
             type="text"
             value={targetAction}
-            onChange={(e) => setTargetAction(e.target.value)}
+            onValueChange={setTargetAction}
             placeholder={`3. Bring that energy into 1 ${activePillar} step today`}
-            className="min-h-[46px] w-full rounded-2xl border border-border-subtle bg-canvas px-4 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            className="min-h-[48px] rounded-2xl border border-border-subtle bg-canvas px-4 text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
           <div className="grid grid-cols-2 gap-2">
             <button

@@ -2,29 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { HelpCircle, Loader2, Mic, MicOff, Send, Sparkles, X } from "lucide-react";
+import { HelpCircle, Loader2, Send, Sparkles, X } from "lucide-react";
+import { VoiceTextarea } from "@/components/voice-field";
 import { cleanText } from "@/lib/clean-text";
 import { matchLocalHelpAnswer } from "@/lib/glossary";
 
-interface SpeechRecognitionEventLike {
-  results: {
-    [index: number]: {
-      [index: number]: { transcript: string };
-    };
-    length: number;
-  };
-}
-
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
+// Voice dictation handled by <VoiceTextarea />.
 
 interface AskUnnatiSheetProps {
   open: boolean;
@@ -44,7 +27,6 @@ export function AskUnnatiSheet({
   pageTitle,
 }: AskUnnatiSheetProps) {
   const [question, setQuestion] = useState("");
-  const [listening, setListening] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [answer, setAnswer] = useState<{
@@ -54,7 +36,6 @@ export function AskUnnatiSheet({
   } | null>(null);
 
   const inFlightRef = useRef(false);
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -64,45 +45,6 @@ export function AskUnnatiSheet({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
-
-  const toggleMic = () => {
-    if (listening) {
-      recognitionRef.current?.stop();
-      setListening(false);
-      return;
-    }
-
-    const win = window as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionLike;
-      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-    };
-    const SpeechRec = win.SpeechRecognition ?? win.webkitSpeechRecognition;
-
-    if (!SpeechRec) {
-      setError("Voice input isn't supported in this browser — type instead.");
-      return;
-    }
-
-    setError(null);
-    const rec = new SpeechRec();
-    rec.lang = "en-US";
-    rec.interimResults = false;
-    rec.continuous = false;
-
-    rec.onresult = (event) => {
-      let spoken = "";
-      for (let i = 0; i < event.results.length; i += 1) {
-        spoken += event.results[i][0].transcript + " ";
-      }
-      setQuestion((prev) => `${prev} ${spoken.trim()}`.trim());
-    };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
-
-    recognitionRef.current = rec;
-    setListening(true);
-    rec.start();
-  };
 
   const submitQuestion = async (raw: string) => {
     const trimmed = raw.trim();
@@ -212,12 +154,12 @@ export function AskUnnatiSheet({
                 e.preventDefault();
                 void submitQuestion(question);
               }}
-              className="flex items-end gap-2 rounded-2xl border border-border-subtle bg-canvas p-2"
+              className="space-y-2"
             >
-              <textarea
+              <VoiceTextarea
                 rows={2}
                 value={question}
-                onChange={(e) => setQuestion(e.target.value)}
+                onValueChange={setQuestion}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
@@ -225,34 +167,21 @@ export function AskUnnatiSheet({
                   }
                 }}
                 placeholder="Ask anything about this screen or a trigger..."
-                className="max-h-28 flex-1 resize-none bg-transparent px-2 py-1.5 text-base leading-snug text-ink placeholder:text-ink-muted focus:outline-none"
+                className="rounded-2xl border border-border-subtle bg-canvas px-3.5 py-2.5 leading-snug text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
               />
-              <button
-                type="button"
-                onClick={toggleMic}
-                aria-label={listening ? "Stop voice input" : "Start voice input"}
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition active:scale-95 ${
-                  listening
-                    ? "animate-pulse bg-coral text-white"
-                    : "border border-border-subtle bg-surface text-ink-secondary"
-                }`}
-              >
-                {listening ? (
-                  <MicOff className="h-4 w-4" />
-                ) : (
-                  <Mic className="h-4 w-4" />
-                )}
-              </button>
               <button
                 type="submit"
                 disabled={!question.trim() || loading}
                 aria-label="Send question"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink text-canvas transition active:scale-95 disabled:opacity-45"
+                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 text-sm font-semibold text-canvas transition active:scale-[0.99] disabled:opacity-45"
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <Send className="h-4 w-4" />
+                  <>
+                    <Send className="h-4 w-4" />
+                    Ask Unnati
+                  </>
                 )}
               </button>
             </form>
