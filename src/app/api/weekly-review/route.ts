@@ -7,6 +7,7 @@ import {
   getGeminiClient,
   missingGeminiKeyMessage,
 } from "@/lib/gemini";
+import { cleanText } from "@/lib/clean-text";
 import { getTopCounts } from "@/lib/gamification";
 
 const WEEKLY_SCHEMA = {
@@ -116,9 +117,10 @@ export async function POST(request: Request) {
         .maybeSingle(),
       supabase
         .from("pulse_logs")
-        .select("valence, emotion, trigger_tag")
+        .select("valence, emotion, trigger_tag, note, ai_review")
         .eq("user_id", user.id)
         .gte("created_at", sevenDaysAgoIso)
+        .order("created_at", { ascending: false })
         .limit(80),
       supabase
         .from("wins_vault")
@@ -166,8 +168,22 @@ export async function POST(request: Request) {
   const winCount = winsRes.data?.length ?? 0;
   const winSnippets = (winsRes.data ?? [])
     .slice(0, 3)
-    .map((w) => w.new_behavior.slice(0, 60))
+    .map((w) => cleanText(w.new_behavior).slice(0, 60))
     .join("; ");
+
+  const reflectionThemes = pulses
+    .filter((p) => (p.note && p.note.trim().length > 0) || p.ai_review?.pattern_or_win)
+    .slice(0, 6)
+    .map((p) => {
+      const summary = p.ai_review?.pattern_or_win
+        ? cleanText(p.ai_review.pattern_or_win)
+        : cleanText(p.note ?? "");
+      return `${p.valence}/${cleanText(p.emotion)}: ${summary.slice(0, 85)}`;
+    });
+  const reflectionThemesLine =
+    reflectionThemes.length > 0
+      ? `\n- 3-hour reflection themes:\n  - ${reflectionThemes.join("\n  - ")}`
+      : "";
 
   try {
     const { data: calibration } =
@@ -175,13 +191,13 @@ export async function POST(request: Request) {
         task: "weekly_review",
         profileSummary: buildCompactProfileSummary(profileRes.data),
         taskInstruction:
-          "Run a Weekly Living Profile Calibration using ONLY this compact aggregated 7-day summary. Reply in lean, plain-English bullets with zero fluff.",
+          "Run a Weekly Living Profile Calibration using ONLY this compact aggregated 7-day summary (including top 3-hour reflection themes). Reply in lean, plain-English bullets with zero fluff.",
         prompt: `7-day aggregated stats:
 - Mood ratio: ${Math.round(positiveRatio * 100)}% positive (${positiveCount}/${pulses.length} checks)
 - Check-ins completed: ${checkinsRes.data?.length ?? 0}
 - Top triggers: ${aggTriggers || "none tagged"}
 - Top emotions: ${aggEmotions || "none logged"}
-- Wins logged: ${winCount} (${winSnippets || "none yet"})
+- Wins logged: ${winCount} (${winSnippets || "none yet"})${reflectionThemesLine}
 
 Return strict JSON with trigger_reality_check, deeper_pattern, suggested_plan_updates, hrcm_prompt, and top_triggers.`,
         schema: WEEKLY_SCHEMA,

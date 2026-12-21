@@ -89,6 +89,11 @@ export const SAMPLE_PULSES: PulseLog[] = [
     emotion: "Grounded",
     trigger_tag: "Morning walk",
     note: "Started the day without checking messages.",
+    ai_review: {
+      pattern_or_win: "Protecting your first hour kept mental noise low.",
+      management_audit: "Proactive boundary before work messages arrived.",
+      next_3h_nudge: "Pause 3 breaths before opening your next inbox batch.",
+    },
     created_at: "2026-12-19T08:15:00.000Z",
   },
   {
@@ -98,6 +103,11 @@ export const SAMPLE_PULSES: PulseLog[] = [
     emotion: "Tense",
     trigger_tag: "Unclear feedback",
     note: "Noticed chest tightness before reading the full thread.",
+    ai_review: {
+      pattern_or_win: "Body tension showed up before facts were clear.",
+      management_audit: "Good catch naming it early instead of reacting.",
+      next_3h_nudge: "Re-read the facts once and wait 5 minutes to reply.",
+    },
     created_at: "2026-12-19T11:40:00.000Z",
   },
   {
@@ -107,6 +117,7 @@ export const SAMPLE_PULSES: PulseLog[] = [
     emotion: "Clear",
     trigger_tag: "Deep focus",
     note: "Completed the core task before lunch.",
+    ai_review: null,
     created_at: "2026-12-19T14:20:00.000Z",
   },
 ];

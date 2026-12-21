@@ -124,12 +124,16 @@ export function sortEmotionsByFrequency(
 interface EmotionPickerProps {
   valence: PulseValence;
   recentPulses?: PulseLog[];
+  selectedEmotion?: string | null;
+  promptLabel?: string;
   onSelect: (emotion: string) => void;
 }
 
 export function EmotionPicker({
   valence,
   recentPulses = [],
+  selectedEmotion = null,
+  promptLabel = "Select 1 feeling",
   onSelect,
 }: EmotionPickerProps) {
   const [showOther, setShowOther] = useState(false);
@@ -161,6 +165,19 @@ export function EmotionPicker({
     return sortEmotionsByFrequency(valence, merged);
   }, [valence, recentPulses, mounted]);
 
+  const displayEmotions = useMemo(() => {
+    const cleanSelected = selectedEmotion ? cleanText(selectedEmotion) : "";
+    if (
+      cleanSelected &&
+      !orderedEmotions.some(
+        (item) => item.toLowerCase() === cleanSelected.toLowerCase(),
+      )
+    ) {
+      return [cleanSelected, ...orderedEmotions];
+    }
+    return orderedEmotions;
+  }, [orderedEmotions, selectedEmotion]);
+
   const submitCustom = (event: React.FormEvent) => {
     event.preventDefault();
     const trimmed = cleanText(customEmotion).slice(0, 32);
@@ -174,28 +191,39 @@ export function EmotionPicker({
   return (
     <div className="space-y-3">
       <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-        Tap 1 feeling to save instantly
+        {promptLabel}
       </p>
 
       <div className="flex flex-wrap gap-2">
-        {orderedEmotions.map((emotion) => (
-          <motion.button
-            key={emotion}
-            type="button"
-            whileTap={{ scale: 0.92 }}
-            onClick={() => {
-              recordEmotionUse(valence, emotion);
-              onSelect(emotion);
-            }}
-            className={`min-h-[44px] rounded-full border px-3.5 text-sm font-semibold transition ${
-              valence === "positive"
-                ? "border-emerald/30 bg-surface text-ink hover:bg-emerald-soft"
-                : "border-coral/30 bg-surface text-ink hover:bg-coral-soft"
-            }`}
-          >
-            {emotion}
-          </motion.button>
-        ))}
+        {displayEmotions.map((emotion) => {
+          const isSelected = Boolean(
+            selectedEmotion &&
+              cleanText(selectedEmotion).toLowerCase() === emotion.toLowerCase(),
+          );
+          return (
+            <motion.button
+              key={emotion}
+              type="button"
+              whileTap={{ scale: 0.92 }}
+              aria-pressed={isSelected}
+              onClick={() => {
+                recordEmotionUse(valence, emotion);
+                onSelect(emotion);
+              }}
+              className={`min-h-[44px] rounded-full border px-3.5 text-sm font-semibold transition ${
+                isSelected
+                  ? valence === "positive"
+                    ? "border-emerald bg-emerald text-white shadow-sm"
+                    : "border-coral bg-coral text-white shadow-sm"
+                  : valence === "positive"
+                    ? "border-emerald/30 bg-surface text-ink hover:bg-emerald-soft"
+                    : "border-coral/30 bg-surface text-ink hover:bg-coral-soft"
+              }`}
+            >
+              {emotion}
+            </motion.button>
+          );
+        })}
 
         <button
           type="button"

@@ -9,6 +9,7 @@ import { EveningCheckinCard } from "@/components/evening-checkin-card";
 import { MilestoneToast } from "@/components/milestone-toast";
 import { MorningQuestionCard } from "@/components/morning-question-card";
 import { MorningReadCard } from "@/components/morning-read-card";
+import { MoodReflectionHistory } from "@/components/mood-reflection-history";
 import { PageHeader } from "@/components/page-header";
 import { PageTransition } from "@/components/page-transition";
 import { SprintGraduationModal } from "@/components/sprint-graduation-modal";
@@ -307,6 +308,9 @@ export default function TodayPage() {
               showWelcomeBack={showWelcomeBack}
               items={deckItems}
             />
+
+            {/* Expandable 3-hour reflections & AI reviews (respects Privacy Blur) */}
+            <MoodReflectionHistory pulses={todayPulses} />
 
             {/* Single subtle borderless unlock link at very bottom */}
             {nextUnlock && (

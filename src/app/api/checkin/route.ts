@@ -7,6 +7,7 @@ import {
   getGeminiClient,
   missingGeminiKeyMessage,
 } from "@/lib/gemini";
+import { cleanText } from "@/lib/clean-text";
 import { awardXpAndStats } from "@/lib/gamification";
 
 const CHECKIN_SCHEMA = {
@@ -95,7 +96,14 @@ export async function POST(request: Request) {
       ? `${positiveCount} Positive / ${negativeCount} Negative (${Math.round((positiveCount / total) * 100)}%)`
       : "No mood checks logged yet today";
 
-  const [{ data: profile }, { data: latestCheckin }] = await Promise.all([
+  const last36hIso = new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString();
+
+  const [
+    { data: profile },
+    { data: latestCheckin },
+    { data: reminderRow },
+    { data: recentPulses },
+  ] = await Promise.all([
     supabase
       .from("user_profiles")
       .select("*")
@@ -108,7 +116,57 @@ export async function POST(request: Request) {
       .order("day_number", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase
+      .from("reminder_settings")
+      .select("timezone")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("pulse_logs")
+      .select("created_at, valence, emotion, trigger_tag, note")
+      .eq("user_id", user.id)
+      .gte("created_at", last36hIso)
+      .order("created_at", { ascending: true })
+      .limit(20),
   ]);
+
+  let userTimeZone = "UTC";
+  if (reminderRow?.timezone) {
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: reminderRow.timezone });
+      userTimeZone = reminderRow.timezone;
+    } catch {
+      userTimeZone = "UTC";
+    }
+  }
+
+  const dateFmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: userTimeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const timeFmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: userTimeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+
+  const todayLocalKey = dateFmt.format(new Date());
+  const todaysPulseDigestLines = (recentPulses ?? [])
+    .filter((p) => dateFmt.format(new Date(p.created_at)) === todayLocalKey)
+    .slice(-6)
+    .map((p) => {
+      const timeLabel = timeFmt.format(new Date(p.created_at));
+      const tagPart = p.trigger_tag ? ` [${cleanText(p.trigger_tag)}]` : "";
+      const noteText = p.note ? cleanText(p.note).slice(0, 140) : "(no note)";
+      return `- ${timeLabel} ${p.valence}/${cleanText(p.emotion)}${tagPart}: ${noteText}`;
+    });
+  const pulseDigestBlock =
+    todaysPulseDigestLines.length > 0
+      ? `\nToday's 3-hour mood reflections:\n${todaysPulseDigestLines.join("\n")}\n`
+      : "";
 
   const todayIsoDate = new Date().toISOString().slice(0, 10);
   const alreadyCheckedInToday =
@@ -124,8 +182,8 @@ export async function POST(request: Request) {
       task: "evening_checkin",
       profileSummary: buildCompactProfileSummary(profile),
       taskInstruction:
-        "Produce a crisp evening check-in reflection. Plain English only. No jargon (never say RFBA, 2S2C, Ho'oponopono, or Anchor). Keep every bullet under 18 words.",
-      prompt: `Today's mood ratio: ${ratioText}.
+        "Produce a crisp evening check-in reflection evaluating the FULL day's arc using both the 3-hour reflections and the evening note. Plain English only. No jargon (never say RFBA, 2S2C, Ho'oponopono, or Anchor). Keep every bullet under 18 words.",
+      prompt: `Today's mood ratio: ${ratioText}.${pulseDigestBlock}
 User's evening reflection: "${rawInput}"
 
 Return strict JSON with fact_vs_story (2 bullets), conduct_audit (2 bullets), evidence_win (optional 1-liner), and tomorrow_rule (1 concrete sentence).`,

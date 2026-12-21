@@ -1,4 +1,4 @@
-const CACHE_NAME = "unnati-shell-v5";
+const CACHE_NAME = "unnati-shell-v6";
 const PRECACHE_URLS = [
   "/",
   "/pulse",

@@ -49,12 +49,12 @@ export function QuickActionSheet({
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 64, opacity: 0 }}
         transition={{ type: "spring", stiffness: 420, damping: 34 }}
-        className="w-full max-w-[440px] rounded-t-[2rem] border border-border-subtle bg-surface px-5 pt-3 pb-7 shadow-[0_-12px_40px_rgba(0,0,0,0.16)] safe-pb"
+        className="flex max-h-[88dvh] w-full max-w-[440px] flex-col rounded-t-[2rem] border border-border-subtle bg-surface px-5 pt-3 pb-7 shadow-[0_-12px_40px_rgba(0,0,0,0.16)] safe-pb"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-border-strong" />
+        <div className="mx-auto mb-4 h-1.5 w-11 shrink-0 rounded-full bg-border-strong" />
 
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex shrink-0 items-center justify-between">
           <div className="flex items-center gap-2">
             {view !== "menu" && (
               <button
@@ -82,7 +82,8 @@ export function QuickActionSheet({
           </button>
         </div>
 
-        <AnimatePresence mode="wait">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
+          <AnimatePresence mode="wait">
           {view === "menu" && (
             <motion.div
               key="menu"
@@ -103,7 +104,7 @@ export function QuickActionSheet({
                 <div className="min-w-0">
                   <p className="text-base font-semibold text-ink">Mood Check</p>
                   <p className="text-sm text-ink-secondary">
-                    2-tap check-in with instant body shift if tense.
+                    Mood + 3-hour reflection with instant Unnati Review.
                   </p>
                 </div>
               </button>
@@ -166,6 +167,7 @@ export function QuickActionSheet({
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
       </motion.div>
     </motion.div>
   );

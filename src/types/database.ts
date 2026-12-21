@@ -17,6 +17,12 @@ export interface HrcmScores {
   money?: number;
 }
 
+export interface PulseAiReview {
+  pattern_or_win: string;
+  management_audit: string;
+  next_3h_nudge: string;
+}
+
 export interface FactVsStory {
   fact?: string;
   story?: string;
@@ -167,6 +173,7 @@ export interface Database {
           emotion: string;
           trigger_tag: string | null;
           note: string | null;
+          ai_review: PulseAiReview | null;
           created_at: string;
         };
         Insert: {
@@ -176,6 +183,7 @@ export interface Database {
           emotion: string;
           trigger_tag?: string | null;
           note?: string | null;
+          ai_review?: PulseAiReview | null;
           created_at?: string;
         };
         Update: {
@@ -185,6 +193,7 @@ export interface Database {
           emotion?: string;
           trigger_tag?: string | null;
           note?: string | null;
+          ai_review?: PulseAiReview | null;
           created_at?: string;
         };
         Relationships: [];

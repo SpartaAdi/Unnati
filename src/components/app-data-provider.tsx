@@ -95,6 +95,7 @@ export interface AppDataContextValue extends RawAppState {
   patchStats: (patch: Partial<UserStats>) => void;
   patchReminders: (patch: Partial<ReminderSettings>) => void;
   prependPulse: (pulse: PulseLog) => void;
+  patchPulse: (id: string, patch: Partial<PulseLog>) => void;
   prependWin: (win: WinEntry) => void;
   setCheckin: (checkin: DailyCheckin) => void;
   setMorningQuestion: (mq: MorningQuestion) => void;
@@ -518,6 +519,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         updateAndCache((prev) => ({
           ...prev,
           pulses: [pulse, ...prev.pulses.filter((p) => p.id !== pulse.id)],
+        })),
+      patchPulse: (id, patch) =>
+        updateAndCache((prev) => ({
+          ...prev,
+          pulses: prev.pulses.map((p) => (p.id === id ? { ...p, ...patch } : p)),
         })),
       prependWin: (win) =>
         updateAndCache((prev) => ({

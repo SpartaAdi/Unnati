@@ -10,6 +10,7 @@ export const GLOBAL_SYSTEM_INSTRUCTION =
   "Short, crisp plain-English points only. Zero fluff or lectures. NEVER output Markdown syntax (**, *, #, backticks) inside JSON string values. Return clean plain text only.";
 
 export type GeminiTask =
+  | "pulse_review"
   | "evening_checkin"
   | "sos_reset"
   | "reply_shield"
