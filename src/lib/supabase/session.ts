@@ -25,6 +25,12 @@ export async function updateSession(request: NextRequest) {
     pathname === "/sw.js" ||
     pathname.startsWith("/icons/");
 
+  // Static instant-paint route: never block notification taps on auth.getUser().
+  // /pulse hydrates session quietly in the background and saves optimistically.
+  if (pathname === "/pulse") {
+    return NextResponse.next({ request });
+  }
+
   if (isApiRoute || isPublicAsset) {
     return NextResponse.next({ request });
   }

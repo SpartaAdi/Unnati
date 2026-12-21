@@ -60,7 +60,7 @@ function ensureVapid() {
 
 export async function sendMoodCheckPush(
   subscription: PushSubscriptionJson,
-  options?: { isNag?: boolean; attempt?: number; isTest?: boolean },
+  options?: { isNag?: boolean; attempt?: number; isTest?: boolean; slot?: string },
 ): Promise<PushSendResult> {
   if (!isVapidConfigured()) {
     return {
@@ -74,10 +74,11 @@ export async function sendMoodCheckPush(
   try {
     ensureVapid();
 
+    // Single consistent tag replaces any previous Mood Check banner instead of stacking.
     const payload = JSON.stringify({
-      title: "Unnati · Mood Check",
+      title: "Mood Check",
       body: options?.isTest
-        ? "Notifications work! 3-second check-in taps straight to Mood Check."
+        ? "Notifications work! Tap straight to Mood Check."
         : "3-second check-in: how are you feeling right now?",
       url: "/pulse",
       tag: options?.isTest ? "unnati-mood-test" : "unnati-mood-check",

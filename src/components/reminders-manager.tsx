@@ -20,9 +20,13 @@ import {
 import { useOptionalAppData } from "@/components/app-data-provider";
 import { createClient } from "@/lib/supabase/client";
 import {
+  DEFAULT_MAX_NAGS,
+  DEFAULT_NAG_INTERVAL_MINS,
   DEFAULT_REMINDER_SLOTS,
+  MAX_NAGS_OPTIONS,
   MAX_REMINDER_SLOTS,
   MIN_REMINDER_SLOTS,
+  NAG_INTERVAL_OPTIONS,
   normalizeSlots,
   slotToMinutes,
   urlBase64ToUint8Array,
@@ -64,7 +68,19 @@ export function RemindersManager({
   const [slots, setSlots] = useState<string[]>(() =>
     normalizeSlots(initialSettings.slots),
   );
-  const [nagMode, setNagMode] = useState(initialSettings.nag_mode);
+  const [nagMode, setNagMode] = useState(Boolean(initialSettings.nag_mode));
+  const [nagIntervalMins, setNagIntervalMins] = useState<number>(() => {
+    const raw = initialSettings.nag_interval_mins;
+    return NAG_INTERVAL_OPTIONS.includes(raw as (typeof NAG_INTERVAL_OPTIONS)[number])
+      ? raw
+      : DEFAULT_NAG_INTERVAL_MINS;
+  });
+  const [maxNags, setMaxNags] = useState<number>(() => {
+    const raw = initialSettings.max_nags;
+    return MAX_NAGS_OPTIONS.includes(raw as (typeof MAX_NAGS_OPTIONS)[number])
+      ? raw
+      : DEFAULT_MAX_NAGS;
+  });
   const [hasSubscription, setHasSubscription] = useState(
     Boolean(initialSettings.push_subscription),
   );
@@ -99,8 +115,8 @@ export function RemindersManager({
             timezone,
             slots,
             nag_mode: nagMode,
-            nag_interval_mins: initialSettings.nag_interval_mins ?? 2,
-            max_nags: initialSettings.max_nags ?? 3,
+            nag_interval_mins: nagIntervalMins,
+            max_nags: maxNags,
             ...patch,
             updated_at: new Date().toISOString(),
           },
@@ -132,8 +148,30 @@ export function RemindersManager({
     const next = !nagMode;
     setNagMode(next);
     void persistPatch(
-      { nag_mode: next },
-      next ? "Alarm Nag Mode ON." : "Alarm Nag Mode OFF.",
+      {
+        nag_mode: next,
+        nag_interval_mins: nagIntervalMins,
+        max_nags: maxNags,
+      },
+      next
+        ? `Follow-up ping ON (every ${nagIntervalMins}m, up to ${maxNags}×).`
+        : "Single-ping reminders ON.",
+    );
+  };
+
+  const handleSelectInterval = (mins: number) => {
+    setNagIntervalMins(mins);
+    void persistPatch(
+      { nag_interval_mins: mins },
+      `Repeat interval set to ${mins} min.`,
+    );
+  };
+
+  const handleSelectMaxNags = (count: number) => {
+    setMaxNags(count);
+    void persistPatch(
+      { max_nags: count },
+      `Max repeats set to ${count}.`,
     );
   };
 
@@ -481,20 +519,28 @@ export function RemindersManager({
         </button>
       </section>
 
-      {/* Alarm Nag Mode */}
-      <section className="bento-card p-5">
+      {/* Calmer Nag Mode (Single ping by default; optional follow-up when ON) */}
+      <section className="bento-card space-y-4 p-5">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold text-ink">Alarm Nag Mode</p>
-              <span className="rounded-full bg-coral-soft px-2 py-0.5 text-[11px] font-semibold text-coral">
-                Every 2m
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold text-ink">Gentle Nag Mode</p>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  nagMode
+                    ? "bg-amber-soft text-amber"
+                    : "bg-surface-muted text-ink-muted"
+                }`}
+              >
+                {nagMode
+                  ? `Every ${nagIntervalMins}m · ${maxNags}×`
+                  : "Single ping"}
               </span>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-              Re-pings every {initialSettings.nag_interval_mins ?? 2} minutes
-              (up to {initialSettings.max_nags ?? 3} times) if no mood is logged.
-              Stops instantly once you check in.
+              {nagMode
+                ? `Re-pings every ${nagIntervalMins} min (up to ${maxNags} ${maxNags === 1 ? "repeat" : "repeats"}) if no mood is logged during the slot. Stops instantly once you check in.`
+                : "Off by default for one calm notification per slot."}
             </p>
           </div>
 
@@ -502,10 +548,10 @@ export function RemindersManager({
             type="button"
             role="switch"
             aria-checked={nagMode}
-            aria-label="Toggle Alarm Nag Mode"
+            aria-label="Toggle Gentle Nag Mode"
             onClick={handleToggleNag}
             className={`relative h-8 w-14 shrink-0 rounded-full p-1 transition ${
-              nagMode ? "bg-coral" : "bg-border-strong"
+              nagMode ? "bg-amber" : "bg-border-strong"
             }`}
           >
             <motion.span
@@ -517,6 +563,62 @@ export function RemindersManager({
             />
           </button>
         </div>
+
+        {nagMode && (
+          <div className="space-y-3 border-t border-border-subtle pt-4">
+            <div>
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                Repeat interval
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {NAG_INTERVAL_OPTIONS.map((mins) => {
+                  const selected = nagIntervalMins === mins;
+                  return (
+                    <button
+                      key={mins}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => handleSelectInterval(mins)}
+                      className={`min-h-[44px] rounded-2xl border text-xs font-semibold transition active:scale-95 ${
+                        selected
+                          ? "border-ink bg-ink text-canvas"
+                          : "border-border-subtle bg-canvas text-ink-secondary hover:text-ink"
+                      }`}
+                    >
+                      {mins} min
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                Max repeats
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {MAX_NAGS_OPTIONS.map((count) => {
+                  const selected = maxNags === count;
+                  return (
+                    <button
+                      key={count}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => handleSelectMaxNags(count)}
+                      className={`min-h-[44px] rounded-2xl border text-xs font-semibold transition active:scale-95 ${
+                        selected
+                          ? "border-ink bg-ink text-canvas"
+                          : "border-border-subtle bg-canvas text-ink-secondary hover:text-ink"
+                      }`}
+                    >
+                      {count} {count === 1 ? "repeat" : "repeats"}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* 3-Step iPhone Setup Checklist */}

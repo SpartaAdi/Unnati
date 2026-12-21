@@ -1,21 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Check, CloudOff, Sparkles, Trophy, Wind } from "lucide-react";
 import { useOptionalAppData } from "@/components/app-data-provider";
+import { EmotionPicker } from "@/components/emotion-picker";
 import { VoiceInput } from "@/components/voice-field";
 import { cleanText } from "@/lib/clean-text";
 import { createClient } from "@/lib/supabase/client";
 import { awardXpAndStats } from "@/lib/gamification";
 import { enqueueOfflinePulse } from "@/lib/offline-queue";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { PulseValence } from "@/types/database";
-
-const EMOTIONS: Record<PulseValence, string[]> = {
-  positive: ["Calm", "Clear", "Grounded", "Grateful", "Energized", "Steady"],
-  negative: ["Tense", "Overwhelmed", "Drained", "Frustrated", "Anxious", "Restless"],
-};
 
 const TRIGGER_TAGS = [
   "Work",
@@ -48,6 +45,9 @@ export function PulseCheckFlow({
 }: PulseCheckFlowProps) {
   const router = useRouter();
   const appData = useOptionalAppData();
+  const configured = isSupabaseConfigured();
+  const effectiveMode: "live" | "preview" = configured ? mode : "preview";
+
   const [valence, setValence] = useState<PulseValence | null>(null);
   const [selectedEmotion, setSelectedEmotion] = useState<string | null>(null);
   const [triggerTag, setTriggerTag] = useState<string>("");
@@ -62,8 +62,48 @@ export function PulseCheckFlow({
   } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  // Quiet background session hydration so Positive/Negative paint in <50ms.
+  const resolvedUserIdRef = useRef<string | null>(
+    userId ?? appData?.userId ?? null,
+  );
+  const sessionPromiseRef = useRef<Promise<string | null> | null>(null);
+
+  useEffect(() => {
+    if (userId) resolvedUserIdRef.current = userId;
+    else if (appData?.userId) resolvedUserIdRef.current = appData.userId;
+  }, [userId, appData?.userId]);
+
+  useEffect(() => {
+    if (effectiveMode !== "live" || resolvedUserIdRef.current) return;
+    const supabase = createClient();
+    if (!supabase) return;
+
+    const p = (async () => {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (session?.user?.id) {
+          resolvedUserIdRef.current = session.user.id;
+          return session.user.id;
+        }
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        resolvedUserIdRef.current = user?.id ?? null;
+        return resolvedUserIdRef.current;
+      } catch {
+        return null;
+      }
+    })();
+    sessionPromiseRef.current = p;
+  }, [effectiveMode]);
+
   const [bodyPrompt] = useState(
-    () => BODY_SHIFT_PROMPTS[Math.floor(Math.random() * BODY_SHIFT_PROMPTS.length)],
+    () =>
+      BODY_SHIFT_PROMPTS[
+        Math.floor(Math.random() * BODY_SHIFT_PROMPTS.length)
+      ],
   );
 
   useEffect(() => {
@@ -88,6 +128,7 @@ export function PulseCheckFlow({
   const handleSave = (nextValence: PulseValence, emotion: string) => {
     const cleanTrigger = triggerTag.trim() || null;
     const cleanNote = note.trim() || null;
+    const createdAt = new Date().toISOString();
 
     // Optimistic UI confirmation in <50ms
     setSelectedEmotion(emotion);
@@ -102,12 +143,12 @@ export function PulseCheckFlow({
           : `temp-${emotion}-${nextValence}`;
       appData.prependPulse({
         id: tempId,
-        user_id: userId ?? appData.userId ?? "local",
+        user_id: resolvedUserIdRef.current ?? "local",
         valence: nextValence,
         emotion,
         trigger_tag: cleanTrigger,
         note: cleanNote,
-        created_at: new Date().toISOString(),
+        created_at: createdAt,
       });
     }
 
@@ -126,85 +167,100 @@ export function PulseCheckFlow({
       setSavedOffline(true);
     };
 
-    if (mode === "live") {
+    const flushPromise = (async () => {
+      if (effectiveMode !== "live") return;
       if (typeof navigator !== "undefined" && !navigator.onLine) {
         saveOfflineFallback();
-      } else {
-        void (async () => {
-          try {
-            const supabase = createClient();
-            if (!supabase) {
-              saveOfflineFallback();
-              return;
-            }
-
-            let uid = userId;
-            if (!uid) {
-              const { data } = await supabase.auth.getUser();
-              uid = data.user?.id ?? null;
-            }
-            if (!uid) {
-              setSaveError("Sign in on Me to save mood checks.");
-              return;
-            }
-
-            const { error } = await supabase.from("pulse_logs").insert({
-              user_id: uid,
-              valence: nextValence,
-              emotion,
-              trigger_tag: cleanTrigger,
-              note: cleanNote,
-            });
-
-            if (error) {
-              saveOfflineFallback();
-              return;
-            }
-
-            // Smart Trigger Recall (zero AI): match Wins Vault against trigger tag or emotion
-            if (nextValence === "negative") {
-              const lookupTerm = (cleanTrigger ?? emotion).toLowerCase();
-              const { data: wins } = await supabase
-                .from("wins_vault")
-                .select("situation, new_behavior, created_at")
-                .eq("user_id", uid)
-                .order("created_at", { ascending: false })
-                .limit(30);
-
-              const matched = (wins ?? []).find(
-                (w) =>
-                  w.situation.toLowerCase().includes(lookupTerm) ||
-                  w.new_behavior.toLowerCase().includes(lookupTerm),
-              );
-
-              if (matched) {
-                setProofCard({
-                  date: new Intl.DateTimeFormat("en-US", {
-                    month: "short",
-                    day: "numeric",
-                  }).format(new Date(matched.created_at)),
-                  win: cleanText(matched.new_behavior),
-                });
-              }
-            }
-
-            await awardXpAndStats(supabase, uid, "mood_check");
-            if (appData) {
-              void appData.refresh();
-            } else {
-              router.refresh();
-            }
-          } catch {
-            saveOfflineFallback();
-          }
-        })();
+        return;
       }
-    }
+
+      try {
+        const supabase = createClient();
+        if (!supabase) {
+          saveOfflineFallback();
+          return;
+        }
+
+        // If user tapped before background auth hydration finished, wait for it silently.
+        let uid = resolvedUserIdRef.current;
+        if (!uid && sessionPromiseRef.current) {
+          uid = await sessionPromiseRef.current;
+        }
+        if (!uid) {
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
+          uid = session?.user?.id ?? null;
+          if (!uid) {
+            const {
+              data: { user },
+            } = await supabase.auth.getUser();
+            uid = user?.id ?? null;
+          }
+          resolvedUserIdRef.current = uid;
+        }
+
+        if (!uid) {
+          setSaveError("Sign in on Me to save mood checks.");
+          return;
+        }
+
+        const { error } = await supabase.from("pulse_logs").insert({
+          user_id: uid,
+          valence: nextValence,
+          emotion,
+          trigger_tag: cleanTrigger,
+          note: cleanNote,
+          created_at: createdAt,
+        });
+
+        if (error) {
+          saveOfflineFallback();
+          return;
+        }
+
+        // Smart Trigger Recall (zero AI): match Wins Vault against trigger tag or emotion
+        if (nextValence === "negative") {
+          const lookupTerm = (cleanTrigger ?? emotion).toLowerCase();
+          const { data: wins } = await supabase
+            .from("wins_vault")
+            .select("situation, new_behavior, created_at")
+            .eq("user_id", uid)
+            .order("created_at", { ascending: false })
+            .limit(30);
+
+          const matched = (wins ?? []).find(
+            (w) =>
+              w.situation.toLowerCase().includes(lookupTerm) ||
+              w.new_behavior.toLowerCase().includes(lookupTerm),
+          );
+
+          if (matched) {
+            setProofCard({
+              date: new Intl.DateTimeFormat("en-US", {
+                month: "short",
+                day: "numeric",
+              }).format(new Date(matched.created_at)),
+              win: cleanText(matched.new_behavior),
+            });
+          }
+        }
+
+        await awardXpAndStats(supabase, uid, "mood_check");
+        if (appData) {
+          void appData.refresh();
+        }
+      } catch {
+        saveOfflineFallback();
+      }
+    })();
 
     if (nextValence === "positive") {
-      window.setTimeout(() => {
-        finishAndExit();
-      }, 650);
+      // Wait briefly so fast deferred inserts flush cleanly before navigating away.
+      const minDelay = new Promise((r) => window.setTimeout(r, 600));
+      void Promise.all([minDelay, flushPromise.catch(() => undefined)]).then(
+        () => finishAndExit(),
+      );
     }
   };
 
@@ -220,7 +276,10 @@ export function PulseCheckFlow({
         <header className="mb-6 flex items-center justify-between pt-2">
           <button
             type="button"
-            onClick={() => router.back()}
+            onClick={() => {
+              if (window.history.length > 1) router.back();
+              else router.push("/");
+            }}
             aria-label="Back"
             className="flex h-11 w-11 items-center justify-center rounded-full border border-border-subtle bg-surface text-ink transition active:scale-95"
           >
@@ -237,10 +296,10 @@ export function PulseCheckFlow({
         {!saved && (
           <motion.div
             key="picker"
-            initial={{ opacity: 0, y: 10 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.16 }}
             className="space-y-5"
           >
             {!embedded && (
@@ -286,7 +345,7 @@ export function PulseCheckFlow({
 
             {valence && (
               <motion.div
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="space-y-4"
               >
@@ -326,28 +385,12 @@ export function PulseCheckFlow({
                   className="min-h-[48px] rounded-2xl border border-border-subtle bg-surface px-4 text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
                 />
 
-                <div>
-                  <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                    Tap 1 feeling to save instantly
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {EMOTIONS[valence].map((emotion) => (
-                      <motion.button
-                        key={emotion}
-                        type="button"
-                        whileTap={{ scale: 0.92 }}
-                        onClick={() => handleSave(valence, emotion)}
-                        className={`min-h-[46px] rounded-full border px-4 text-sm font-semibold transition ${
-                          valence === "positive"
-                            ? "border-emerald/30 bg-surface text-ink hover:bg-emerald-soft"
-                            : "border-coral/30 bg-surface text-ink hover:bg-coral-soft"
-                        }`}
-                      >
-                        {emotion}
-                      </motion.button>
-                    ))}
-                  </div>
-                </div>
+                <EmotionPicker
+                  key={valence}
+                  valence={valence}
+                  recentPulses={appData?.pulses}
+                  onSelect={(emotion) => handleSave(valence, emotion)}
+                />
               </motion.div>
             )}
           </motion.div>

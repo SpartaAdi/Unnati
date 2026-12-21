@@ -19,9 +19,9 @@ export default function RemindersPage() {
     enabled: false,
     timezone: DEFAULT_TIMEZONE,
     slots: [...DEFAULT_REMINDER_SLOTS],
-    nag_mode: true,
-    nag_interval_mins: 2,
-    max_nags: 3,
+    nag_mode: false,
+    nag_interval_mins: 10,
+    max_nags: 1,
     push_subscription: null,
     last_sent_key: null,
     updated_at: new Date(0).toISOString(),
@@ -41,6 +41,7 @@ export default function RemindersPage() {
   return (
     <PageTransition>
       <RemindersManager
+        key={`${reminders?.user_id ?? "init"}-${reminders?.updated_at ?? "0"}`}
         mode={mode}
         userId={userId}
         initialSettings={reminders ?? fallback}

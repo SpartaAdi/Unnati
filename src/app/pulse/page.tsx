@@ -1,16 +1,15 @@
+"use client";
+
+import { useOptionalAppData } from "@/components/app-data-provider";
 import { PulseCheckFlow } from "@/components/pulse-check-flow";
-import { getDashboardSnapshot } from "@/lib/data/queries";
 
-export const dynamic = "force-dynamic";
-
-export default async function PulsePage() {
-  const { mode, userId, profile } = await getDashboardSnapshot();
+export default function PulsePage() {
+  const appData = useOptionalAppData();
 
   return (
     <PulseCheckFlow
-      mode={mode}
-      userId={userId}
-      currentXp={profile?.xp ?? 0}
+      mode="live"
+      userId={appData?.userId ?? null}
     />
   );
 }

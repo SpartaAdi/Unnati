@@ -125,6 +125,7 @@ async function handleCron(request: Request) {
     const result = await sendMoodCheckPush(row.push_subscription, {
       isNag: due.isNag,
       attempt: due.attempt,
+      slot: due.slot,
     });
 
     if (result.ok) {

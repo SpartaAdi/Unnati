@@ -9,6 +9,11 @@ export const DEFAULT_REMINDER_SLOTS = [
 export const MIN_REMINDER_SLOTS = 4;
 export const MAX_REMINDER_SLOTS = 6;
 export const DEFAULT_TIMEZONE = "Asia/Kolkata";
+export const DEFAULT_NAG_MODE = false;
+export const DEFAULT_NAG_INTERVAL_MINS = 10;
+export const DEFAULT_MAX_NAGS = 1;
+export const NAG_INTERVAL_OPTIONS = [5, 10, 15] as const;
+export const MAX_NAGS_OPTIONS = [1, 2] as const;
 
 export function isValidSlotTime(slot: string): boolean {
   return /^([01]\d|2[0-3]):([0-5]\d)$/.test(slot);
@@ -144,8 +149,8 @@ export function evaluateDueReminder(params: {
   if (!enabled) return null;
 
   const slots = normalizeSlots(params.slots);
-  const interval = Math.max(1, Math.min(15, Math.round(nagIntervalMins || 2)));
-  const maxNagCount = Math.max(0, Math.min(5, Math.round(maxNags ?? 3)));
+  const interval = Math.max(1, Math.min(15, Math.round(nagIntervalMins || DEFAULT_NAG_INTERVAL_MINS)));
+  const maxNagCount = Math.max(0, Math.min(2, Math.round(maxNags ?? DEFAULT_MAX_NAGS)));
   const local = getLocalParts(now, timezone);
 
   // Evaluate slots in reverse order so the latest active slot wins if two are close.
@@ -154,8 +159,8 @@ export function evaluateDueReminder(params: {
     const diffMins = local.minutesOfDay - slotToMinutes(slot);
     if (diffMins < 0) continue;
 
-    // Initial ping window (handles 1-min or 2-min cron jitter cleanly)
-    const maxWindowMins = nagMode ? interval * maxNagCount + 1 : 1;
+    // Include a 2-minute jitter buffer for free external 1-min / 2-min crons.
+    const maxWindowMins = nagMode ? interval * maxNagCount + 2 : 2;
     if (diffMins > maxWindowMins) continue;
 
     let attempt = 0;
