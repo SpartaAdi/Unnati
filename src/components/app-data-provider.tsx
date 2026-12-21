@@ -44,6 +44,7 @@ import type {
   MorningQuestion,
   ProfileEvolutionEntry,
   PulseLog,
+  PushSubscriptionRow,
   ReminderSettings,
   UserProfile,
   UserStats,
@@ -76,6 +77,7 @@ interface RawAppState {
   confidenceTransfers: ConfidenceTransfer[];
   evolution: ProfileEvolutionEntry[];
   reminders: ReminderSettings | null;
+  pushSubscriptions: PushSubscriptionRow[];
   usageLogs: ApiUsageLog[];
   loaded: boolean;
 }
@@ -94,6 +96,8 @@ export interface AppDataContextValue extends RawAppState {
   patchProfile: (patch: Partial<UserProfile>) => void;
   patchStats: (patch: Partial<UserStats>) => void;
   patchReminders: (patch: Partial<ReminderSettings>) => void;
+  upsertPushSubscription: (sub: PushSubscriptionRow) => void;
+  removePushSubscription: (id: string) => void;
   prependPulse: (pulse: PulseLog) => void;
   patchPulse: (id: string, patch: Partial<PulseLog>) => void;
   prependWin: (win: WinEntry) => void;
@@ -156,6 +160,7 @@ const PREVIEW_STATE: RawAppState = {
   confidenceTransfers: SAMPLE_TRANSFERS,
   evolution: SAMPLE_EVOLUTION,
   reminders: DEFAULT_REMINDERS_FALLBACK,
+  pushSubscriptions: [],
   usageLogs: SAMPLE_USAGE_LOGS,
   loaded: true,
 };
@@ -176,6 +181,7 @@ const EMPTY_LIVE_STATE: RawAppState = {
   confidenceTransfers: [],
   evolution: [],
   reminders: null,
+  pushSubscriptions: [],
   usageLogs: [],
   loaded: false,
 };
@@ -278,6 +284,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         transfersRes,
         evolutionRes,
         remindersRes,
+        pushSubsRes,
       ] = await Promise.all([
         supabase.from("user_profiles").select("*").eq("id", user.id).maybeSingle(),
         supabase.from("user_stats").select("*").eq("user_id", user.id).maybeSingle(),
@@ -346,6 +353,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
           .select("*")
           .eq("user_id", user.id)
           .maybeSingle(),
+        supabase
+          .from("push_subscriptions")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false }),
       ]);
 
       const nextState: RawAppState = {
@@ -367,6 +379,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
           ...DEFAULT_REMINDERS_FALLBACK,
           user_id: user.id,
         },
+        pushSubscriptions: pushSubsRes.data ?? [],
         usageLogs: usageRes.data ?? [],
         loaded: true,
       };
@@ -515,6 +528,23 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
             ? { ...prev, reminders: { ...prev.reminders, ...patch } }
             : prev,
         ),
+      upsertPushSubscription: (sub) =>
+        updateAndCache((prev) => ({
+          ...prev,
+          pushSubscriptions: [
+            sub,
+            ...prev.pushSubscriptions.filter(
+              (item) => item.id !== sub.id && item.endpoint !== sub.endpoint,
+            ),
+          ],
+        })),
+      removePushSubscription: (id) =>
+        updateAndCache((prev) => ({
+          ...prev,
+          pushSubscriptions: prev.pushSubscriptions.filter(
+            (item) => item.id !== id,
+          ),
+        })),
       prependPulse: (pulse) =>
         updateAndCache((prev) => ({
           ...prev,

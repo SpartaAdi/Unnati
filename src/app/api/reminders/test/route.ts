@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isVapidConfigured, sendMoodCheckPush } from "@/lib/reminders/push";
+import type { PushSubscriptionJson } from "@/types/database";
+
+interface TargetDevice {
+  id: string | null;
+  device_label: string;
+  subscription: PushSubscriptionJson;
+}
 
 export async function POST() {
   const supabase = await createClient();
@@ -28,59 +35,107 @@ export async function POST() {
     );
   }
 
-  const { data: settings, error } = await supabase
-    .from("reminder_settings")
-    .select("push_subscription")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [{ data: devicesRows, error: devErr }, { data: legacySettings }] =
+    await Promise.all([
+      supabase
+        .from("push_subscriptions")
+        .select("id, device_label, subscription, endpoint")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("reminder_settings")
+        .select("push_subscription")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+    ]);
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  if (devErr) {
+    return NextResponse.json({ error: devErr.message }, { status: 500 });
   }
 
-  if (!settings?.push_subscription) {
+  const targets: TargetDevice[] = (devicesRows ?? []).map((row) => ({
+    id: row.id,
+    device_label: row.device_label || "Device",
+    subscription: row.subscription,
+  }));
+
+  if (targets.length === 0 && legacySettings?.push_subscription) {
+    targets.push({
+      id: null,
+      device_label: "Device",
+      subscription: legacySettings.push_subscription,
+    });
+  }
+
+  if (targets.length === 0) {
     return NextResponse.json(
-      { error: "Tap 'Enable iPhone Push' first so this device is registered." },
+      {
+        error:
+          "Tap 'Enable on This Device' first so at least one device is registered.",
+      },
       { status: 400 },
     );
   }
 
-  const result = await sendMoodCheckPush(settings.push_subscription, {
-    isTest: true,
-  });
+  const outcomes = await Promise.all(
+    targets.map(async (target) => {
+      const result = await sendMoodCheckPush(target.subscription, {
+        isTest: true,
+      });
 
-  if (result.expired) {
-    await supabase
-      .from("reminder_settings")
-      .update({
-        push_subscription: null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("user_id", user.id);
+      if (result.expired && target.id) {
+        await supabase
+          .from("push_subscriptions")
+          .delete()
+          .eq("id", target.id)
+          .eq("user_id", user.id);
+      } else if (result.expired && !target.id) {
+        await supabase
+          .from("reminder_settings")
+          .update({
+            push_subscription: null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("user_id", user.id);
+      }
 
+      return { target, result };
+    }),
+  );
+
+  const sentCount = outcomes.filter((o) => o.result.ok).length;
+  const removedExpired = outcomes.filter((o) => o.result.expired).length;
+  const failed = outcomes.filter((o) => !o.result.ok && !o.result.expired);
+
+  if (sentCount === 0) {
+    const firstErr = failed[0]?.result ?? outcomes[0]?.result;
     return NextResponse.json(
       {
-        error: result.error,
-        statusCode: result.statusCode ?? 410,
-        body: result.body ?? null,
+        error:
+          removedExpired === outcomes.length
+            ? "All saved device subscriptions expired. Re-enable push on this device."
+            : (firstErr?.error ?? "Could not send test notification."),
+        statusCode: firstErr?.statusCode ?? (removedExpired > 0 ? 410 : 500),
+        body: firstErr?.body ?? null,
+        removedExpired,
       },
-      { status: 410 },
+      { status: removedExpired === outcomes.length ? 410 : 500 },
     );
   }
 
-  if (!result.ok) {
-    return NextResponse.json(
-      {
-        error: result.error ?? "Could not send test notification.",
-        statusCode: result.statusCode ?? 500,
-        body: result.body ?? null,
-      },
-      { status: 500 },
-    );
-  }
+  const deviceNames = outcomes
+    .filter((o) => o.result.ok)
+    .map((o) => o.target.device_label)
+    .join(", ");
 
   return NextResponse.json({
     ok: true,
-    message: "Test notification sent! Check your banner.",
+    sentCount,
+    totalDevices: targets.length,
+    removedExpired,
+    message:
+      sentCount === 1
+        ? `Test sent to ${deviceNames}! Check your banner.`
+        : `Test sent to ${sentCount} devices (${deviceNames})!`,
   });
 }

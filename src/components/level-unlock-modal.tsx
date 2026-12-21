@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, Sparkles } from "lucide-react";
 import { useOptionalAppData } from "@/components/app-data-provider";
 import { createClient } from "@/lib/supabase/client";
 import { LEVEL_TOOLS, type UnlockLevel } from "@/lib/unlocks";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 interface LevelUnlockModalProps {
   profileId: string;
@@ -25,6 +26,17 @@ export function LevelUnlockModal({
   const appData = useOptionalAppData();
   const [dismissed, setDismissed] = useState(false);
   const shouldShow = !dismissed && newLevel > celebratedLevel && newLevel >= 2;
+
+  useBodyScrollLock(shouldShow);
+
+  useEffect(() => {
+    if (!shouldShow) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDismissed(true);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [shouldShow]);
 
   const unlockedTools = LEVEL_TOOLS.filter((tool) => tool.level === newLevel);
 
@@ -60,7 +72,7 @@ export function LevelUnlockModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.92, y: 12 }}
             transition={{ type: "spring", stiffness: 360, damping: 26 }}
-            className="w-full max-w-[360px] rounded-[2rem] border border-border-subtle bg-surface p-6 text-center shadow-2xl"
+            className="w-full max-w-[360px] rounded-[2rem] border border-border-subtle bg-surface p-6 text-center shadow-2xl lg:max-w-md"
           >
             <motion.div
               initial={{ scale: 0.5, rotate: -12 }}

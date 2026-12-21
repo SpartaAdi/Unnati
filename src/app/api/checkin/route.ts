@@ -213,6 +213,7 @@ Return strict JSON with fact_vs_story (2 bullets), conduct_audit (2 bullets), ev
           hooponopono_script: "60-Sec Reset complete.",
           evidence_win: winText,
           tomorrow_anchor: ruleText,
+          tomorrow_anchor_custom: false,
         },
         { onConflict: "user_id,day_number" },
       )

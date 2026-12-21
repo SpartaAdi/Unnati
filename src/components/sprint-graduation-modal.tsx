@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Award, Check, Loader2, Sparkles, X } from "lucide-react";
 import { useOptionalAppData } from "@/components/app-data-provider";
 import { cleanText } from "@/lib/clean-text";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import type { HrcmScores, SprintSnapshot } from "@/types/database";
 
 const PILLARS = ["Health", "Relationships", "Career", "Money"] as const;
@@ -49,6 +50,17 @@ export function SprintGraduationModal({
   const [error, setError] = useState<string | null>(null);
   const [graduated, setGraduated] = useState(false);
   const inFlightRef = useRef(false);
+
+  useBodyScrollLock(open);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   const generateReview = async () => {
     if (loading || inFlightRef.current) return;
@@ -149,7 +161,7 @@ export function SprintGraduationModal({
             <div
               onClick={(e) => e.stopPropagation()}
               style={{ backgroundColor: "var(--surface)" }}
-              className="max-h-[88dvh] w-full max-w-[400px] space-y-4 overflow-y-auto rounded-[2rem] border border-border-subtle p-6 shadow-2xl"
+              className="max-h-[88dvh] w-full max-w-[400px] space-y-4 overflow-y-auto rounded-[2rem] border border-border-subtle p-6 shadow-2xl lg:max-w-xl"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>

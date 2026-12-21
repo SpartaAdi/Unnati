@@ -7,6 +7,7 @@ import { HelpCircle, Loader2, Send, Sparkles, X } from "lucide-react";
 import { VoiceTextarea } from "@/components/voice-field";
 import { cleanText } from "@/lib/clean-text";
 import { matchLocalHelpAnswer } from "@/lib/glossary";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 // Voice dictation handled by <VoiceTextarea />.
 const emptySubscribe = () => () => {};
@@ -43,6 +44,8 @@ export function AskUnnatiSheet({
   } | null>(null);
 
   const inFlightRef = useRef(false);
+
+  useBodyScrollLock(open);
 
   useEffect(() => {
     if (!open) return;
@@ -116,17 +119,17 @@ export function AskUnnatiSheet({
           role="dialog"
           aria-modal="true"
           aria-label="Ask Unnati"
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/35 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/35 backdrop-blur-[2px] lg:items-center lg:p-6"
         >
           <motion.div
-            initial={{ y: 56, opacity: 0.9 }}
+            initial={{ y: 40, opacity: 0.9 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 56, opacity: 0 }}
+            exit={{ y: 40, opacity: 0 }}
             transition={{ type: "spring", stiffness: 420, damping: 34 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[440px] space-y-4 rounded-t-[2rem] border border-border-subtle bg-surface px-5 pt-3 pb-7 shadow-[0_-12px_40px_rgba(0,0,0,0.16)] safe-pb"
+            className="max-h-[88vh] w-full max-w-[440px] space-y-4 overflow-y-auto rounded-t-[2rem] border border-border-subtle bg-surface px-5 pt-3 pb-7 shadow-[0_-12px_40px_rgba(0,0,0,0.16)] safe-pb lg:max-w-xl lg:rounded-[2rem] lg:p-6 lg:shadow-2xl"
           >
-            <div className="mx-auto h-1.5 w-11 rounded-full bg-border-strong" />
+            <div className="mx-auto h-1.5 w-11 rounded-full bg-border-strong lg:hidden" />
 
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-indigo">

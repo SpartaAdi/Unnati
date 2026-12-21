@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Check, Loader2, Moon, Sparkles } from "lucide-react";
 import { useOptionalAppData } from "@/components/app-data-provider";
 import { Define } from "@/components/define";
+import { FocusForTomorrowCard } from "@/components/focus-for-tomorrow-card";
 import { VoiceTextarea } from "@/components/voice-field";
 import { cleanText } from "@/lib/clean-text";
 import type { DailyCheckin } from "@/types/database";
@@ -130,6 +131,7 @@ export function EveningCheckinCard({
           hooponopono_script: null,
           evidence_win: cleanWin,
           tomorrow_anchor: cleanRule,
+          tomorrow_anchor_custom: false,
           created_at: new Date().toISOString(),
         });
         void appData.refresh();
@@ -161,7 +163,12 @@ export function EveningCheckinCard({
         </span>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-3 space-y-2.5">
+      <p className="mt-2.5 text-xs leading-relaxed text-ink-secondary">
+        Share how today went — Unnati will automatically suggest your 1 Focus
+        for tomorrow (you can edit it anytime).
+      </p>
+
+      <form onSubmit={handleSubmit} className="mt-2.5 space-y-2.5">
         <VoiceTextarea
           rows={3}
           value={rawInput}
@@ -242,6 +249,20 @@ export function EveningCheckinCard({
                 </p>
               </div>
             </div>
+          )}
+
+          {result.tomorrowRule && (
+            <FocusForTomorrowCard
+              mode={mode}
+              latestCheckin={latestCheckin}
+              headingPrefix="Focus for Tomorrow"
+              compact
+              onSaved={(nextFocus) =>
+                setResult((prev) =>
+                  prev ? { ...prev, tomorrowRule: nextFocus } : prev,
+                )
+              }
+            />
           )}
         </div>
       )}

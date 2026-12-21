@@ -78,7 +78,7 @@ export default function TrendsPage() {
 
   return (
     <PageTransition>
-      <div className="space-y-4 pb-6">
+      <div className="space-y-4 pb-6 lg:space-y-6">
         <PageHeader
           eyebrow={`Week ${latestReview?.week_number ?? 1}`}
           title="Trends"
@@ -97,15 +97,17 @@ export default function TrendsPage() {
             <div className="bento-card h-44 animate-pulse" />
           </div>
         ) : (
-          <>
-            <EqRing eq={eq} weeklyDelta={eqWeeklyDelta} />
+          <div className="space-y-4 lg:space-y-6">
+            <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+              <EqRing eq={eq} weeklyDelta={eqWeeklyDelta} />
 
-            {/* Life Pillars + Sunday Weekly Progress Chart */}
-            <LifePillarsCard
-              scores={profile?.hrcm_scores ?? {}}
-              evolution={evolution}
-              activePillar={profile?.active_pillar}
-            />
+              {/* Life Pillars + Sunday Weekly Progress Chart */}
+              <LifePillarsCard
+                scores={profile?.hrcm_scores ?? {}}
+                evolution={evolution}
+                activePillar={profile?.active_pillar}
+              />
+            </div>
 
             {/* Hide empty charts until populated; show 1 calm sentence instead */}
             {pulses.length === 0 ? (
@@ -114,7 +116,7 @@ export default function TrendsPage() {
                 charts will appear here.
               </p>
             ) : (
-              <>
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
                 {eqSnapshots.length >= 2 && (
                   <section className="bento-card p-5">
                     <div className="mb-3 flex items-center justify-between">
@@ -207,65 +209,68 @@ export default function TrendsPage() {
                     </div>
                   </section>
                 )}
-              </>
+              </div>
             )}
 
-            {/* Sunday Weekly Review (strictly hidden until Level 3 unlocked) */}
-            {effectiveLevel >= 3 && (
-              <WeeklyCalibrationCard
-                mode={mode}
-                unlocked={true}
-                daysSinceLastReview={daysSinceLastReview}
-                initialScores={profile?.hrcm_scores ?? {}}
-              />
-            )}
+            {/* Sunday Weekly Review + History */}
+            {(effectiveLevel >= 3 || reviews.length > 0) && (
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+                {effectiveLevel >= 3 && (
+                  <WeeklyCalibrationCard
+                    mode={mode}
+                    unlocked={true}
+                    daysSinceLastReview={daysSinceLastReview}
+                    initialScores={profile?.hrcm_scores ?? {}}
+                  />
+                )}
 
-            {/* Weekly Review History — only render when populated */}
-            {reviews.length > 0 && (
-              <section className="bento-card p-5">
-                <div className="mb-3 flex items-center gap-2 text-indigo">
-                  <Sparkles className="h-4 w-4" />
-                  <h2 className="text-sm font-semibold text-ink">
-                    Weekly Review History
-                  </h2>
-                </div>
-                <div className="space-y-3">
-                  {reviews.map((rev) => (
-                    <article
-                      key={rev.id}
-                      className="rounded-2xl border border-border-subtle bg-canvas p-4"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-bold uppercase tracking-wider text-indigo">
-                          Week {rev.week_number}
-                        </p>
-                        <span className="rounded-full bg-emerald-soft px-2.5 py-0.5 text-[11px] font-semibold text-emerald">
-                          {Math.round(rev.positive_ratio * 100)}% positive
-                        </span>
-                      </div>
-                      {rev.insights && (
-                        <p className="privacy-blur mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-secondary">
-                          {cleanText(rev.insights)}
-                        </p>
-                      )}
-                      {rev.top_triggers?.length > 0 && (
-                        <div className="mt-2.5 flex flex-wrap gap-1.5">
-                          {rev.top_triggers.map((t, i) => (
-                            <span
-                              key={`${t}-${i}`}
-                              className="rounded-full bg-coral-soft px-2.5 py-0.5 text-[11px] font-semibold text-coral"
-                            >
-                              {cleanText(t)}
+                {reviews.length > 0 && (
+                  <section className="bento-card p-5">
+                    <div className="mb-3 flex items-center gap-2 text-indigo">
+                      <Sparkles className="h-4 w-4" />
+                      <h2 className="text-sm font-semibold text-ink">
+                        Weekly Review History
+                      </h2>
+                    </div>
+                    <div className="space-y-3">
+                      {reviews.map((rev) => (
+                        <article
+                          key={rev.id}
+                          className="rounded-2xl border border-border-subtle bg-canvas p-4"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-bold uppercase tracking-wider text-indigo">
+                              Week {rev.week_number}
+                            </p>
+                            <span className="rounded-full bg-emerald-soft px-2.5 py-0.5 text-[11px] font-semibold text-emerald">
+                              {Math.round(rev.positive_ratio * 100)}% positive
                             </span>
-                          ))}
-                        </div>
-                      )}
-                    </article>
-                  ))}
-                </div>
-              </section>
+                          </div>
+                          {rev.insights && (
+                            <p className="privacy-blur mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-secondary">
+                              {cleanText(rev.insights)}
+                            </p>
+                          )}
+                          {rev.top_triggers?.length > 0 && (
+                            <div className="mt-2.5 flex flex-wrap gap-1.5">
+                              {rev.top_triggers.map((t, i) => (
+                                <span
+                                  key={`${t}-${i}`}
+                                  className="rounded-full bg-coral-soft px-2.5 py-0.5 text-[11px] font-semibold text-coral"
+                                >
+                                  {cleanText(t)}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
             )}
-          </>
+          </div>
         )}
       </div>
     </PageTransition>

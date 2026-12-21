@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles, X } from "lucide-react";
 import { useOptionalAppData } from "@/components/app-data-provider";
 import { createClient } from "@/lib/supabase/client";
+
+const emptySubscribe = () => () => {};
 
 interface MilestoneToastProps {
   mode: "live" | "preview";
@@ -25,6 +27,11 @@ export function MilestoneToast({
   const router = useRouter();
   const appData = useOptionalAppData();
   const [visible, setVisible] = useState(true);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   const dismiss = async () => {
     setVisible(false);
@@ -41,34 +48,30 @@ export function MilestoneToast({
     }
   };
 
-  return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          initial={{ opacity: 0, y: -16, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -12, scale: 0.96 }}
-          transition={{ type: "spring", stiffness: 420, damping: 28 }}
-          role="status"
-          className="fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-50 mx-auto flex max-w-[408px] items-start gap-3 rounded-3xl border border-emerald/30 bg-surface p-4 shadow-xl"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-soft text-emerald">
-            <Sparkles className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-ink">{title}</p>
-            <p className="mt-0.5 text-xs text-ink-secondary">{subtitle}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void dismiss()}
-            aria-label="Dismiss milestone"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink-muted"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </motion.div>
-      )}
-    </AnimatePresence>
+  if (!mounted || !visible) return null;
+
+  return createPortal(
+    <div
+      role="status"
+      style={{ backgroundColor: "var(--surface)" }}
+      className="fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-[65] mx-auto flex max-w-[408px] items-start gap-3 rounded-3xl border border-emerald/30 p-4 shadow-xl"
+    >
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-soft text-emerald">
+        <Sparkles className="h-5 w-5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold text-ink">{title}</p>
+        <p className="mt-0.5 text-xs text-ink-secondary">{subtitle}</p>
+      </div>
+      <button
+        type="button"
+        onClick={() => void dismiss()}
+        aria-label="Dismiss milestone"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-muted text-ink-muted"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </div>,
+    document.body,
   );
 }

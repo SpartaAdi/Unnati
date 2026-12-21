@@ -29,7 +29,7 @@ export default function BlueprintPage() {
 
   return (
     <PageTransition>
-      <div className="space-y-4 pb-6">
+      <div className="space-y-4 pb-6 lg:space-y-6">
         <PageHeader
           eyebrow={`Plan v${profile?.version ?? 1}`}
           title="Blueprint"
@@ -48,8 +48,9 @@ export default function BlueprintPage() {
             <div className="bento-card h-44 animate-pulse" />
           </div>
         ) : (
-          <>
-            <section className="bento-card p-5">
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+            <div className="space-y-4 lg:space-y-6">
+              <section className="bento-card p-5">
               <div className="flex items-center gap-2 text-emerald">
                 <Layers className="h-4 w-4" />
                 <span className="text-xs font-semibold uppercase tracking-[0.12em]">
@@ -181,7 +182,9 @@ export default function BlueprintPage() {
                 )}
               </div>
             </section>
+            </div>
 
+            <div className="space-y-4 lg:space-y-6">
             {/* Level 2: Wins Vault (hidden until unlocked) */}
             {effectiveLevel >= 2 && (
               <WinsVaultCard
@@ -230,11 +233,12 @@ export default function BlueprintPage() {
             )}
 
             {effectiveLevel < 2 && (
-              <p className="px-2 text-center text-xs text-ink-muted">
+              <p className="bento-card px-5 py-6 text-center text-xs text-ink-muted">
                 More tools appear here gently as you build steady daily reps.
               </p>
             )}
-          </>
+            </div>
+          </div>
         )}
       </div>
     </PageTransition>

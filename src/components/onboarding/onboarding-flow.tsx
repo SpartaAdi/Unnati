@@ -219,7 +219,7 @@ export function OnboardingFlow({
 
   if (stage === "synthesizing") {
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col items-center justify-center px-6 py-12 text-center">
+      <main className="mx-auto flex min-h-screen w-full max-w-[440px] flex-col items-center justify-center px-6 py-12 text-center lg:max-w-xl">
         <div className="flex h-16 w-16 items-center justify-center rounded-3xl border border-indigo/20 bg-indigo-soft text-indigo shadow-xs">
           <Sparkles className="h-7 w-7 animate-pulse" />
         </div>
@@ -239,7 +239,7 @@ export function OnboardingFlow({
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-4 pb-8 safe-pt">
+    <main className="mx-auto flex min-h-screen w-full max-w-[440px] flex-col px-4 pb-12 safe-pt lg:max-w-xl lg:py-10">
       {/* Top Bar */}
       <header className="mb-5 flex items-center justify-between gap-3 pt-2">
         <div className="flex items-center gap-2.5">

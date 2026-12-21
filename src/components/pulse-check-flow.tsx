@@ -410,7 +410,7 @@ export function PulseCheckFlow({
       className={
         embedded
           ? "space-y-4 pb-6"
-          : "mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-4 pb-28 safe-pt"
+          : "mx-auto flex min-h-screen w-full max-w-[440px] flex-col px-4 pb-28 safe-pt lg:max-w-xl lg:py-10"
       }
     >
       {!embedded && (

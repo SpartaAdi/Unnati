@@ -211,6 +211,7 @@ export interface Database {
           hooponopono_script: string | null;
           evidence_win: string | null;
           tomorrow_anchor: string | null;
+          tomorrow_anchor_custom: boolean;
           created_at: string;
         };
         Insert: {
@@ -225,6 +226,7 @@ export interface Database {
           hooponopono_script?: string | null;
           evidence_win?: string | null;
           tomorrow_anchor?: string | null;
+          tomorrow_anchor_custom?: boolean;
           created_at?: string;
         };
         Update: {
@@ -239,6 +241,7 @@ export interface Database {
           hooponopono_script?: string | null;
           evidence_win?: string | null;
           tomorrow_anchor?: string | null;
+          tomorrow_anchor_custom?: boolean;
           created_at?: string;
         };
         Relationships: [];
@@ -342,6 +345,33 @@ export interface Database {
           push_subscription?: PushSubscriptionJson | null;
           last_sent_key?: string | null;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          endpoint: string;
+          subscription: PushSubscriptionJson;
+          device_label: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          endpoint: string;
+          subscription: PushSubscriptionJson;
+          device_label?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          endpoint?: string;
+          subscription?: PushSubscriptionJson;
+          device_label?: string;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -573,6 +603,8 @@ export type WeeklyReview = Database["public"]["Tables"]["weekly_reviews"]["Row"]
 export type ApiUsageLog = Database["public"]["Tables"]["api_usage_logs"]["Row"];
 export type ReminderSettings =
   Database["public"]["Tables"]["reminder_settings"]["Row"];
+export type PushSubscriptionRow =
+  Database["public"]["Tables"]["push_subscriptions"]["Row"];
 export type WinEntry = Database["public"]["Tables"]["wins_vault"]["Row"];
 export type MorningQuestion =
   Database["public"]["Tables"]["morning_questions"]["Row"];

@@ -1,12 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence } from "framer-motion";
 import { Compass, Plus, Sun, TrendingUp, User } from "lucide-react";
-import { QuickActionSheet } from "@/components/quick-action-sheet";
-import type { UnlockLevel } from "@/lib/unlocks";
 
 const LEFT_TABS = [
   { href: "/", label: "Today", icon: Sun },
@@ -58,68 +54,53 @@ function TabLink({
 }
 
 export function BottomNav({
-  effectiveLevel = 1,
-  activeDays = 0,
+  onOpenQuickCapture,
 }: {
-  effectiveLevel?: UnlockLevel;
-  activeDays?: number;
+  onOpenQuickCapture: () => void;
 }) {
   const pathname = usePathname();
-  const [sheetOpen, setSheetOpen] = useState(false);
 
   return (
-    <>
-      <nav
-        aria-label="Primary"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 safe-pb"
-      >
-        <div className="pointer-events-auto relative flex w-full max-w-[408px] items-center justify-between gap-1 rounded-[1.75rem] border border-border-subtle bg-surface/95 px-2 py-1.5 shadow-[0_10px_35px_rgba(0,0,0,0.09)] backdrop-blur-md">
-          <div className="flex flex-1 items-center justify-around">
-            {LEFT_TABS.map((tab) => (
-              <TabLink
-                key={tab.href}
-                href={tab.href}
-                label={tab.label}
-                icon={tab.icon}
-                active={isTabActive(pathname, tab.href)}
-              />
-            ))}
-          </div>
-
-          <div className="relative flex w-16 shrink-0 items-center justify-center">
-            <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              aria-label="Open quick capture menu"
-              className="absolute -top-8 flex h-14 w-14 items-center justify-center rounded-full bg-ink text-canvas shadow-[0_8px_24px_rgba(0,0,0,0.22)] ring-4 ring-canvas transition hover:scale-105 active:scale-95"
-            >
-              <Plus className="h-6 w-6" strokeWidth={2.5} />
-            </button>
-          </div>
-
-          <div className="flex flex-1 items-center justify-around">
-            {RIGHT_TABS.map((tab) => (
-              <TabLink
-                key={tab.href}
-                href={tab.href}
-                label={tab.label}
-                icon={tab.icon}
-                active={isTabActive(pathname, tab.href)}
-              />
-            ))}
-          </div>
+    <nav
+      aria-label="Primary"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 safe-pb lg:hidden"
+    >
+      <div className="pointer-events-auto relative flex w-full max-w-[408px] items-center justify-between gap-1 rounded-[1.75rem] border border-border-subtle bg-surface/95 px-2 py-1.5 shadow-[0_10px_35px_rgba(0,0,0,0.09)] backdrop-blur-md">
+        <div className="flex flex-1 items-center justify-around">
+          {LEFT_TABS.map((tab) => (
+            <TabLink
+              key={tab.href}
+              href={tab.href}
+              label={tab.label}
+              icon={tab.icon}
+              active={isTabActive(pathname, tab.href)}
+            />
+          ))}
         </div>
-      </nav>
 
-      <AnimatePresence>
-        {sheetOpen && (
-          <QuickActionSheet
-            onClose={() => setSheetOpen(false)}
-            effectiveLevel={effectiveLevel}
-            activeDays={activeDays}
-          />
-        )}
-      </AnimatePresence>
-    </>
+        <div className="relative flex w-16 shrink-0 items-center justify-center">
+          <button
+            type="button"
+            onClick={onOpenQuickCapture}
+            aria-label="Open quick capture menu"
+            className="absolute -top-8 flex h-14 w-14 items-center justify-center rounded-full bg-ink text-canvas shadow-[0_8px_24px_rgba(0,0,0,0.22)] ring-4 ring-canvas transition hover:scale-105 active:scale-95"
+          >
+            <Plus className="h-6 w-6" strokeWidth={2.5} />
+          </button>
+        </div>
+
+        <div className="flex flex-1 items-center justify-around">
+          {RIGHT_TABS.map((tab) => (
+            <TabLink
+              key={tab.href}
+              href={tab.href}
+              label={tab.label}
+              icon={tab.icon}
+              active={isTabActive(pathname, tab.href)}
+            />
+          ))}
+        </div>
+      </div>
+    </nav>
   );
 }

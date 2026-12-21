@@ -90,15 +90,15 @@
   body {
     background-color: var(--canvas);
     color: var(--ink);
-    overflow-x: hidden;
+    overflow-x: clip;
+    overflow-y: auto;
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior-y: none;
   }
 
   body {
     font-family: var(--font-sans);
     font-size: 15px;
-    min-height: 100dvh;
+    min-height: 100vh;
     transition:
       background-color 180ms ease,
       color 180ms ease;

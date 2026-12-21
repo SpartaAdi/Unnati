@@ -2,14 +2,15 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowRight, Sparkles, Wind } from "lucide-react";
+import { ArrowRight, Wind } from "lucide-react";
 import { useAppData } from "@/components/app-data-provider";
-import { Define } from "@/components/define";
 import { EveningCheckinCard } from "@/components/evening-checkin-card";
+import { FocusForTomorrowCard } from "@/components/focus-for-tomorrow-card";
 import { MilestoneToast } from "@/components/milestone-toast";
+import { MoodProgressRing } from "@/components/mood-progress-ring";
+import { MoodReflectionHistory } from "@/components/mood-reflection-history";
 import { MorningQuestionCard } from "@/components/morning-question-card";
 import { MorningReadCard } from "@/components/morning-read-card";
-import { MoodReflectionHistory } from "@/components/mood-reflection-history";
 import { PageHeader } from "@/components/page-header";
 import { PageTransition } from "@/components/page-transition";
 import { SprintGraduationModal } from "@/components/sprint-graduation-modal";
@@ -119,9 +120,29 @@ export default function TodayPage() {
   const focusText = latestCheckin?.tomorrow_anchor
     ? cleanText(latestCheckin.tomorrow_anchor)
     : null;
+  const focusIsCustom = Boolean(latestCheckin?.tomorrow_anchor_custom);
   const groundingBelief = profile?.rfba_map?.new_beliefs?.[0]
     ? cleanText(profile.rfba_map.new_beliefs[0])
     : null;
+
+  const focusActions = (
+    <div className="flex flex-wrap gap-2">
+      <ToughMomentPrime
+        dailyRule={focusText}
+        groundingBelief={groundingBelief}
+      />
+      {effectiveLevel >= 3 && (
+        <Link
+          href="/calm"
+          prefetch={true}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-subtle bg-canvas px-4 text-xs font-semibold text-ink transition active:scale-95"
+        >
+          <Wind className="h-3.5 w-3.5 text-emerald" />
+          Solo Calm
+        </Link>
+      )}
+    </div>
+  );
 
   const deckItems: AdaptiveItem[] = [
     ...(profile
@@ -174,37 +195,9 @@ export default function TodayPage() {
       doneLabel: "Focus practiced",
       completed: false,
       content: (
-        <section className="bento-card p-5">
-          <div className="flex items-center gap-2 text-indigo">
-            <Sparkles className="h-4 w-4" />
-            <span className="text-xs font-semibold uppercase tracking-[0.12em]">
-              <Define term="Today's 1 Focus">Today&apos;s 1 Focus</Define>
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-ink-muted">
-            One small rule from last night&apos;s check-in to practice today.
-          </p>
-          <p className="privacy-blur mt-3 text-lg font-semibold leading-snug tracking-tight text-ink">
-            {focusText ??
-              "Finish tonight's check-in to set tomorrow's single focus."}
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <ToughMomentPrime
-              dailyRule={focusText}
-              groundingBelief={groundingBelief}
-            />
-            {effectiveLevel >= 3 && (
-              <Link
-                href="/calm"
-                prefetch={true}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-border-subtle bg-canvas px-4 text-xs font-semibold text-ink transition active:scale-95"
-              >
-                <Wind className="h-3.5 w-3.5 text-emerald" />
-                Solo Calm
-              </Link>
-            )}
-          </div>
-        </section>
+        <FocusForTomorrowCard mode={mode} latestCheckin={latestCheckin}>
+          {focusActions}
+        </FocusForTomorrowCard>
       ),
     },
     {
@@ -223,6 +216,9 @@ export default function TodayPage() {
       ),
     },
   ];
+
+  // On desktop, Today's 1 Focus lives permanently in the right rail, so left column focuses on active habits.
+  const desktopDeckItems = deckItems.filter((item) => item.id !== "workday_focus");
 
   return (
     <PageTransition>
@@ -248,7 +244,7 @@ export default function TodayPage() {
         />
       )}
 
-      <div className="space-y-4 pb-6">
+      <div className="space-y-4 pb-6 lg:space-y-6">
         <PageHeader
           eyebrow={dateLabel}
           title={greeting}
@@ -258,7 +254,7 @@ export default function TodayPage() {
             <Link
               href="/me#growth-center"
               prefetch={true}
-              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-3 py-1 text-[11px] font-semibold text-ink-secondary transition hover:text-ink active:scale-95"
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-3 py-1 text-[11px] font-semibold text-ink-secondary transition hover:text-ink active:scale-95 lg:hidden"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-emerald" />
               Level {xpLevel.level} · {xpLevel.name}
@@ -267,54 +263,85 @@ export default function TodayPage() {
           infoTitle="Your calm daily space"
           infoBullets={[
             "Only one habit opens at a time based on the time of day.",
-            "Tap the center + button anytime to log a 2-tap Mood Check.",
+            "Tap the center + button anytime to log a Mood Check with reflection.",
             "Completed habits tuck neatly into green check pills below.",
           ]}
         />
 
         {!loaded && !profile ? (
-          <div className="space-y-3" aria-busy="true">
-            <div className="bento-card h-40 animate-pulse" />
-            <div className="bento-card h-14 animate-pulse" />
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(320px,1fr)]" aria-busy="true">
+            <div className="bento-card h-56 animate-pulse" />
+            <div className="space-y-4">
+              <div className="bento-card h-32 animate-pulse" />
+              <div className="bento-card h-28 animate-pulse" />
+            </div>
           </div>
         ) : (
           <>
-            {/* Slim Today's 1 Focus strip (only when set) + tiny mood counter pill */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {focusText ? (
-                <div className="min-w-0 flex-1 rounded-2xl border border-indigo/20 bg-indigo-soft px-3.5 py-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-indigo">
-                    Today&apos;s 1 Focus
-                  </p>
-                  <p className="privacy-blur truncate text-xs font-semibold text-ink">
-                    {focusText}
-                  </p>
-                </div>
-              ) : (
-                <span className="text-xs font-medium text-ink-muted">
-                  Use <strong className="font-semibold text-ink">+</strong> below
-                  for quick mood checks
-                </span>
-              )}
+            {/* MOBILE LAYOUT (< lg): unchanged calm single-column experience */}
+            <div className="space-y-4 lg:hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {focusText ? (
+                  <div className="min-w-0 flex-1 rounded-2xl border border-indigo/20 bg-indigo-soft px-3.5 py-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-indigo">
+                      Today&apos;s 1 Focus ·{" "}
+                      <span className={focusIsCustom ? "text-emerald" : "text-indigo"}>
+                        {focusIsCustom ? "Custom focus" : "Suggested by Unnati"}
+                      </span>
+                    </p>
+                    <p className="privacy-blur truncate text-xs font-semibold text-ink">
+                      {focusText}
+                    </p>
+                  </div>
+                ) : (
+                  <span className="text-xs font-medium text-ink-muted">
+                    Use <strong className="font-semibold text-ink">+</strong> below
+                    for quick mood checks
+                  </span>
+                )}
 
-              <span className="shrink-0 rounded-full border border-border-subtle bg-surface px-3 py-1.5 text-[11px] font-semibold tabular-nums text-ink-secondary">
-                {todayPulses.length}/{dailySlotGoal} mood check
-                {dailySlotGoal === 1 ? "" : "s"}
-              </span>
+                <span className="shrink-0 rounded-full border border-border-subtle bg-surface px-3 py-1.5 text-[11px] font-semibold tabular-nums text-ink-secondary">
+                  {todayPulses.length}/{dailySlotGoal} mood check
+                  {dailySlotGoal === 1 ? "" : "s"}
+                </span>
+              </div>
+
+              <TodayAdaptiveDeck
+                showWelcomeBack={showWelcomeBack}
+                items={deckItems}
+              />
+
+              <MoodReflectionHistory pulses={todayPulses} />
             </div>
 
-            {/* Time-Aware Single-Focus Accordion */}
-            <TodayAdaptiveDeck
-              showWelcomeBack={showWelcomeBack}
-              items={deckItems}
-            />
+            {/* DESKTOP LAYOUT (>= lg): 2-Column 65% / 35% Grid */}
+            <div className="hidden lg:grid lg:grid-cols-[minmax(0,1.85fr)_minmax(320px,1fr)] lg:items-start lg:gap-6">
+              <div className="space-y-4">
+                <TodayAdaptiveDeck
+                  showWelcomeBack={showWelcomeBack}
+                  items={desktopDeckItems}
+                />
+              </div>
 
-            {/* Expandable 3-hour reflections & AI reviews (respects Privacy Blur) */}
-            <MoodReflectionHistory pulses={todayPulses} />
+              <aside className="space-y-4">
+                <FocusForTomorrowCard mode={mode} latestCheckin={latestCheckin}>
+                  {focusActions}
+                </FocusForTomorrowCard>
+
+                <MoodProgressRing
+                  completed={todayPulses.length}
+                  goal={dailySlotGoal}
+                  positiveCount={positiveCount}
+                  negativeCount={negativeCount}
+                />
+
+                <MoodReflectionHistory pulses={todayPulses} />
+              </aside>
+            </div>
 
             {/* Single subtle borderless unlock link at very bottom */}
             {nextUnlock && (
-              <div className="pt-3 text-center">
+              <div className="pt-3 text-center lg:text-left">
                 <Link
                   href="/me#growth-center"
                   prefetch={true}

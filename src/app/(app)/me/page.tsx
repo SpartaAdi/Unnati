@@ -53,7 +53,7 @@ export default function MePage() {
 
   return (
     <PageTransition>
-      <div className="space-y-4 pb-6">
+      <div className="space-y-4 pb-6 lg:space-y-6">
         <PageHeader
           eyebrow={`Dossier v${profile?.version ?? 1}`}
           title="Me"
@@ -72,19 +72,22 @@ export default function MePage() {
             <div className="bento-card h-32 animate-pulse" />
           </div>
         ) : (
-          <>
-            <GrowthCenterCard
-              profile={profile}
-              xp={xpTotal}
-              streakDays={streakDays}
-            />
+          <div className="space-y-4 lg:space-y-6">
+            <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+              <GrowthCenterCard
+                profile={profile}
+                xp={xpTotal}
+                streakDays={streakDays}
+              />
 
-            <LifePillarsCard
-              scores={profile?.hrcm_scores ?? {}}
-              evolution={evolution}
-              activePillar={profile?.active_pillar}
-            />
+              <LifePillarsCard
+                scores={profile?.hrcm_scores ?? {}}
+                evolution={evolution}
+                activePillar={profile?.active_pillar}
+              />
+            </div>
 
+            <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
             {/* 30-Day Focus Pillar */}
             <section className="bento-card p-5">
               <div className="flex items-center justify-between gap-2">
@@ -130,7 +133,9 @@ export default function MePage() {
                 ))}
               </div>
             </section>
+            </div>
 
+            <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
             <section className="bento-card p-5">
               <div className="mb-3 flex items-center gap-2 text-amber">
                 <AlertTriangle className="h-4 w-4" />
@@ -180,7 +185,7 @@ export default function MePage() {
               </div>
             </section>
 
-            <section className="bento-card p-5">
+            <section className="bento-card p-5 lg:col-span-2">
               <div className="mb-3 flex items-center gap-2 text-indigo">
                 <Eye className="h-4 w-4" />
                 <h2 className="text-sm font-semibold text-ink">
@@ -201,12 +206,15 @@ export default function MePage() {
                 ))}
               </div>
             </section>
+            </div>
 
+            <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
             {profile && (
               <RfbaEditor profileId={profile.id} initialMap={rfba} mode={mode} />
             )}
 
-            <EvolutionTimeline entries={evolution} />
+            <div className="space-y-4 lg:space-y-6">
+              <EvolutionTimeline entries={evolution} />
 
             {archivedSprints.length > 0 && (
               <section className="bento-card space-y-3 p-5">
@@ -237,9 +245,13 @@ export default function MePage() {
                 ))}
               </section>
             )}
+            </div>
+            </div>
 
-            <SearchableGlossary />
+            <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+              <SearchableGlossary />
 
+              <div className="space-y-4 lg:space-y-6">
             <section id="settings" className="bento-card space-y-5 p-5">
               <div>
                 <h2 className="text-sm font-semibold text-ink">Settings</h2>
@@ -397,7 +409,9 @@ export default function MePage() {
                 )}
               </div>
             </section>
-          </>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </PageTransition>

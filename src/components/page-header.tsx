@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Eye, EyeOff, HelpCircle, Info, X } from "lucide-react";
 import { AskUnnatiSheet } from "@/components/ask-unnati-sheet";
 import { usePrivacy } from "@/components/privacy-provider";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 const emptySubscribe = () => () => {};
 
@@ -37,6 +38,8 @@ export function PageHeader({
   );
   const { blurred, toggleBlur } = usePrivacy();
 
+  useBodyScrollLock(infoOpen);
+
   useEffect(() => {
     if (!infoOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -62,7 +65,7 @@ export function PageHeader({
           </div>
           <h1
             className={`mt-1 truncate font-bold leading-tight tracking-tight text-ink ${
-              compactTitle ? "text-[24px]" : "text-[28px]"
+              compactTitle ? "text-[24px] lg:text-[30px]" : "text-[28px] lg:text-[32px]"
             }`}
           >
             {title}
@@ -70,8 +73,8 @@ export function PageHeader({
           {meta && <div className="mt-1.5">{meta}</div>}
         </div>
 
-        {/* Always-visible side-by-side header controls: i · ? · Eye */}
-        <div className="flex shrink-0 items-center gap-1.5">
+        {/* Mobile-only side-by-side header controls (desktop uses left sidebar utility row) */}
+        <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
           <button
             type="button"
             onClick={() => setInfoOpen(true)}

@@ -1,11 +1,15 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
-import type { Database } from "@/types/database";
+import type { Database, PushSubscriptionJson } from "@/types/database";
 import { evaluateDueReminder } from "@/lib/reminders/schedule";
 import { isVapidConfigured, sendMoodCheckPush } from "@/lib/reminders/push";
 
-function verifyCronSecret(request: Request): { ok: boolean; status?: number; error?: string } {
+function verifyCronSecret(request: Request): {
+  ok: boolean;
+  status?: number;
+  error?: string;
+} {
   const expected = process.env.CRON_SECRET;
   if (!expected) {
     return {
@@ -68,14 +72,38 @@ async function handleCron(request: Request) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { data: rows, error } = await admin
-    .from("reminder_settings")
-    .select("*")
-    .eq("enabled", true)
-    .not("push_subscription", "is", null);
+  const [{ data: rows, error }, { data: subRows, error: subError }] =
+    await Promise.all([
+      admin.from("reminder_settings").select("*").eq("enabled", true),
+      admin
+        .from("push_subscriptions")
+        .select("id, user_id, endpoint, subscription, device_label"),
+    ]);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+  if (subError) {
+    return NextResponse.json({ error: subError.message }, { status: 500 });
+  }
+
+  const subsByUser = new Map<
+    string,
+    Array<{
+      id: string | null;
+      device_label: string;
+      subscription: PushSubscriptionJson;
+    }>
+  >();
+
+  for (const sub of subRows ?? []) {
+    const list = subsByUser.get(sub.user_id) ?? [];
+    list.push({
+      id: sub.id,
+      device_label: sub.device_label,
+      subscription: sub.subscription,
+    });
+    subsByUser.set(sub.user_id, list);
   }
 
   const now = new Date();
@@ -87,7 +115,16 @@ async function handleCron(request: Request) {
 
   for (const row of rows ?? []) {
     checked += 1;
-    if (!row.push_subscription) continue;
+
+    const userTargets = subsByUser.get(row.user_id) ?? [];
+    if (userTargets.length === 0 && row.push_subscription) {
+      userTargets.push({
+        id: null,
+        device_label: "Legacy Device",
+        subscription: row.push_subscription,
+      });
+    }
+    if (userTargets.length === 0) continue;
 
     const due = evaluateDueReminder({
       now,
@@ -122,14 +159,50 @@ async function handleCron(request: Request) {
       continue;
     }
 
-    const result = await sendMoodCheckPush(row.push_subscription, {
-      isNag: due.isNag,
-      attempt: due.attempt,
-      slot: due.slot,
-    });
+    // Fan out to ALL connected devices (macOS + iPhone simultaneously).
+    const outcomes = await Promise.all(
+      userTargets.map(async (target) => {
+        const result = await sendMoodCheckPush(target.subscription, {
+          isNag: due.isNag,
+          attempt: due.attempt,
+          slot: due.slot,
+        });
 
-    if (result.ok) {
-      sent += 1;
+        if (result.ok) {
+          sent += 1;
+        } else if (result.expired) {
+          cleanedExpired += 1;
+          if (target.id) {
+            await admin
+              .from("push_subscriptions")
+              .delete()
+              .eq("id", target.id);
+          } else {
+            await admin
+              .from("reminder_settings")
+              .update({
+                push_subscription: null,
+                updated_at: now.toISOString(),
+              })
+              .eq("user_id", row.user_id);
+          }
+        } else if (result.error) {
+          errors.push(
+            JSON.stringify({
+              user_id: row.user_id,
+              device: target.device_label,
+              error: result.error,
+              statusCode: result.statusCode ?? null,
+              body: result.body ?? null,
+            }),
+          );
+        }
+
+        return result;
+      }),
+    );
+
+    if (outcomes.some((o) => o.ok)) {
       await admin
         .from("reminder_settings")
         .update({
@@ -137,25 +210,6 @@ async function handleCron(request: Request) {
           updated_at: now.toISOString(),
         })
         .eq("user_id", row.user_id);
-    } else if (result.expired) {
-      cleanedExpired += 1;
-      await admin
-        .from("reminder_settings")
-        .update({
-          push_subscription: null,
-          enabled: false,
-          updated_at: now.toISOString(),
-        })
-        .eq("user_id", row.user_id);
-    } else if (result.error) {
-      errors.push(
-        JSON.stringify({
-          user_id: row.user_id,
-          error: result.error,
-          statusCode: result.statusCode ?? null,
-          body: result.body ?? null,
-        }),
-      );
     }
   }
 

@@ -140,6 +140,7 @@ export const SAMPLE_CHECKIN: DailyCheckin = {
   hooponopono_script: "60-Sec Reset: Slow breath, release blame, return calm.",
   evidence_win: "Held my boundary without over-explaining.",
   tomorrow_anchor: "Take one quiet hour before opening messages.",
+  tomorrow_anchor_custom: false,
   created_at: "2026-12-19T20:00:00.000Z",
 };
 

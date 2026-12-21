@@ -7,6 +7,7 @@ import { Activity, ArrowLeft, ShieldAlert, X } from "lucide-react";
 import { PulseCheckFlow } from "@/components/pulse-check-flow";
 import { SosResetFlow } from "@/components/sos-reset-flow";
 import { LEVEL_THRESHOLDS, type UnlockLevel } from "@/lib/unlocks";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 type SheetView = "menu" | "pulse" | "reset";
 
@@ -24,6 +25,8 @@ export function QuickActionSheet({
   const [view, setView] = useState<SheetView>("menu");
   const sosUnlocked = effectiveLevel >= 2;
 
+  useBodyScrollLock(true);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -38,21 +41,21 @@ export function QuickActionSheet({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.16 }}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 backdrop-blur-[2px] lg:items-center lg:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Quick actions"
       onClick={onClose}
     >
       <motion.div
-        initial={{ y: 64, opacity: 0.85 }}
+        initial={{ y: 40, opacity: 0.85 }}
         animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 64, opacity: 0 }}
+        exit={{ y: 40, opacity: 0 }}
         transition={{ type: "spring", stiffness: 420, damping: 34 }}
-        className="flex max-h-[88dvh] w-full max-w-[440px] flex-col rounded-t-[2rem] border border-border-subtle bg-surface px-5 pt-3 pb-7 shadow-[0_-12px_40px_rgba(0,0,0,0.16)] safe-pb"
+        className="flex max-h-[88dvh] w-full max-w-[440px] flex-col rounded-t-[2rem] border border-border-subtle bg-surface px-5 pt-3 pb-7 shadow-[0_-12px_40px_rgba(0,0,0,0.16)] safe-pb lg:max-h-[86vh] lg:max-w-xl lg:rounded-[2rem] lg:px-6 lg:py-6 lg:shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-4 h-1.5 w-11 shrink-0 rounded-full bg-border-strong" />
+        <div className="mx-auto mb-4 h-1.5 w-11 shrink-0 rounded-full bg-border-strong lg:hidden" />
 
         <div className="mb-4 flex shrink-0 items-center justify-between">
           <div className="flex items-center gap-2">
