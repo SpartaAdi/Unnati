@@ -1,4 +1,4 @@
-import { test as base, expect } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
 
 /** Every test fails on a console error or an uncaught page error. */
 export const test = base.extend<{ expectedErrors: RegExp[]; watchErrors: void }>({
@@ -16,5 +16,13 @@ export const test = base.extend<{ expectedErrors: RegExp[]; watchErrors: void }>
     { auto: true },
   ],
 });
+
+/** Wait until React has taken over the page. Changing the page before that is a false error. */
+export async function started(page: Page) {
+  await page.waitForFunction(() => {
+    const el = document.querySelector("section[data-tab]");
+    return !!el && Object.keys(el).some((k) => k.startsWith("__reactProps"));
+  });
+}
 
 export { expect };

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./test";
+import { expect, started, test } from "./test";
 
 const TABS = ["Today", "Blueprint", "Trends", "Me"] as const;
 const isPhone = (page: Page) => page.viewportSize()!.width < 1024;
@@ -44,6 +44,7 @@ test("tabs switch at once, change the address and use no network", async ({ page
 
 test("Back returns to the last tab, and each tab keeps its place", async ({ page }) => {
   await page.goto("/blueprint", { waitUntil: "networkidle" });
+  await started(page);
   const requests: string[] = [];
   page.on("request", (r) => requests.push(r.url()));
   await page.evaluate(() => {
@@ -97,6 +98,7 @@ test("the layout fits the device", async ({ page }) => {
 test("pages scroll down only, all the way", async ({ page }) => {
   for (const path of ["/today", "/blueprint", "/trends", "/me"]) {
     await page.goto(path);
+    await started(page);
     await page.evaluate(() => {
       const section = [...document.querySelectorAll<HTMLElement>("section[data-tab]")].find((s) => s.offsetParent)!;
       const tall = document.createElement("div");
