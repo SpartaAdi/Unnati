@@ -20,7 +20,10 @@ export function Dialog({
 
   useEffect(() => {
     const dialog = ref.current;
-    if (open && !dialog?.open) dialog?.showModal();
+    if (open && dialog && !dialog.open) {
+      dialog.showModal();
+      dialog.querySelector("textarea")?.focus();
+    }
     if (!open && dialog?.open) dialog.close();
   }, [open]);
 

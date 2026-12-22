@@ -1,8 +1,14 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
 import { TABS } from "@/lib/tabs";
+import { Icon } from "./icons";
+import { useQuickActions } from "./quick-actions";
 import { SyncLine } from "./sync-line";
 import { TabLink } from "./tab-link";
 
 export function Sidebar() {
+  const actions = useQuickActions();
   return (
     <div
       data-testid="sidebar"
@@ -14,7 +20,15 @@ export function Sidebar() {
           उन्नति
         </span>
       </p>
-      <nav aria-label="Main" className="mt-8 flex flex-col gap-2">
+      <div className="mt-8 flex flex-col gap-2">
+        {actions.map((action) => (
+          <Button key={action.id} onClick={action.open} className="gap-2 px-4">
+            <Icon name="plus" size={20} />
+            {action.label}
+          </Button>
+        ))}
+      </div>
+      <nav aria-label="Main" className="mt-6 flex flex-col gap-2">
         {TABS.map((tab) => (
           <TabLink
             key={tab}

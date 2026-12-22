@@ -8,6 +8,7 @@ import { Welcome } from "@/features/sign-in/welcome";
 import { DataProvider, useSession } from "@/lib/data-provider";
 import { TABS, type Tab } from "@/lib/tabs";
 import { Dock } from "./dock";
+import { QuickActionsProvider } from "./quick-actions";
 import { Sidebar } from "./sidebar";
 import { TabProvider, useTab } from "./tab-context";
 
@@ -40,16 +41,19 @@ export function AppShell({ initialTab }: { initialTab: Tab }) {
 
 function Frame({ initialTab }: { initialTab: Tab }) {
   const { status } = useSession();
-  if (status === "signed_out" || status === "no_storage") return <Welcome canSave={status === "signed_out"} />;
+  if (status === "signed_out" || status === "no_storage")
+    return <Welcome canSave={status === "signed_out"} />;
   return (
     <TabProvider initialTab={initialTab}>
-      <div className="lg:flex">
-        <Sidebar />
-        <main className="min-w-0 flex-1 pb-[calc(124px+env(safe-area-inset-bottom))] lg:pb-16">
-          <Screens />
-        </main>
-      </div>
-      <Dock />
+      <QuickActionsProvider>
+        <div className="lg:flex">
+          <Sidebar />
+          <main className="min-w-0 flex-1 pb-[calc(124px+env(safe-area-inset-bottom))] lg:pb-16">
+            <Screens />
+          </main>
+        </div>
+        <Dock />
+      </QuickActionsProvider>
     </TabProvider>
   );
 }

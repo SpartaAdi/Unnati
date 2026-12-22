@@ -19,17 +19,17 @@ export function SyncLine({ className = "" }: { className?: string }) {
   return (
     <div className={`text-[15px] text-muted ${className}`}>
       <div data-testid="sync-line" role="status">
-      {needsSignIn ? (
-        <button
-          type="button"
-          onClick={() => setAsking(true)}
-          className="min-h-11 font-semibold text-ink underline underline-offset-4"
-        >
-          Sign in to sync
-        </button>
-      ) : (
-        text
-      )}
+        {needsSignIn ? (
+          <button
+            type="button"
+            onClick={() => setAsking(true)}
+            className="min-h-11 font-semibold text-ink underline underline-offset-4"
+          >
+            Sign in to sync
+          </button>
+        ) : (
+          text
+        )}
       </div>
       <Dialog open={asking} onClose={() => setAsking(false)} title="Sign in to sync">
         <SignInForm onDone={() => setAsking(false)} />

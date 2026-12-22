@@ -15,7 +15,7 @@ export const FAILED_REQUEST = /Failed to load resource/;
 
 /** Every test starts signed in, with an empty account, and fails on a console error or an uncaught page error. */
 export const test = base.extend<
-  { signedIn: boolean; expectedErrors: RegExp[]; watchErrors: void },
+  { signedIn: boolean; expectedErrors: RegExp[]; watchErrors: void; otherDevice(): Promise<Page> },
   { supabase: FakeSupabase }
 >({
   supabase: [
@@ -39,6 +39,27 @@ export const test = base.extend<
   context: async ({ context, supabase }, provide) => {
     await connect(context, supabase);
     await provide(context);
+  },
+  /** A second browser signed in to the same account. */
+  otherDevice: async (
+    { browser, supabase, storageState, contextOptions, viewport, isMobile, hasTouch },
+    provide,
+  ) => {
+    const opened: BrowserContext[] = [];
+    await provide(async () => {
+      const context = await browser.newContext({
+        ...contextOptions,
+        viewport,
+        isMobile,
+        hasTouch,
+        storageState,
+        serviceWorkers: "block",
+      });
+      opened.push(context);
+      await connect(context, supabase);
+      return context.newPage();
+    });
+    for (const context of opened) await context.close();
   },
   expectedErrors: [[], { option: true }],
   watchErrors: [

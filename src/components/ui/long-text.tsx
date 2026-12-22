@@ -13,6 +13,7 @@ const TYPE = "col-start-1 row-start-1 min-w-0 whitespace-pre-wrap break-words px
  */
 export function LongText({
   draftKey,
+  initialText = "",
   label,
   hint,
   max = 1500,
@@ -20,6 +21,8 @@ export function LongText({
   submitLabel,
 }: {
   draftKey: string;
+  /** Shown when there is no draft. */
+  initialText?: string;
   label: string;
   hint?: string;
   max?: number;
@@ -29,7 +32,7 @@ export function LongText({
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
   const saving = useRef(false);
-  const [initial] = useState(() => readDraft(draftKey));
+  const [initial] = useState(() => readDraft(draftKey) || initialText);
   const [text, setText] = useState(initial);
   const [failed, setFailed] = useState(false);
   const over = [...text].length - max;
