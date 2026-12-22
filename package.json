@@ -10,7 +10,7 @@
     "lint": "eslint --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "build:e2e": "NEXT_PUBLIC_DEV_KIT=1 next build",
+    "build:e2e": "NEXT_PUBLIC_DEV_KIT=1 NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54329 NEXT_PUBLIC_SUPABASE_ANON_KEY=test next build",
     "e2e": "playwright test --trace off"
   },
   "dependencies": {

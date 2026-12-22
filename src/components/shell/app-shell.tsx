@@ -4,6 +4,8 @@ import { BlueprintScreen } from "@/features/blueprint/blueprint-screen";
 import { MeScreen } from "@/features/me/me-screen";
 import { TodayScreen } from "@/features/today/today-screen";
 import { TrendsScreen } from "@/features/trends/trends-screen";
+import { Welcome } from "@/features/sign-in/welcome";
+import { DataProvider, useSession } from "@/lib/data-provider";
 import { TABS, type Tab } from "@/lib/tabs";
 import { Dock } from "./dock";
 import { Sidebar } from "./sidebar";
@@ -30,10 +32,20 @@ function Screens() {
 
 export function AppShell({ initialTab }: { initialTab: Tab }) {
   return (
+    <DataProvider>
+      <Frame initialTab={initialTab} />
+    </DataProvider>
+  );
+}
+
+function Frame({ initialTab }: { initialTab: Tab }) {
+  const { status } = useSession();
+  if (status === "signed_out" || status === "no_storage") return <Welcome canSave={status === "signed_out"} />;
+  return (
     <TabProvider initialTab={initialTab}>
       <div className="lg:flex">
         <Sidebar />
-        <main className="min-w-0 flex-1 pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-16">
+        <main className="min-w-0 flex-1 pb-[calc(124px+env(safe-area-inset-bottom))] lg:pb-16">
           <Screens />
         </main>
       </div>

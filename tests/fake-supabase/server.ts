@@ -21,7 +21,7 @@ const name = (s: string) => {
 };
 const encode = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
 
-export async function startFakeSupabase(port = 54329) {
+export async function startFakeSupabase(port = 0) {
   const db = await openTestDb();
   let mode: Mode = "ok";
   let refresh = new Map<string, string>();
@@ -161,6 +161,8 @@ export async function startFakeSupabase(port = 54329) {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     db,
     requests,
+    /** A session as the browser stores it. */
+    session: (email: string) => session(USERS[email]),
     setMode: (next: Mode) => void (mode = next),
     close: async () => {
       server.closeAllConnections();
@@ -168,9 +170,4 @@ export async function startFakeSupabase(port = 54329) {
       await db.close();
     },
   };
-}
-
-if (process.argv[1]?.endsWith("fake-supabase/server.ts")) {
-  const { url } = await startFakeSupabase();
-  console.log(`fake Supabase on ${url}`);
 }

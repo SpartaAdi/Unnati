@@ -1,4 +1,5 @@
 import { TABS } from "@/lib/tabs";
+import { SyncLine } from "./sync-line";
 import { TabLink } from "./tab-link";
 
 export function Sidebar() {
@@ -22,6 +23,7 @@ export function Sidebar() {
           />
         ))}
       </nav>
+      <SyncLine className="mt-auto px-3.5 pt-6" />
     </div>
   );
 }

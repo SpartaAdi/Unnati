@@ -1,0 +1,173 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { canStore, forgetSession, getClient, lastUser, signInWith, USER_KEY } from "./auth/session";
+import { DEFAULT_TIME_ZONE, isTimeZone } from "./day";
+import type { RecordOf, TableName } from "./records";
+import { dayId, openStore, type LocalStore } from "./store/local-store";
+import { createSync, type Sync, type SyncState } from "./sync/sync";
+
+type Status = "unknown" | "signed_out" | "ready" | "no_storage";
+interface Open {
+  userId: string;
+  store: LocalStore;
+  sync: Sync;
+  stop(): void;
+}
+interface Session {
+  status: Status;
+  sync: SyncState;
+  needsSignIn: boolean;
+  /** Returns what went wrong, in plain words, or null. */
+  signIn(email: string, password: string): Promise<string | null>;
+  /** With entries still waiting it does nothing and says how many, unless forced. */
+  signOut(force?: boolean): Promise<{ waiting: number }>;
+}
+
+const SessionContext = createContext<Session | null>(null);
+const OpenContext = createContext<Open | null>(null);
+
+export function DataProvider({ children }: { children: React.ReactNode }) {
+  const [status, setStatus] = useState<Status>("unknown");
+  const [sync, setSync] = useState<SyncState>("waiting");
+  const [open, setOpen] = useState<Open | null>(null);
+  const current = useRef<Open | null>(null);
+
+  const enter = useCallback(async (userId: string) => {
+    try {
+      const store = await openStore(userId);
+      const engine = createSync({
+        store,
+        client: getClient(),
+        userId,
+        onState: (state) => current.current?.store === store && setSync(state),
+      });
+      current.current = { userId, store, sync: engine, stop: () => {} };
+      current.current.stop = engine.start();
+      setOpen(current.current);
+      setStatus("ready");
+    } catch {
+      setStatus("no_storage");
+    }
+  }, []);
+
+  useEffect(() => {
+    let left = false;
+    void (async () => {
+      const storable = await canStore();
+      if (left) return;
+      const user = storable ? lastUser() : null;
+      if (user) await enter(user);
+      else setStatus(storable ? "signed_out" : "no_storage");
+      if (left) leave();
+    })();
+    function leave() {
+      current.current?.stop();
+      current.current?.store.close();
+      current.current = null;
+    }
+    // Signed in or out in another tab.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === USER_KEY && event.newValue !== event.oldValue) window.location.reload();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      left = true;
+      window.removeEventListener("storage", onStorage);
+      leave();
+    };
+  }, [enter]);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const result = await signInWith(email, password);
+      if ("problem" in result) return result.problem;
+      const here = current.current;
+      if (here && here.userId !== result.id) {
+        await getClient().auth.signOut({ scope: "local" });
+        return "That's a different account. Sign out first.";
+      }
+      if (here) await here.sync.now();
+      else {
+        localStorage.setItem(USER_KEY, result.id);
+        void navigator.storage?.persist?.();
+        await enter(result.id);
+      }
+      return null;
+    },
+    [enter],
+  );
+
+  const signOut = useCallback(async (force = false) => {
+    const here = current.current;
+    if (!here) return { waiting: 0 };
+    if (!force) {
+      if ((await here.store.outbox()).length) await here.sync.now();
+      const waiting = (await here.store.outbox()).length;
+      if (waiting) return { waiting };
+    }
+    here.stop();
+    current.current = null;
+    await Promise.all([forgetSession(), here.store.destroy()]);
+    setOpen(null);
+    setStatus("signed_out");
+    return { waiting: 0 };
+  }, []);
+
+  const session = useMemo(
+    () => ({ status, sync, needsSignIn: status === "ready" && sync === "signed_out", signIn, signOut }),
+    [status, sync, signIn, signOut],
+  );
+  return (
+    <SessionContext value={session}>
+      <OpenContext value={open}>{children}</OpenContext>
+    </SessionContext>
+  );
+}
+
+export function useSession(): Session {
+  const session = useContext(SessionContext);
+  if (!session) throw new Error("useSession needs DataProvider");
+  return session;
+}
+
+const NONE: never[] = [];
+const never = () => () => {};
+
+/** Saved entries, oldest first. Updates by itself, whichever device or tab made the change. */
+export function useRecords<T extends TableName>(table: T): RecordOf<T>[] {
+  const store = useContext(OpenContext)?.store;
+  return useSyncExternalStore(
+    store?.subscribe ?? never,
+    () => store?.all(table) ?? NONE,
+    () => NONE,
+  );
+}
+
+export function useStore(): Pick<LocalStore, "put" | "remove"> {
+  const open = useContext(OpenContext);
+  return useMemo(() => {
+    const ready = () => {
+      if (!open) throw new Error("Not signed in");
+      return open.store;
+    };
+    return {
+      put: async (table, record) => ready().put(table, record),
+      remove: async (table, id) => ready().remove(table, id),
+    };
+  }, [open]);
+}
+
+/** The one row of settings, the same on every device. */
+export function useSettings() {
+  const userId = useContext(OpenContext)?.userId;
+  const { put } = useStore();
+  const saved = useRecords("app_settings")[0];
+  const zone = saved?.time_zone;
+  return {
+    timeZone: zone && isTimeZone(zone) ? zone : DEFAULT_TIME_ZONE,
+    async change(fields: Partial<RecordOf<"app_settings">>) {
+      if (userId) await put("app_settings", { ...fields, id: await dayId(userId, "app_settings", "only") });
+    },
+  };
+}
