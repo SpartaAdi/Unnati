@@ -1,0 +1,135 @@
+/** The shape of everything that is saved. Matches supabase/migrations. */
+import type { LocalDate } from "./day";
+
+export type Pillar = "health" | "relationships" | "career" | "money";
+type Time = string;
+
+export interface Base {
+  id: string;
+  local_date: LocalDate;
+  created_at: Time;
+  updated_at: Time;
+  deleted_at: Time | null;
+}
+
+interface Content {
+  app_settings: {
+    time_zone: string;
+    slot_times: string[];
+    unlock_all: boolean;
+    onboarded_at: Time;
+    memory: string;
+  };
+  profiles: {
+    version: number;
+    pillar_scores: Record<Pillar, number>;
+    interview: { question: string; answer: string }[];
+    strengths: string[];
+    patterns: string[];
+    beliefs: string[];
+    blind_spots: string[];
+    summary: string;
+  };
+  sprints: {
+    number: number;
+    pillar: Pillar;
+    result: string;
+    feeling_shifts: { from: string; to: string; how: string }[];
+    belief_shifts: { from: string; to: string }[];
+    daily_actions: string[];
+    starts_on: LocalDate;
+    ends_on: LocalDate;
+    status: "active" | "archived";
+  };
+  mood_checks: {
+    side: "good" | "tough";
+    emotion: string;
+    note: string;
+    source: "check" | "evening";
+    review: { pattern_or_win: string; management_audit: string; next_step: string };
+    is_private: boolean;
+  };
+  situations: {
+    mood_check_id: string;
+    note: string;
+    fact: string;
+    story: string;
+    ownership: "mine" | "partly" | "not_mine";
+    choice: "say" | "do" | "let_go";
+    words: string;
+    due_on: LocalDate;
+    status: "open" | "closed";
+    outcome: string;
+    closed_at: Time;
+    is_private: boolean;
+  };
+  good_things: { note: string };
+  evenings: {
+    note: string;
+    fact_story: string;
+    conduct: string;
+    suggested_win: string;
+    is_private: boolean;
+  };
+  daily_cards: {
+    feel: string;
+    remember: string;
+    do_line: string;
+    watch_emotion: string;
+    watch_how: string;
+    focus: string;
+    done_at: Time;
+  };
+  wins: { note: string; situation_id: string; source: "suggested" | "manual" };
+}
+
+export type TableName = keyof Content;
+export type ContentOf<T extends TableName> = { [K in keyof Content[T]]: Content[T][K] | null };
+export type RecordOf<T extends TableName> = Base & ContentOf<T>;
+
+/** Everything a delete must blank. A test checks this against the real columns. */
+export const CONTENT_FIELDS: { [T in TableName]: (keyof Content[T] & string)[] } = {
+  app_settings: ["time_zone", "slot_times", "unlock_all", "onboarded_at", "memory"],
+  profiles: [
+    "version",
+    "pillar_scores",
+    "interview",
+    "strengths",
+    "patterns",
+    "beliefs",
+    "blind_spots",
+    "summary",
+  ],
+  sprints: [
+    "number",
+    "pillar",
+    "result",
+    "feeling_shifts",
+    "belief_shifts",
+    "daily_actions",
+    "starts_on",
+    "ends_on",
+    "status",
+  ],
+  mood_checks: ["side", "emotion", "note", "source", "review", "is_private"],
+  situations: [
+    "mood_check_id",
+    "note",
+    "fact",
+    "story",
+    "ownership",
+    "choice",
+    "words",
+    "due_on",
+    "status",
+    "outcome",
+    "closed_at",
+    "is_private",
+  ],
+  good_things: ["note"],
+  evenings: ["note", "fact_story", "conduct", "suggested_win", "is_private"],
+  daily_cards: ["feel", "remember", "do_line", "watch_emotion", "watch_how", "focus", "done_at"],
+  wins: ["note", "situation_id", "source"],
+};
+
+export const TABLES = Object.keys(CONTENT_FIELDS) as TableName[];
