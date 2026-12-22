@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { PGlite, types } from "@electric-sql/pglite";
 
-const MIGRATION = "supabase/migrations/20261223000000_core.sql";
+const MIGRATION = "supabase/migrations/20261222184405_core.sql";
 
 /** What Supabase provides around our tables. */
 const SUPABASE = `

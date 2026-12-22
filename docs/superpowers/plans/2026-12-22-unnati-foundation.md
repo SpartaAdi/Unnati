@@ -64,7 +64,7 @@ src/features/good-thing/*       the form and the list
 src/features/me/*               Me screen: theme, time zone, sign out
 src/features/sign-in/*
 public/sw.js
-supabase/migrations/20261223000000_core.sql
+supabase/migrations/20261222184405_core.sql
 tests/unit  tests/db  tests/e2e  tests/fake-supabase
 ```
 
@@ -171,7 +171,7 @@ expect(isTimeZone('Mars/One')).toBe(false)
 
 ### Task 7: Database
 
-**Files:** Create: `supabase/migrations/20261223000000_core.sql`, `src/lib/records.ts`, `tests/db/harness.ts`. Test: `tests/db/core.test.ts`.
+**Files:** Create: `supabase/migrations/20261222184405_core.sql`, `src/lib/records.ts`, `tests/db/harness.ts`. Test: `tests/db/core.test.ts`.
 
 **Interfaces — Produces:** `type TableName`, `type RecordOf<T extends TableName>`, `TABLES: TableName[]`, `CONTENT_FIELDS: { [T in TableName]: (keyof RecordOf<T>)[] }`; `openTestDb(): Promise<{ as(userId: string): { query(sql, params?) }; close(): Promise<void> }>`, which runs the real migration on PGlite with stand-ins for `auth.uid()`, `authenticated` and `anon`.
 
