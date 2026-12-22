@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, isTimeZone, localDate, localMinutes } from "@/lib/day";
+import { addDays, dayAndHour, isTimeZone, localDate, localMinutes } from "@/lib/day";
 
 const INDIA = "Asia/Kolkata";
 
@@ -39,5 +39,13 @@ describe("isTimeZone", () => {
     expect(isTimeZone("Asia/Singapore")).toBe(true);
     expect(isTimeZone("Mars/One")).toBe(false);
     expect(isTimeZone("")).toBe(false);
+  });
+});
+
+describe("dayAndHour", () => {
+  it("names midnight, noon and afternoon", () => {
+    expect(dayAndHour(new Date("2026-12-22T18:40:00Z"), INDIA)).toBe("Wednesday, 12 am");
+    expect(dayAndHour(new Date("2026-12-22T06:45:00Z"), INDIA)).toBe("Tuesday, 12 pm");
+    expect(dayAndHour(new Date("2026-12-22T09:40:00Z"), INDIA)).toBe("Tuesday, 3 pm");
   });
 });

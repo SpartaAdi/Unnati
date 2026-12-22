@@ -1,3 +1,6 @@
+import { AppShell } from "@/components/shell/app-shell";
+import { tabFromPath } from "@/lib/tabs";
+
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -6,6 +9,7 @@ export function generateStaticParams() {
   }));
 }
 
-export default function Page() {
-  return <h1>Unnati</h1>;
+export default async function Page({ params }: { params: Promise<{ tab?: string[] }> }) {
+  const { tab } = await params;
+  return <AppShell initialTab={tabFromPath(`/${tab?.[0] ?? ""}`)} />;
 }

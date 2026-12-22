@@ -39,3 +39,12 @@ export function isTimeZone(value: string): boolean {
     return false;
   }
 }
+
+export const DEFAULT_TIME_ZONE = "Asia/Kolkata";
+
+/** "Tuesday, 3 pm" */
+export function dayAndHour(at: Date, timeZone: string): string {
+  const day = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "long" }).format(at);
+  const hour = Math.floor(localMinutes(at, timeZone) / 60);
+  return `${day}, ${hour % 12 || 12} ${hour < 12 ? "am" : "pm"}`;
+}

@@ -10,6 +10,7 @@
     "lint": "eslint --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "build:e2e": "NEXT_PUBLIC_DEV_KIT=1 next build",
     "e2e": "playwright test --trace off"
   },
   "dependencies": {
