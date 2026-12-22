@@ -22,6 +22,8 @@ export interface TestDb {
   as(user: string | null): {
     query<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<R[]>;
   };
+  /** Empties every table of ours. */
+  clear(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -44,6 +46,12 @@ export async function openTestDb(): Promise<TestDb> {
           return (await tx.query<R>(sql, params)).rows;
         }),
     }),
+    clear: async () => {
+      const { rows } = await db.query<{ t: string }>(
+        "select quote_ident(tablename) t from pg_tables where schemaname = 'public'",
+      );
+      await db.exec(`truncate ${rows.map((r) => `public.${r.t}`).join(", ")}`);
+    },
     close: () => db.close(),
   };
 }

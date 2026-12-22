@@ -1,0 +1,176 @@
+/**
+ * A small stand-in for Supabase: the sign-in and table calls this app makes,
+ * over the real migration in a private Postgres. Used by unit and browser tests.
+ */
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { ANNA, BEN, openTestDb } from "../db/harness.ts";
+
+/**
+ * down: no answer at all. slow: answers after 1.5 seconds. expired: the session is over.
+ * lost: the server saves, but the reply never arrives.
+ */
+export type Mode = "ok" | "down" | "slow" | "expired" | "lost";
+export const PASSWORD = "correct horse";
+export const USERS: Record<string, string> = { "anna@example.com": ANNA, "ben@example.com": BEN };
+
+const TABLE = /^\/rest\/v1\/([a-z_]+)$/;
+const name = (s: string) => {
+  if (!/^[a-z_]+$/.test(s)) throw Object.assign(new Error(`bad name ${s}`), { code: "PGRST100" });
+  return s;
+};
+const encode = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+
+export async function startFakeSupabase(port = 54329) {
+  const db = await openTestDb();
+  let mode: Mode = "ok";
+  let refresh = new Map<string, string>();
+  const requests: string[] = [];
+
+  function session(sub: string) {
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const refresh_token = crypto.randomUUID();
+    refresh.set(refresh_token, sub);
+    const email = Object.keys(USERS).find((e) => USERS[e] === sub);
+    return {
+      access_token: `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub, exp, role: "authenticated" })}.c2ln`,
+      token_type: "bearer",
+      expires_in: 3600,
+      expires_at: exp,
+      refresh_token,
+      user: { id: sub, aud: "authenticated", role: "authenticated", email, app_metadata: {}, user_metadata: {} },
+    };
+  }
+  const userOf = (req: IncomingMessage) => {
+    try {
+      const payload = req.headers.authorization!.split(".")[1];
+      return JSON.parse(Buffer.from(payload, "base64url").toString()).sub as string;
+    } catch {
+      return null;
+    }
+  };
+
+  async function auth(req: IncomingMessage, url: URL, body: Record<string, string>): Promise<[number, unknown]> {
+    if (url.pathname.endsWith("/logout")) return [204, null];
+    if (url.pathname.endsWith("/token")) {
+      if (url.searchParams.get("grant_type") === "password") {
+        const sub = USERS[body.email];
+        if (sub && body.password === PASSWORD) {
+          if (mode === "expired") mode = "ok"; // a new sign-in starts a new session
+          return [200, session(sub)];
+        }
+        return [400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" }];
+      }
+      const sub = refresh.get(body.refresh_token);
+      if (mode === "expired" || !sub) {
+        return [400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }];
+      }
+      return [200, session(sub)];
+    }
+    return [404, { msg: "not found" }];
+  }
+
+  async function rest(req: IncomingMessage, url: URL, body: unknown): Promise<[number, unknown]> {
+    if (mode === "expired") return [401, { code: "PGRST303", message: "JWT expired" }];
+    const table = `public.${name(TABLE.exec(url.pathname)![1])}`;
+    const as = db.as(userOf(req));
+    const q = url.searchParams;
+    const list = async (sql: string, params: unknown[]) =>
+      (await as.query<{ rows: unknown }>(sql, params))[0].rows;
+
+    if (req.method === "POST") {
+      if (q.get("on_conflict") !== "id" || !String(req.headers.prefer).includes("resolution=merge-duplicates")) {
+        return [400, { message: "the fake only knows upsert on id" }];
+      }
+      const columns = q.get("columns")!.split(",").map((c) => name(c.replaceAll('"', "")));
+      const rows = await list(
+        `with saved as (
+           insert into ${table} (${columns})
+           select ${columns} from json_populate_recordset(null::${table}, $1::json)
+           on conflict (id) do update set ${columns.map((c) => `${c} = excluded.${c}`)}
+           returning *)
+         select coalesce(json_agg(saved), '[]')::jsonb as rows from saved`,
+        [JSON.stringify(body)],
+      );
+      return [201, rows];
+    }
+    const where: string[] = [];
+    const params: unknown[] = [];
+    let order = "";
+    let limit = "limit 1000"; // Supabase never returns more
+    for (const [key, value] of q) {
+      if (key === "select") continue;
+      else if (key === "limit") limit = `limit ${Math.min(1000, Number(value))}`;
+      else if (key === "order") {
+        order = `order by ${value.split(",").map((o) => name(o.replace(/\.asc$/, "")))}`;
+      } else {
+        const [, op, arg] = /^(gte|in)\.([\s\S]*)$/.exec(value)!;
+        params.push(op === "in" ? arg.slice(1, -1).split(",") : arg);
+        where.push(op === "in" ? `${name(key)} = any($${params.length}::uuid[])` : `${name(key)} >= $${params.length}`);
+      }
+    }
+    const rows = await list(
+      `select coalesce(json_agg(r), '[]')::jsonb as rows from
+         (select * from ${table} ${where.length ? `where ${where.join(" and ")}` : ""} ${order} ${limit}) r`,
+      params,
+    );
+    return [200, rows];
+  }
+
+  const server = createServer(async (req, res: ServerResponse) => {
+    const url = new URL(req.url!, "http://fake");
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk as Buffer);
+    const text = Buffer.concat(chunks).toString();
+    const body = text ? JSON.parse(text) : {};
+    const reply = (status: number, value: unknown) => {
+      res.writeHead(status, {
+        "content-type": "application/json",
+        "access-control-allow-origin": "*",
+        "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "*",
+        "access-control-allow-methods": "GET,POST,OPTIONS",
+      });
+      res.end(value === null ? undefined : JSON.stringify(value));
+    };
+    if (url.pathname === "/__test/reset") {
+      mode = "ok";
+      refresh = new Map();
+      requests.length = 0;
+      await db.clear();
+      return reply(200, {});
+    }
+    if (url.pathname === "/__test/mode") {
+      mode = body.mode;
+      return reply(200, {});
+    }
+    if (mode === "down") return void req.socket.destroy();
+    if (req.method === "OPTIONS") return reply(204, null);
+    requests.push(`${req.method} ${url.pathname}`);
+    if (mode === "slow") await new Promise((done) => setTimeout(done, 1500));
+    try {
+      const [status, value] = await (url.pathname.startsWith("/auth/") ? auth(req, url, body) : rest(req, url, body));
+      if (mode === "lost" && req.method === "POST") return void req.socket.destroy();
+      reply(status, value);
+    } catch (e) {
+      const { code, message } = e as { code?: string; message: string };
+      reply(code === "42501" ? 403 : 400, { code: code ?? "XX000", message });
+    }
+  });
+  await new Promise<void>((ready) => server.listen(port, "127.0.0.1", ready));
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    db,
+    requests,
+    setMode: (next: Mode) => void (mode = next),
+    close: async () => {
+      server.closeAllConnections();
+      await new Promise((done) => server.close(done));
+      await db.close();
+    },
+  };
+}
+
+if (process.argv[1]?.endsWith("fake-supabase/server.ts")) {
+  const { url } = await startFakeSupabase();
+  console.log(`fake Supabase on ${url}`);
+}
