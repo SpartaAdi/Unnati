@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --sky: #8FD0F2;
+  --far: #5FB2D6;
+  --mid: #2F86AE;
+  --ground: #FFFFFF;
+  --ink: #0D2B3A;
+  --muted: #4C6875;
+  --action: #0D4F70;
+  --on-action: #FFFFFF;
+  --soft: #EAF5FB;
+  --good: #1B7FB0;
+  --tough: #E4572E;
+  --sun: #FFF3C4;
+}
+
+[data-theme="dark"] {
+  --sky: #1D4B66;
+  --far: #173E56;
+  --mid: #123246;
+  --ground: #0B2130;
+  --ink: #EAF4F8;
+  --muted: #9DB8C4;
+  --action: #A8DDF5;
+  --on-action: #08202D;
+  --soft: #14323F;
+  --good: #7CCBEF;
+  --tough: #FF8A66;
+  --sun: #F6D9C0;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-sky: var(--sky);
+  --color-far: var(--far);
+  --color-mid: var(--mid);
+  --color-ground: var(--ground);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-soft: var(--soft);
+  --color-good: var(--good);
+  --color-tough: var(--tough);
+  --color-sun: var(--sun);
+  --font-sans: var(--font-anek-latin), var(--font-anek-devanagari), system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-size: 17px;
+    line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--good);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

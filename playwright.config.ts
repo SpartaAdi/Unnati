@@ -17,6 +17,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "off",
+    actionTimeout: 5_000,
     serviceWorkers: "block",
     timezoneId: "Asia/Kolkata",
     locale: "en-IN",
