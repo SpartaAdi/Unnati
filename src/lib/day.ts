@@ -1,0 +1,41 @@
+/** The only place that turns a moment into a day. Never slice a UTC string for this. */
+export type LocalDate = string; // YYYY-MM-DD
+
+function parts(at: Date, timeZone: string) {
+  const formatted = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(at);
+  return Object.fromEntries(formatted.map((p) => [p.type, p.value]));
+}
+
+export function localDate(at: Date, timeZone: string): LocalDate {
+  const p = parts(at, timeZone);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+/** Minutes since local midnight, 0 to 1439. */
+export function localMinutes(at: Date, timeZone: string): number {
+  const p = parts(at, timeZone);
+  return Number(p.hour) * 60 + Number(p.minute);
+}
+
+export function addDays(date: LocalDate, days: number): LocalDate {
+  const [year, month, day] = date.split("-").map(Number);
+  return localDate(new Date(Date.UTC(year, month - 1, day + days)), "UTC");
+}
+
+export function isTimeZone(value: string): boolean {
+  if (!value) return false;
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
