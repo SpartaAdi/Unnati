@@ -1,0 +1,48 @@
+@AGENTS.md
+
+# Unnati
+
+A private app for one person: notice a feeling, handle it well, keep the proof.
+Spec: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`. Roadmap and plans: `docs/superpowers/plans/`.
+
+## Must stay true
+
+**Speed**
+- One static client shell serves every address. A tab tap changes state and the address, with zero network requests, in under 50 ms.
+- `/pulse` paints within 300 ms from the saved copy. No middleware, cookies or server check before first paint.
+
+**Saving**
+- Everything is saved on the device first (`src/lib/store/local-store.ts`), then synced (`src/lib/sync/sync.ts`). Screens use `useRecords` and `useStore`, never Supabase directly.
+- The newest edit wins. A delete is final on every device and blanks every field. The database enforces both (`unnati_guard`).
+- A new table or column goes in a new migration and in `src/lib/records.ts`. A test compares the two.
+
+**Days**
+- Only `src/lib/day.ts` turns a time into a date. Never slice a UTC string. Use the person's time zone setting, not the device's.
+
+**Text boxes**
+- Never use `maxLength`, and never set a textarea's value while someone types: dictation gets cut. Show how far over it is instead.
+- Inputs are 16px or larger, text boxes 17px. Pinch-zoom stays on.
+
+**Screens**
+- Below 1024px: bottom dock. From 1024px: 240px sidebar, no dock, dialogs at most 576px wide, Escape closes.
+- The page itself scrolls. No fixed-height screens and no scroll areas inside it.
+- Colours come from `src/lib/tokens.ts`. Text over the sky uses `ink`. Good and tough differ by position and label, never by colour alone.
+- All motion respects Reduce Motion.
+- Plain, short English. Features that are locked or not built are never shown, not even greyed out.
+
+**Privacy**
+- Every table has row-level security, owner only. No secret in the browser or in this public repository.
+- The saved copy for offline use holds only the app's own pages and files, never data or `/api/` replies.
+- Live database changes need the owner's yes each time. Touch no other Supabase or Vercel project.
+
+**AI** (from Plan 2)
+- Keys stay on the server. Send a short profile summary, never past conversations. Replies are short plain text without Markdown.
+
+## Checks before any push
+
+```bash
+npm run typecheck && npm run lint && npm test && npm run build:e2e && npm run e2e
+```
+
+Browser tests use a stand-in for Supabase (`tests/fake-supabase`), so they never touch real data. They cover iPhone and Mac sizes in light and dark, and fail on any console error.
+`build:e2e` is only for tests. Deployments use `npm run build`.

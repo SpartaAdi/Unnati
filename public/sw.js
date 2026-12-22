@@ -1,0 +1,101 @@
+/**
+ * Lets the app open without waiting for the network.
+ * One cache per version, each complete: all six addresses and every file they need.
+ */
+const PREFIX = "unnati-v2-";
+const PAGES = ["/", "/today", "/blueprint", "/trends", "/me", "/pulse"];
+const FILES = "/_next/static/";
+const PATIENCE_MS = 150;
+const KEEP = 2;
+
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  event.waitUntil(refresh());
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(tidy().then(() => self.clients.claim()));
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (request.mode === "navigate" && PAGES.includes(url.pathname)) event.respondWith(page(event, url.pathname));
+  else if (url.pathname.startsWith(FILES)) event.respondWith(file(request));
+});
+
+/** The network if it is quick, otherwise the saved copy. A late reply still brings in a new version. */
+async function page(event, path) {
+  const saved = await find(path);
+  const toCompare = saved?.clone(); // now, because the page will use up the original
+  const network = fetch(event.request);
+  event.waitUntil(network.then((reply) => learn(reply.clone(), toCompare)).catch(() => {}));
+  if (!saved) return network;
+  const patience = new Promise((done) => setTimeout(done, PATIENCE_MS));
+  const quick = await Promise.race([network.catch(() => null), patience]);
+  // A server in trouble should not replace a working page.
+  return quick && quick.status < 500 ? quick : saved;
+}
+
+async function file(request) {
+  return (await find(request)) ?? fetch(request);
+}
+
+async function versions() {
+  return (await caches.keys()).filter((name) => name.startsWith(PREFIX)).reverse();
+}
+
+/** Newest version first. */
+async function find(request) {
+  for (const name of await versions()) {
+    const hit = await (await caches.open(name)).match(request);
+    if (hit) return hit;
+  }
+}
+
+const usable = (reply) => reply.ok && !reply.redirected;
+
+async function learn(reply, saved) {
+  if (!usable(reply)) return;
+  if (saved && (await reply.text()) === (await saved.text())) return;
+  await refresh();
+}
+
+let refreshing = null;
+function refresh() {
+  refreshing ??= download().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+async function download() {
+  const pages = await Promise.all(PAGES.map((path) => fetch(path, { cache: "no-store" })));
+  if (!pages.every(usable)) return; // for example a preview that asks to log in to Vercel
+  const texts = await Promise.all(pages.map((reply) => reply.clone().text()));
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texts[0]));
+  const name = PREFIX + Array.from(new Uint8Array(digest, 0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
+
+  const last = PAGES[PAGES.length - 1];
+  const [newest] = await versions();
+  if (newest === name && (await (await caches.open(name)).match(last))) return;
+  await caches.delete(name); // incomplete, or an older version that is live again
+
+  const files = new Set(texts.flatMap((text) => text.match(/\/_next\/static\/[^"'\\\s<>)]+/g) ?? []));
+  const cache = await caches.open(name);
+  try {
+    await cache.addAll(files);
+    // Pages go in after their files, so a page is never found without them.
+    for (const [i, path] of PAGES.entries()) await cache.put(path, pages[i]);
+  } catch (error) {
+    await caches.delete(name);
+    throw error;
+  }
+  await tidy();
+}
+
+async function tidy() {
+  const keep = new Set((await versions()).slice(0, KEEP));
+  await Promise.all((await caches.keys()).filter((name) => !keep.has(name)).map((name) => caches.delete(name)));
+}

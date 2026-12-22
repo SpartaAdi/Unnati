@@ -9,6 +9,7 @@ import { DataProvider, useSession } from "@/lib/data-provider";
 import { TABS, type Tab } from "@/lib/tabs";
 import { Dock } from "./dock";
 import { QuickActionsProvider } from "./quick-actions";
+import { RegisterServiceWorker } from "./register-sw";
 import { Sidebar } from "./sidebar";
 import { TabProvider, useTab } from "./tab-context";
 
@@ -34,6 +35,7 @@ function Screens() {
 export function AppShell({ initialTab }: { initialTab: Tab }) {
   return (
     <DataProvider>
+      <RegisterServiceWorker />
       <Frame initialTab={initialTab} />
     </DataProvider>
   );
