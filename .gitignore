@@ -30,3 +30,9 @@ next-env.d.ts
 # supabase local
 /supabase/.branches
 /supabase/.temp
+
+# tests and tools
+/test-results/
+/playwright-report/
+/.impeccable/
+/.superpowers/
