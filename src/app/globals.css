@@ -73,6 +73,25 @@
   }
 }
 
+/* About two fifths of the screen. On iPhone it makes room while you write. */
+.skyline {
+  height: 40svh;
+  transition: height 250ms ease-out;
+}
+
+@media (width < 64rem) {
+  main:has([data-writing]:focus-within) .skyline {
+    height: 72px;
+  }
+}
+
+@keyframes mark-in {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

@@ -61,7 +61,7 @@ export function LongText({
   }
 
   return (
-    <div>
+    <div data-writing>
       <label htmlFor={id} className="block font-semibold">
         {label}
       </label>

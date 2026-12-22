@@ -42,9 +42,14 @@ export function isTimeZone(value: string): boolean {
 
 export const DEFAULT_TIME_ZONE = "Asia/Kolkata";
 
+/** 840 becomes "2 pm" */
+export function hourLabel(minutes: number): string {
+  const hour = Math.floor(minutes / 60);
+  return `${hour % 12 || 12} ${hour < 12 ? "am" : "pm"}`;
+}
+
 /** "Tuesday, 3 pm" */
 export function dayAndHour(at: Date, timeZone: string): string {
   const day = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "long" }).format(at);
-  const hour = Math.floor(localMinutes(at, timeZone) / 60);
-  return `${day}, ${hour % 12 || 12} ${hour < 12 ? "am" : "pm"}`;
+  return `${day}, ${hourLabel(localMinutes(at, timeZone))}`;
 }
