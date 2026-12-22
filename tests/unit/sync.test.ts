@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchWithin } from "@/lib/fetch-within";
 import { openStore, type LocalStore } from "@/lib/store/local-store";
 import { createSync, type SyncState } from "@/lib/sync/sync";
 import { ANNA, BEN } from "../db/harness";
@@ -23,9 +24,10 @@ afterEach(async () => {
 });
 
 /** One phone or Mac: its own storage, its own session, its own clock. */
-async function device({ skew = 0, email = "anna@example.com", userId = ANNA } = {}) {
+async function device({ skew = 0, email = "anna@example.com", userId = ANNA, patience = 20_000 } = {}) {
   const memory = new Map<string, string>();
   const client = createClient(server.url, "public-key", {
+    global: { fetch: fetchWithin(patience) },
     auth: {
       autoRefreshToken: false,
       storageKey: crypto.randomUUID(),
@@ -44,7 +46,9 @@ async function device({ skew = 0, email = "anna@example.com", userId = ANNA } = 
   // Two devices of one person live in one test process, so the database name must differ.
   const real = indexedDB.open;
   const prefix = crypto.randomUUID();
-  const opening = vi.spyOn(indexedDB, "open").mockImplementation((n, v) => real.call(indexedDB, prefix + n, v));
+  const opening = vi
+    .spyOn(indexedDB, "open")
+    .mockImplementation((n, v) => real.call(indexedDB, prefix + n, v));
   const store = await openStore(userId, () => new Date(Date.now() + skew));
   opening.mockRestore();
   const states: [SyncState, number][] = [];
@@ -63,7 +67,8 @@ async function device({ skew = 0, email = "anna@example.com", userId = ANNA } = 
   return made;
 }
 const DAY = 86_400_000;
-const saved = () => server.db.as(ANNA).query<{ id: string; note: string }>("select id, note from good_things");
+const saved = () =>
+  server.db.as(ANNA).query<{ id: string; note: string }>("select id, note from good_things");
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 describe("two devices", () => {
@@ -74,7 +79,10 @@ describe("two devices", () => {
     await mac.sync.now();
     expect(mac.store.all("good_things")).toEqual(phone.store.all("good_things"));
     expect(mac.notes()).toEqual(["नमस्ते <b>tea</b>"]);
-    expect([phone.state(), mac.state()]).toEqual([["synced", 0], ["synced", 0]]);
+    expect([phone.state(), mac.state()]).toEqual([
+      ["synced", 0],
+      ["synced", 0],
+    ]);
   });
 
   it("copes with a phone whose clock is a day ahead", async () => {
@@ -89,32 +97,50 @@ describe("two devices", () => {
     expect(phone.store.all("good_things")).toEqual(mac.store.all("good_things"));
   });
 
-  it.each([[["phone", "mac"]], [["mac", "phone"]]])("keeps the newer edit when %j sync in turn", async (order) => {
-    const pair = { phone: await device(), mac: await device() } as Record<string, Awaited<ReturnType<typeof device>>>;
-    const { id } = await pair.phone.store.put("good_things", { note: "start" });
-    await pair.phone.sync.now();
-    await pair.mac.sync.now();
-    await pair.phone.store.put("good_things", { id, note: "older" });
-    await pause(3);
-    await pair.mac.store.put("good_things", { id, note: "newer" });
-    for (const who of [...order, ...order]) await pair[who].sync.now();
-    expect([pair.phone.notes(), pair.mac.notes()]).toEqual([["newer"], ["newer"]]);
-    expect([pair.phone.state(), pair.mac.state()]).toEqual([["synced", 0], ["synced", 0]]);
-  });
+  it.each([[["phone", "mac"]], [["mac", "phone"]]])(
+    "keeps the newer edit when %j sync in turn",
+    async (order) => {
+      const pair = { phone: await device(), mac: await device() } as Record<
+        string,
+        Awaited<ReturnType<typeof device>>
+      >;
+      const { id } = await pair.phone.store.put("good_things", { note: "start" });
+      await pair.phone.sync.now();
+      await pair.mac.sync.now();
+      await pair.phone.store.put("good_things", { id, note: "older" });
+      await pause(3);
+      await pair.mac.store.put("good_things", { id, note: "newer" });
+      for (const who of [...order, ...order]) await pair[who].sync.now();
+      expect([pair.phone.notes(), pair.mac.notes()]).toEqual([["newer"], ["newer"]]);
+      expect([pair.phone.state(), pair.mac.state()]).toEqual([
+        ["synced", 0],
+        ["synced", 0],
+      ]);
+    },
+  );
 
-  it.each([[["phone", "mac"]], [["mac", "phone"]]])("lets a delete win when %j sync in turn", async (order) => {
-    const pair = { phone: await device(), mac: await device() } as Record<string, Awaited<ReturnType<typeof device>>>;
-    const { id } = await pair.phone.store.put("good_things", { note: "start" });
-    await pair.phone.sync.now();
-    await pair.mac.sync.now();
-    await pair.mac.store.remove("good_things", id);
-    await pause(3);
-    await pair.phone.store.put("good_things", { id, note: "edited later" });
-    for (const who of [...order, ...order]) await pair[who].sync.now();
-    expect([pair.phone.notes(), pair.mac.notes()]).toEqual([[], []]);
-    expect(await saved()).toEqual([{ id, note: null }]);
-    expect([pair.phone.state(), pair.mac.state()]).toEqual([["synced", 0], ["synced", 0]]);
-  });
+  it.each([[["phone", "mac"]], [["mac", "phone"]]])(
+    "lets a delete win when %j sync in turn",
+    async (order) => {
+      const pair = { phone: await device(), mac: await device() } as Record<
+        string,
+        Awaited<ReturnType<typeof device>>
+      >;
+      const { id } = await pair.phone.store.put("good_things", { note: "start" });
+      await pair.phone.sync.now();
+      await pair.mac.sync.now();
+      await pair.mac.store.remove("good_things", id);
+      await pause(3);
+      await pair.phone.store.put("good_things", { id, note: "edited later" });
+      for (const who of [...order, ...order]) await pair[who].sync.now();
+      expect([pair.phone.notes(), pair.mac.notes()]).toEqual([[], []]);
+      expect(await saved()).toEqual([{ id, note: null }]);
+      expect([pair.phone.state(), pair.mac.state()]).toEqual([
+        ["synced", 0],
+        ["synced", 0],
+      ]);
+    },
+  );
 });
 
 describe("when something goes wrong", () => {
@@ -177,6 +203,17 @@ describe("when something goes wrong", () => {
     await phone.sync.now();
     expect(phone.state()).toEqual(["synced", 0]);
   });
+});
+
+it("gives up on a server that never answers", async () => {
+  const phone = await device({ patience: 100 });
+  await phone.store.put("good_things", { note: "a" });
+  server.setMode("hang");
+  await phone.sync.now();
+  expect(phone.state()).toEqual(["offline", 1]);
+  server.setMode("ok");
+  await phone.sync.now();
+  expect(phone.state()).toEqual(["synced", 0]);
 });
 
 describe("volume and timing", () => {

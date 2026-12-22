@@ -8,9 +8,9 @@ import { ANNA, BEN, openTestDb } from "../db/harness.ts";
 
 /**
  * down: no answer at all. slow: answers after 1.5 seconds. expired: the session is over.
- * lost: the server saves, but the reply never arrives.
+ * lost: the server saves, but the reply never arrives. hang: accepts the request and never answers.
  */
-export type Mode = "ok" | "down" | "slow" | "expired" | "lost";
+export type Mode = "ok" | "down" | "slow" | "expired" | "lost" | "hang";
 export const PASSWORD = "correct horse";
 export const USERS: Record<string, string> = { "anna@example.com": ANNA, "ben@example.com": BEN };
 
@@ -38,7 +38,14 @@ export async function startFakeSupabase(port = 0) {
       expires_in: 3600,
       expires_at: exp,
       refresh_token,
-      user: { id: sub, aud: "authenticated", role: "authenticated", email, app_metadata: {}, user_metadata: {} },
+      user: {
+        id: sub,
+        aud: "authenticated",
+        role: "authenticated",
+        email,
+        app_metadata: {},
+        user_metadata: {},
+      },
     };
   }
   const userOf = (req: IncomingMessage) => {
@@ -50,7 +57,11 @@ export async function startFakeSupabase(port = 0) {
     }
   };
 
-  async function auth(req: IncomingMessage, url: URL, body: Record<string, string>): Promise<[number, unknown]> {
+  async function auth(
+    req: IncomingMessage,
+    url: URL,
+    body: Record<string, string>,
+  ): Promise<[number, unknown]> {
     if (url.pathname.endsWith("/logout")) return [204, null];
     if (url.pathname.endsWith("/token")) {
       if (url.searchParams.get("grant_type") === "password") {
@@ -79,10 +90,16 @@ export async function startFakeSupabase(port = 0) {
       (await as.query<{ rows: unknown }>(sql, params))[0].rows;
 
     if (req.method === "POST") {
-      if (q.get("on_conflict") !== "id" || !String(req.headers.prefer).includes("resolution=merge-duplicates")) {
+      if (
+        q.get("on_conflict") !== "id" ||
+        !String(req.headers.prefer).includes("resolution=merge-duplicates")
+      ) {
         return [400, { message: "the fake only knows upsert on id" }];
       }
-      const columns = q.get("columns")!.split(",").map((c) => name(c.replaceAll('"', "")));
+      const columns = q
+        .get("columns")!
+        .split(",")
+        .map((c) => name(c.replaceAll('"', "")));
       const rows = await list(
         `with saved as (
            insert into ${table} (${columns})
@@ -106,7 +123,9 @@ export async function startFakeSupabase(port = 0) {
       } else {
         const [, op, arg] = /^(gte|in)\.([\s\S]*)$/.exec(value)!;
         params.push(op === "in" ? arg.slice(1, -1).split(",") : arg);
-        where.push(op === "in" ? `${name(key)} = any($${params.length}::uuid[])` : `${name(key)} >= $${params.length}`);
+        where.push(
+          op === "in" ? `${name(key)} = any($${params.length}::uuid[])` : `${name(key)} >= $${params.length}`,
+        );
       }
     }
     const rows = await list(
@@ -146,9 +165,12 @@ export async function startFakeSupabase(port = 0) {
     if (mode === "down") return void req.socket.destroy();
     if (req.method === "OPTIONS") return reply(204, null);
     requests.push(`${req.method} ${url.pathname}`);
+    if (mode === "hang") return;
     if (mode === "slow") await new Promise((done) => setTimeout(done, 1500));
     try {
-      const [status, value] = await (url.pathname.startsWith("/auth/") ? auth(req, url, body) : rest(req, url, body));
+      const [status, value] = await (url.pathname.startsWith("/auth/")
+        ? auth(req, url, body)
+        : rest(req, url, body));
       if (mode === "lost" && req.method === "POST") return void req.socket.destroy();
       reply(status, value);
     } catch (e) {

@@ -13,6 +13,8 @@ export function GoodThingForm({ entry, onDone }: { entry?: RecordOf<"good_things
   const [sure, setSure] = useState(false);
 
   async function save(note: string) {
+    // Nothing changed here, so a newer version from another device must stay.
+    if (note === entry?.note) return onDone();
     try {
       await put("good_things", { id: entry?.id, note });
     } catch (error) {

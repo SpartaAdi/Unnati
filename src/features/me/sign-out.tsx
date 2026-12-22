@@ -3,18 +3,29 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { useSession } from "@/lib/data-provider";
+import { useSession, type Unsaved } from "@/lib/data-provider";
+
+function question({ waiting, text }: Unsaved) {
+  const entries = waiting === 1 ? "1 entry hasn't synced" : `${waiting} entries haven't synced`;
+  if (!text) return `${entries}. Sign out and lose ${waiting === 1 ? "it" : "them"}?`;
+  return waiting
+    ? `${entries}, and you have unsaved text. Sign out and lose them?`
+    : "You have unsaved text. Sign out and lose it?";
+}
 
 export function SignOut() {
   const { signOut } = useSession();
-  const [waiting, setWaiting] = useState(0);
+  const [unsaved, setUnsaved] = useState<Unsaved | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function leave(force: boolean) {
     setBusy(true);
-    const left = await signOut(force);
-    setBusy(false);
-    setWaiting(left.waiting);
+    try {
+      const left = await signOut(force);
+      setUnsaved(left.waiting || left.text ? left : null);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -22,14 +33,10 @@ export function SignOut() {
       <Button variant="quiet" disabled={busy} onClick={() => leave(false)}>
         Sign out
       </Button>
-      <Dialog open={waiting > 0} onClose={() => setWaiting(0)} title="Not everything has synced">
-        <p>
-          {waiting === 1
-            ? "1 entry hasn't synced. Sign out and lose it?"
-            : `${waiting} entries haven't synced. Sign out and lose them?`}
-        </p>
+      <Dialog open={!!unsaved} onClose={() => setUnsaved(null)} title="Not everything is saved">
+        <p>{unsaved && question(unsaved)}</p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Button onClick={() => setWaiting(0)}>Cancel</Button>
+          <Button onClick={() => setUnsaved(null)}>Cancel</Button>
           <Button variant="quiet" onClick={() => leave(true)}>
             Sign out
           </Button>

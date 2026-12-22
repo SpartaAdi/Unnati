@@ -1,14 +1,17 @@
 /** Who is signed in on this device. The session lives in the browser: no cookies, no server check. */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { deleteDB, openDB } from "idb";
+import { fetchWithin } from "../fetch-within";
+import { clearDraft, draftNames } from "../store/drafts";
 
 export const USER_KEY = "unnati:user";
-const DRAFTS = "unnati:draft:";
+const REQUEST_MS = 20_000;
 let client: SupabaseClient | undefined;
 
 export function getClient(): SupabaseClient {
   client ??= createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     auth: { storageKey: "unnati:session", detectSessionInUrl: false },
+    global: { fetch: fetchWithin(REQUEST_MS) },
   });
   return client;
 }
@@ -29,7 +32,10 @@ export async function canStore(): Promise<boolean> {
 }
 
 /** Returns the person's id, or what to tell them. */
-export async function signInWith(email: string, password: string): Promise<{ id: string } | { problem: string }> {
+export async function signInWith(
+  email: string,
+  password: string,
+): Promise<{ id: string } | { problem: string }> {
   try {
     const { data, error } = await getClient().auth.signInWithPassword({ email: email.trim(), password });
     if (data.user) return { id: data.user.id };
@@ -47,7 +53,7 @@ export async function signInWith(email: string, password: string): Promise<{ id:
 /** Works offline too: the device forgets the session even if the server can't be told. */
 export async function forgetSession() {
   localStorage.removeItem(USER_KEY);
-  for (const key of Object.keys(localStorage)) if (key.startsWith(DRAFTS)) localStorage.removeItem(key);
+  draftNames().forEach(clearDraft);
   await getClient()
     .auth.signOut({ scope: "local" })
     .catch(() => {});

@@ -1,17 +1,28 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
-import { useRecords } from "@/lib/data-provider";
+import { useRecords, useStore } from "@/lib/data-provider";
 import type { LocalDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
+import { clearDraft, draftNames } from "@/lib/store/drafts";
 import { GoodThingForm } from "./good-thing-form";
 
 /** Newest first. Shows nothing on a day without any. */
 export function GoodThingList({ date }: { date: LocalDate }) {
   const titleId = useId();
-  const entries = useRecords("good_things").filter((entry) => entry.local_date === date);
+  const all = useRecords("good_things");
+  const entries = all.filter((entry) => entry.local_date === date);
+  const { isDeleted } = useStore();
   const [editing, setEditing] = useState<RecordOf<"good_things"> | null>(null);
+
+  // A deleted entry leaves no text behind, wherever it was deleted. An open box is left alone until it closes.
+  useEffect(() => {
+    if (editing) return;
+    for (const name of draftNames()) {
+      if (name.startsWith("good:") && isDeleted("good_things", name.slice("good:".length))) clearDraft(name);
+    }
+  }, [all, editing, isDeleted]);
 
   return (
     <>

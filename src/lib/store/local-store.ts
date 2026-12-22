@@ -13,6 +13,8 @@ export type OutboxItem = { [T in TableName]: { table: T; record: RecordOf<T> } }
 export interface LocalStore {
   /** Oldest first, without deleted entries. The same array until something changes. */
   all<T extends TableName>(table: T): RecordOf<T>[];
+  /** False for an entry this device has never seen. */
+  isDeleted(table: TableName, id: string): boolean;
   /** Adds an entry, or changes the given fields of an existing one. */
   put<T extends TableName>(table: T, record: Partial<RecordOf<T>> & { id?: string }): Promise<RecordOf<T>>;
   /** Final on every device, and leaves no text behind. */
@@ -120,7 +122,9 @@ export async function openStore(userId: string, now: () => Date = () => new Date
   }
 
   /** Runs the work in one transaction: all of it is saved, or none. */
-  async function write(work: (tx: Tx, save: (key: Key, record: AnyRecord) => Promise<unknown>) => Promise<void>) {
+  async function write(
+    work: (tx: Tx, save: (key: Key, record: AnyRecord) => Promise<unknown>) => Promise<void>,
+  ) {
     const changes = await withDb(async (d) => {
       const saved: [Key, AnyRecord][] = [];
       const tx = d.transaction(["records", "outbox"], "readwrite");
@@ -164,6 +168,8 @@ export async function openStore(userId: string, now: () => Date = () => new Date
       }
       return list as unknown as RecordOf<T>[];
     },
+
+    isDeleted: (table, id) => !!memory.get(table)!.get(id)?.deleted_at,
 
     async put<T extends TableName>(table: T, input: Partial<RecordOf<T>> & { id?: string }) {
       const id = input.id ?? crypto.randomUUID();

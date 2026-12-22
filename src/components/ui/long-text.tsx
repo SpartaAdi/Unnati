@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { clearDraft, readDraft, writeDraft } from "@/lib/store/drafts";
 import { Button } from "./button";
 
-const TYPE = "col-start-1 row-start-1 min-w-0 whitespace-pre-wrap break-words px-5 py-4 text-[17px] leading-[1.5]";
+const TYPE =
+  "col-start-1 row-start-1 min-w-0 whitespace-pre-wrap break-words px-5 py-4 text-[17px] leading-[1.5]";
 
 /**
  * A text box for dictation. The textarea is uncontrolled and has no maxLength:
@@ -21,7 +22,7 @@ export function LongText({
   submitLabel,
 }: {
   draftKey: string;
-  /** Shown when there is no draft. */
+  /** The saved text. Shown unless there is unsaved text that started from it. */
   initialText?: string;
   label: string;
   hint?: string;
@@ -32,16 +33,45 @@ export function LongText({
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
   const saving = useRef(false);
-  const [initial] = useState(() => readDraft(draftKey) || initialText);
+  const [draft] = useState(() => readDraft(draftKey));
+  const continues = draft?.from === initialText;
+  const initial = (continues && draft.text) || initialText;
+  const before = continues
+    ? draft.older
+    : draft?.text === initialText
+      ? draft.older
+      : draft?.text || draft?.older;
+  const [older, setOlder] = useState(before);
   const [text, setText] = useState(initial);
+  /** What the box held when we last read or saved it. */
+  const known = useRef(initial);
   const [failed, setFailed] = useState(false);
   const over = [...text].length - max;
 
   useEffect(() => {
-    const keep = () => box.current && writeDraft(draftKey, box.current.value);
+    // Only words we have not saved yet: another tab may have changed or cleared the draft since.
+    const keep = () => {
+      const now = box.current?.value;
+      if (now === undefined || now === known.current) return;
+      known.current = now;
+      writeDraft(draftKey, { text: now, from: initialText, older });
+    };
     window.addEventListener("pagehide", keep);
     return () => window.removeEventListener("pagehide", keep);
-  }, [draftKey]);
+  }, [draftKey, initialText, older]);
+
+  function changed(value: string, stillOlder: string | undefined) {
+    known.current = value;
+    writeDraft(draftKey, { text: value, from: initialText, older: stillOlder });
+    setText(value);
+  }
+
+  function takeOlder() {
+    box.current!.value = older!;
+    changed(older!, undefined);
+    setOlder(undefined);
+    box.current!.focus();
+  }
 
   async function submit() {
     if (saving.current) return;
@@ -53,7 +83,9 @@ export function LongText({
       // Words added while saving stay in the box.
       if (box.current?.value === sent) {
         box.current.value = "";
+        known.current = "";
         setText("");
+        setOlder(undefined);
       }
       if (!box.current?.value) clearDraft(draftKey);
     } catch {
@@ -83,10 +115,7 @@ export function LongText({
           id={id}
           defaultValue={initial}
           aria-describedby={hint ? `${id}-hint` : undefined}
-          onInput={(event) => {
-            writeDraft(draftKey, event.currentTarget.value);
-            setText(event.currentTarget.value);
-          }}
+          onInput={(event) => changed(event.currentTarget.value, older)}
           className={`${TYPE} resize-none overflow-hidden rounded-[20px] bg-transparent`}
         />
       </div>
@@ -97,6 +126,15 @@ export function LongText({
         {over > 0 && <p role="status">{`${over} characters over`}</p>}
         {failed && <p role="alert">Couldn&apos;t save. Your text is still here.</p>}
       </div>
+      {older && (
+        <div className="mt-6 border-t border-soft pt-5">
+          <p className="font-semibold">Unsaved from before</p>
+          <p className="mt-1 whitespace-pre-wrap break-words text-muted">{older}</p>
+          <Button variant="quiet" className="mt-3" onClick={takeOlder}>
+            Use this instead
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

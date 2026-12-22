@@ -1,10 +1,21 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { canStore, forgetSession, getClient, lastUser, signInWith, USER_KEY } from "./auth/session";
 import { DEFAULT_TIME_ZONE, isTimeZone } from "./day";
 import type { RecordOf, TableName } from "./records";
+import { draftNames } from "./store/drafts";
 import { dayId, openStore, type LocalStore } from "./store/local-store";
+import { atMost } from "./at-most";
 import { createSync, type Sync, type SyncState } from "./sync/sync";
 
 type Status = "unknown" | "signed_out" | "ready" | "no_storage";
@@ -14,15 +25,24 @@ interface Open {
   sync: Sync;
   stop(): void;
 }
+/** What signing out would lose: entries not synced, and text never saved. */
+export interface Unsaved {
+  waiting: number;
+  text: boolean;
+}
 interface Session {
   status: Status;
   sync: SyncState;
   needsSignIn: boolean;
   /** Returns what went wrong, in plain words, or null. */
   signIn(email: string, password: string): Promise<string | null>;
-  /** With entries still waiting it does nothing and says how many, unless forced. */
-  signOut(force?: boolean): Promise<{ waiting: number }>;
+  /** If something would be lost it does nothing and says what, unless forced. */
+  signOut(force?: boolean): Promise<Unsaved>;
 }
+
+const NOTHING: Unsaved = { waiting: 0, text: false };
+/** How long signing out waits for a server that may not answer. */
+const PATIENCE_MS = 3_000;
 
 const SessionContext = createContext<Session | null>(null);
 const OpenContext = createContext<Open | null>(null);
@@ -100,18 +120,18 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async (force = false) => {
     const here = current.current;
-    if (!here) return { waiting: 0 };
+    if (!here) return NOTHING;
     if (!force) {
-      if ((await here.store.outbox()).length) await here.sync.now();
-      const waiting = (await here.store.outbox()).length;
-      if (waiting) return { waiting };
+      if ((await here.store.outbox()).length) await atMost(PATIENCE_MS, here.sync.now());
+      const unsaved = { waiting: (await here.store.outbox()).length, text: draftNames().length > 0 };
+      if (unsaved.waiting || unsaved.text) return unsaved;
     }
     here.stop();
     current.current = null;
-    await Promise.all([forgetSession(), here.store.destroy()]);
+    await Promise.all([atMost(PATIENCE_MS, forgetSession()), here.store.destroy()]);
     setOpen(null);
     setStatus("signed_out");
-    return { waiting: 0 };
+    return NOTHING;
   }, []);
 
   const session = useMemo(
@@ -144,7 +164,7 @@ export function useRecords<T extends TableName>(table: T): RecordOf<T>[] {
   );
 }
 
-export function useStore(): Pick<LocalStore, "put" | "remove"> {
+export function useStore(): Pick<LocalStore, "put" | "remove" | "isDeleted"> {
   const open = useContext(OpenContext);
   return useMemo(() => {
     const ready = () => {
@@ -154,6 +174,7 @@ export function useStore(): Pick<LocalStore, "put" | "remove"> {
     return {
       put: async (table, record) => ready().put(table, record),
       remove: async (table, id) => ready().remove(table, id),
+      isDeleted: (table, id) => open?.store.isDeleted(table, id) ?? false,
     };
   }, [open]);
 }

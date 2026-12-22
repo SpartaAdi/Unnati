@@ -1,15 +1,18 @@
 import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { PASSWORD } from "../fake-supabase/server.ts";
-import { expect, FAILED_REQUEST, test } from "./test";
+import { expect, FAILED_REQUEST, started, test } from "./test";
 
 test.use({ expectedErrors: [FAILED_REQUEST] });
 
 const today = (page: Page) => page.locator('section[data-tab="today"]');
-const tab = (page: Page, name: string) => page.getByRole("navigation").getByRole("link", { name, exact: true });
+const tab = (page: Page, name: string) =>
+  page.getByRole("navigation").getByRole("link", { name, exact: true });
 const line = (page: Page) => page.getByTestId("sync-line").filter({ visible: true });
 const databases = (page: Page) =>
-  page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name).filter((n) => n?.startsWith("unnati")));
+  page.evaluate(async () =>
+    (await indexedDB.databases()).map((d) => d.name).filter((n) => n?.startsWith("unnati")),
+  );
 const setTimeZone = async (page: Page, zone: string) => {
   await tab(page, "Me").click();
   await page.getByLabel("Time zone").selectOption(zone);
@@ -34,7 +37,9 @@ test.describe("first visit", () => {
       expect(size).toBeGreaterThanOrEqual(16);
     }
     await signIn(page, "wrong");
-    await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveText("That email or password isn't right.");
+    await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveText(
+      "That email or password isn't right.",
+    );
     await signIn(page);
     await expect(today(page)).toBeVisible();
     await page.reload();
@@ -59,7 +64,9 @@ test.describe("first visit", () => {
       };
     });
     await page.goto("/");
-    await expect(page.getByText("This browser can't save your entries. Turn off private browsing and try again.")).toBeVisible();
+    await expect(
+      page.getByText("This browser can't save your entries. Turn off private browsing and try again."),
+    ).toBeVisible();
     await expect(page.getByLabel("Email")).toHaveCount(0);
   });
 });
@@ -67,16 +74,19 @@ test.describe("first visit", () => {
 test("opens with saved entries while the server is down", async ({ page, supabase }) => {
   await page.goto("/me");
   await setTimeZone(page, "Asia/Singapore");
-  await expect.poll(() => supabase.db.as(ANNA).query("select time_zone from app_settings")).toEqual([
-    { time_zone: "Asia/Singapore" },
-  ]);
+  await expect
+    .poll(() => supabase.db.as(ANNA).query("select time_zone from app_settings"))
+    .toEqual([{ time_zone: "Asia/Singapore" }]);
   supabase.setMode("down");
   await page.reload();
   await expect(page.getByLabel("Time zone")).toHaveValue("Asia/Singapore");
   await expect(line(page)).toHaveText("Offline. Entries are saved on this device.");
 });
 
-test("stays usable when the session ends, and sends everything after signing in", async ({ page, supabase }) => {
+test("stays usable when the session ends, and sends everything after signing in", async ({
+  page,
+  supabase,
+}) => {
   supabase.setMode("expired");
   await page.goto("/me");
   await expect(line(page)).toHaveText("Sign in to sync");
@@ -88,17 +98,20 @@ test("stays usable when the session ends, and sends everything after signing in"
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(line(page)).toHaveCount(0);
   await expect(page.getByLabel("Time zone")).toHaveValue("Asia/Dubai");
-  expect(await supabase.db.as(ANNA).query("select time_zone from app_settings")).toEqual([{ time_zone: "Asia/Dubai" }]);
+  expect(await supabase.db.as(ANNA).query("select time_zone from app_settings")).toEqual([
+    { time_zone: "Asia/Dubai" },
+  ]);
 });
 
 test("signing out clears this device", async ({ page }) => {
   await page.goto("/me");
   await expect.poll(() => databases(page)).toHaveLength(1);
-  await page.evaluate(() => localStorage.setItem("unnati:draft:x", "half a thought"));
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByLabel("Email")).toBeVisible();
   expect(await databases(page)).toEqual([]);
-  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("unnati")))).toEqual([]);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("unnati")))).toEqual(
+    [],
+  );
   await page.reload();
   await expect(page.getByLabel("Email")).toBeVisible();
 });
@@ -117,6 +130,48 @@ test("asks before signing out with unsent entries", async ({ page, supabase }) =
   await dialog.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByLabel("Email")).toBeVisible();
   expect(await databases(page)).toEqual([]);
+});
+
+test("asks before signing out with unsaved text, and in every tab nothing is left", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/today");
+  await page.getByRole("button", { name: "One good thing" }).filter({ visible: true }).click();
+  await page.getByRole("dialog").getByRole("textbox").fill("half a thought");
+  const other = await context.newPage();
+  await other.goto("/me");
+  await other.getByRole("button", { name: "Sign out" }).click();
+  const dialog = other.getByRole("dialog");
+  await expect(dialog).toContainText("You have unsaved text. Sign out and lose it?");
+  await dialog.getByRole("button", { name: "Sign out" }).click();
+  await expect(other.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  expect(await other.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("unnati")))).toEqual(
+    [],
+  );
+});
+
+test("still lets you sign out when the server never answers", async ({ page, supabase }) => {
+  await page.goto("/me");
+  await expect.poll(() => databases(page)).toHaveLength(1);
+  supabase.setMode("hang");
+  await setTimeZone(page, "Asia/Singapore");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("1 entry hasn't synced", { timeout: 7000 });
+  await dialog.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByLabel("Email")).toBeVisible({ timeout: 7000 });
+});
+
+test("starts cleanly when the device knows other time zones than the build machine", async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = Intl.supportedValuesOf;
+    Intl.supportedValuesOf = (key) => real(key).filter((z) => z !== "Africa/Abidjan" && z !== "Asia/Tokyo");
+  });
+  await page.goto("/me"); // fails on any console error
+  await started(page);
+  await expect(page.getByLabel("Time zone").locator("option")).not.toHaveCount(1);
 });
 
 test("signing out in one tab signs out the other", async ({ page, context }) => {
