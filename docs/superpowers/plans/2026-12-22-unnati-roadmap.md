@@ -16,4 +16,6 @@ Each plan ends in working, tested software. A plan is written just before it is 
 ## Settle in the later plans
 
 - **Plan 4:** the first version's own reminders (one device still registered) must stop at launch.
+- **Plan 4:** to a phone, the preview and the live address are two apps. At launch, switch reminders on in the live one and remove the preview's rows from `push_devices` (its `origin` tells them apart), or every reminder comes twice.
+- **Later:** an evening time after about 11 pm loses its repeats at midnight.
 - **Plan 4:** whether XP can be worked out from the entries themselves, which would remove the `xp_events` table; replacing the old installed app's cached files on the iPhone.

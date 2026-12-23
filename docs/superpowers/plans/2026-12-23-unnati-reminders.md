@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Steps use checkbox syntax. Test first, then code.
 
+**Status:** built, and live on the Supabase project since 2026-12-23. Still open: the owner's own test on iPhone and Mac.
+
 **Goal:** Four calm reminders a day on iPhone and Mac, at times he can change, sent only when they are still needed.
 
 **Architecture:** A Supabase timer calls one Supabase function every 5 minutes. All decisions are pure functions in `src/lib/reminders/`, shared by the app, the function and the tests. The function reaches the database only through named SQL functions that never return his words. The app's worker shows the banner and handles the tap.
