@@ -338,3 +338,41 @@ dayId(userId: string, table: 'daily_cards' | 'evenings' | 'app_settings', key: s
 - [ ] **Step 8:** Check that public sign-up is off (`/auth/v1/settings` reports `disable_signup: true`). If not, give the owner the dashboard steps.
 - [ ] **Step 9:** Push the branch once the repository is private. Confirm the Vercel preview builds and that production still serves the old version.
 - [ ] **Step 10: Owner's check on real devices:** add the preview to the iPhone home screen; dictate a good thing with Wispr Flow; see it on the Mac; repeat in airplane mode; switch tabs.
+
+---
+
+## Decisions made while building
+
+Recorded here because the build ledger is not kept in git. Cost if wrong is small unless stated.
+
+**Saving and sync**
+- The database accepts a delete whose time is older than the stored edit. Otherwise "a delete is final" fails across devices.
+- Saving an edit to an entry deleted elsewhere keeps the words as a new entry.
+- When an entry changed on another device, the edit box shows the newer version and offers the unsaved text below it.
+- A device clock running fast can win by at most one minute.
+- The newest whole row wins, also for settings and daily cards. Plan 2 changes settings to one row each.
+- Sync refuses to send entries under another account's session, and signing in as someone else while entries are here is refused.
+- One growing retry timer (5 seconds to 5 minutes). A new entry or returning to the app retries at once. A 401 tries one session renewal first.
+- Signing out waits at most 3 seconds for the server, then asks.
+- Storage reconnects once if iOS drops it. Other storage errors show "Couldn't save" and keep the text.
+- Safari may clear storage after long disuse. Synced entries return after signing in; unsynced ones on that device would be lost.
+- Ids for once-a-day rows are made asynchronously with the browser's own crypto.
+- Free text is capped at 1,500 characters and emotions at 100 in the database, and pillars are limited to the four names.
+- No `service_role` access to the new tables until something on the server needs it.
+
+**Screens**
+- Quick actions come from one list in the shell. With a single action, `+` opens it directly; with none, `+` is hidden.
+- The good things list sits in the main column on Mac until Plan 2 brings the two columns.
+- Text boxes grow through a hidden copy of the text, one method for every browser.
+- The skyline shrinks while writing through CSS alone, so tapping Save never moves the page.
+- Earlier days without check-ins get a fixed gentle ridge without marks.
+- New Horizon icons replace the old ones. The theme choice came earlier than planned, with a `/dev-kit` page for tests only.
+
+**Offline**
+- One complete saved copy per build, which the service worker finds by itself.
+- On a slow connection the previous version may show once after an update. That is the price of opening in 150 ms.
+
+**Tests**
+- Each browser-test worker runs its own stand-in server. Tests wait for the app to start before changing the page.
+
+**Left for later:** reopening yesterday's unfinished edit; the short "Sign in to sync" flash after signing in; a host error page replacing the saved page; the Hindi font offline; a misleading message in a build without its Supabase settings.
