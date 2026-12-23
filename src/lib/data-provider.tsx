@@ -13,6 +13,7 @@ import {
 import { canStore, forgetSession, getClient, lastUser, signInWith, USER_KEY } from "./auth/session";
 import { DEFAULT_TIME_ZONE, isTimeZone, type LocalDate } from "./day";
 import type { RecordOf, TableName } from "./records";
+import { keepDevice, turnOff } from "./reminders/device";
 import { slotTimes } from "./reminders/slots";
 import { draftNames } from "./store/drafts";
 import { dayId, openStore, type LocalStore } from "./store/local-store";
@@ -101,6 +102,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     };
   }, [enter]);
 
+  // Once per opening, when the server is known to answer.
+  const kept = useRef(false);
+  useEffect(() => {
+    if (sync !== "synced" || kept.current) return;
+    kept.current = true;
+    void keepDevice();
+  }, [sync]);
+
   const signIn = useCallback(
     async (email: string, password: string) => {
       const result = await signInWith(email, password);
@@ -133,7 +142,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     }
     here.stop();
     current.current = null;
-    await Promise.all([atMost(PATIENCE_MS, forgetSession()), here.store.destroy()]);
+    // Reminders go first, because the database is told with this session.
+    const forget = atMost(PATIENCE_MS, turnOff()).then(() => atMost(PATIENCE_MS, forgetSession()));
+    await Promise.all([forget, here.store.destroy()]);
     setOpen(null);
     setStatus("signed_out");
     return NOTHING;

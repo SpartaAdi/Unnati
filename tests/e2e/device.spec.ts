@@ -1,0 +1,178 @@
+import { createECDH, randomBytes } from "node:crypto";
+import type { Page } from "@playwright/test";
+import { ANNA, SERVICE } from "../db/harness.ts";
+import { comeBack } from "./box";
+import { expect, FAILED_REQUEST, started, test } from "./test";
+
+test.use({ serviceWorkers: "allow" });
+
+const section = (page: Page) => page.getByRole("region", { name: "Reminders" });
+const turnOnButton = (page: Page) => section(page).getByRole("button", { name: "Remind me on this device" });
+const on = (page: Page) => section(page).getByText("On for this device.");
+const PHONE = "https://web.push.apple.com/one";
+const MOVED = "https://web.push.apple.com/two";
+
+const keys = createECDH("prime256v1");
+keys.generateKeys();
+const p256dh = keys.getPublicKey().toString("base64url");
+const auth = randomBytes(16).toString("base64url");
+
+type Permission = "default" | "granted" | "denied";
+/** The parts of a phone that a test browser doesn't have: asking for permission, and an address for pushes. */
+const pretend = (page: Page, { answer = "granted" as Permission, permission = "default" as Permission } = {}) =>
+  page.addInitScript(
+    (given) => {
+      const saved = (key: string, value?: string | null) => {
+        if (value === null) localStorage.removeItem(`phone:${key}`);
+        else if (value !== undefined) localStorage.setItem(`phone:${key}`, value);
+        return localStorage.getItem(`phone:${key}`);
+      };
+      const subscription = (endpoint: string) => ({
+        endpoint,
+        options: { applicationServerKey: Uint8Array.from(atob(saved("key")!), (c) => c.charCodeAt(0)).buffer },
+        toJSON: () => ({ endpoint, keys: { p256dh: given.p256dh, auth: given.auth } }),
+        unsubscribe: async () => {
+          saved("endpoint", null);
+          return true;
+        },
+      });
+      Object.defineProperty(Notification, "permission", { get: () => saved("permission") ?? given.permission });
+      Notification.requestPermission = async () => saved("permission", given.answer) as NotificationPermission;
+      PushManager.prototype.getSubscription = async () => {
+        const endpoint = saved("endpoint");
+        return (endpoint ? subscription(endpoint) : null) as unknown as PushSubscription;
+      };
+      PushManager.prototype.subscribe = async (options) => {
+        const key = btoa(String.fromCharCode(...new Uint8Array(options!.applicationServerKey as ArrayBuffer)));
+        // A phone refuses a second key until the first subscription is gone.
+        if (saved("endpoint") && saved("key") !== key) throw new DOMException("Another key", "InvalidStateError");
+        saved("key", key);
+        saved("endpoint", saved("next") ?? given.endpoint);
+        return subscription(saved("endpoint")!) as unknown as PushSubscription;
+      };
+    },
+    { answer, permission, p256dh, auth, endpoint: PHONE },
+  );
+
+test.beforeEach(async ({ supabase }) => {
+  // The timer has run once, as it will have on the real project: the keys exist.
+  const [{ r }] = await supabase.db.as(SERVICE).query<{ r: { call: string } }>("select public.reminder_keys(null, null) as r");
+  await fetch(`${supabase.url}/functions/v1/remind`, { method: "POST", headers: { "x-call-key": r.call }, body: "{}" });
+});
+type Supabase = { db: { as(user: string): { query<R>(sql: string): Promise<R[]> } } };
+const devices = async ({ db }: Supabase) =>
+  (await db.as(SERVICE).query<{ r: { user_id: string; devices: { endpoint: string; origin: string }[] }[] }>("select public.reminder_facts() as r"))[0].r;
+
+test("switching on saves the device, sends one to look at, and stays on", async ({ page, supabase, baseURL }) => {
+  await pretend(page);
+  await page.goto("/me");
+  await expect(on(page)).toHaveCount(0);
+  await turnOnButton(page).click();
+  await expect(on(page)).toBeVisible();
+  await expect.poll(() => supabase.pushes).toEqual([PHONE]);
+  expect(await devices(supabase)).toMatchObject([{ user_id: ANNA, devices: [{ endpoint: PHONE, origin: baseURL }] }]);
+  await page.reload();
+  await expect(on(page)).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(supabase.pushes).toEqual([PHONE]); // opening the app sends nothing
+  await section(page).getByRole("button", { name: "Send one now" }).click();
+  await expect(section(page).getByText("Sent.")).toBeVisible();
+  expect(supabase.pushes).toEqual([PHONE, PHONE]);
+});
+
+test("turning off removes the device", async ({ page, supabase }) => {
+  await pretend(page);
+  await page.goto("/me");
+  await turnOnButton(page).click();
+  await section(page).getByRole("button", { name: "Turn off" }).click();
+  await expect(turnOnButton(page)).toBeVisible();
+  await expect.poll(() => devices(supabase)).toEqual([]);
+  await page.reload();
+  await expect(turnOnButton(page)).toBeEnabled();
+});
+
+test("signing out removes the device", async ({ page, supabase }) => {
+  await pretend(page);
+  await page.goto("/me");
+  await turnOnButton(page).click();
+  await expect(on(page)).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByLabel("Password")).toBeVisible();
+  expect(await devices(supabase)).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem("phone:endpoint"))).toBeNull();
+});
+
+test("a new address is saved the next time the app opens", async ({ page, supabase }) => {
+  await pretend(page);
+  await page.goto("/me");
+  await turnOnButton(page).click();
+  await expect(on(page)).toBeVisible();
+  await page.evaluate((next) => {
+    localStorage.setItem("phone:next", next);
+    localStorage.removeItem("phone:endpoint");
+  }, MOVED);
+  await page.goto("/today");
+  await expect.poll(async () => (await devices(supabase))[0].devices.map((d) => d.endpoint)).toEqual([MOVED]);
+  await page.goto("/me");
+  await expect(on(page)).toBeVisible();
+});
+
+test("a subscription from the first version doesn't get in the way", async ({ page, supabase }) => {
+  await pretend(page);
+  await page.addInitScript(() => {
+    if (localStorage.getItem("phone:key")) return;
+    localStorage.setItem("phone:key", btoa("another key"));
+    localStorage.setItem("phone:endpoint", "https://web.push.apple.com/first-version");
+  });
+  await page.goto("/me");
+  await turnOnButton(page).click();
+  await expect(on(page)).toBeVisible();
+  expect((await devices(supabase))[0].devices.map((d) => d.endpoint)).toEqual([PHONE]);
+});
+
+test.describe("without a connection", () => {
+  test.use({ expectedErrors: [FAILED_REQUEST] });
+  test("it stays off and says so", async ({ page, supabase }) => {
+    await pretend(page);
+    await page.goto("/me");
+    await started(page);
+    await expect(turnOnButton(page)).toBeEnabled();
+    supabase.setMode("down");
+    await turnOnButton(page).click();
+    await expect(section(page).getByText("Couldn't switch it on. Check your connection and try again.")).toBeVisible();
+    await expect(on(page)).toHaveCount(0);
+    supabase.setMode("ok");
+    await turnOnButton(page).click();
+    await expect(on(page)).toBeVisible();
+    await expect(section(page).getByText("Couldn't switch it on.")).toHaveCount(0);
+  });
+});
+
+test("if he says no, it says where to change that, and notices when he has", async ({ page }) => {
+  await pretend(page, { answer: "denied" });
+  await page.goto("/me");
+  await turnOnButton(page).click();
+  await expect(section(page).getByText("Notifications are blocked. Allow Unnati in your device's notification settings.")).toBeVisible();
+  await expect(turnOnButton(page)).toHaveCount(0);
+  await page.evaluate(() => localStorage.setItem("phone:permission", "granted"));
+  await comeBack(page);
+  await expect(turnOnButton(page)).toBeVisible();
+});
+
+test("on iPhone it explains the Home Screen first", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X)" });
+    delete (window as { PushManager?: unknown }).PushManager;
+  });
+  await page.goto("/me");
+  await expect(section(page)).toContainText(
+    "On iPhone, first add Unnati to your Home Screen: tap Share, then Add to Home Screen. Open it from there and come back here.",
+  );
+  await expect(turnOnButton(page)).toHaveCount(0);
+});
+
+test("a browser that can't do it says so", async ({ page }) => {
+  await page.addInitScript(() => delete (window as { PushManager?: unknown }).PushManager);
+  await page.goto("/me");
+  await expect(section(page).getByText("This browser can't show reminders.")).toBeVisible();
+});

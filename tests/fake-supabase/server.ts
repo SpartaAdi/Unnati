@@ -4,6 +4,7 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { handleRemind } from "../../src/lib/reminders/remind.ts";
 import { ANNA, BEN, openTestDb, SERVICE } from "../db/harness.ts";
 
 /**
@@ -20,7 +21,7 @@ export const SECRET_KEY = "service-test";
 const TABLE = /^\/rest\/v1\/([a-z_]+)$/;
 const FUNCTION = /^\/rest\/v1\/rpc\/([a-z_]+)$/;
 const name = (s: string) => {
-  if (!/^[a-z_]+$/.test(s)) throw Object.assign(new Error(`bad name ${s}`), { code: "PGRST100" });
+  if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw Object.assign(new Error(`bad name ${s}`), { code: "PGRST100" });
   return s;
 };
 const encode = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -30,6 +31,8 @@ export async function startFakeSupabase(port = 0) {
   let mode: Mode = "ok";
   let refresh = new Map<string, string>();
   const requests: string[] = [];
+  /** Where reminders were sent. Nothing leaves this machine. */
+  const pushes: string[] = [];
 
   function session(sub: string) {
     const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -155,6 +158,7 @@ export async function startFakeSupabase(port = 0) {
     return [200, rows];
   }
 
+  const here = () => `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const server = createServer(async (req, res: ServerResponse) => {
     const url = new URL(req.url!, "http://fake");
     const chunks: Buffer[] = [];
@@ -174,6 +178,7 @@ export async function startFakeSupabase(port = 0) {
       mode = "ok";
       refresh = new Map();
       requests.length = 0;
+      pushes.length = 0;
       await db.clear();
       return reply(200, {});
     }
@@ -182,10 +187,34 @@ export async function startFakeSupabase(port = 0) {
       return reply(200, {});
     }
     if (mode === "down") return void req.socket.destroy();
-    if (req.method === "OPTIONS") return reply(204, null);
+    const remind = url.pathname === "/functions/v1/remind";
+    if (req.method === "OPTIONS" && !remind) return reply(204, null);
     requests.push(`${req.method} ${url.pathname}`);
     if (mode === "hang") return;
     if (mode === "slow") await new Promise((done) => setTimeout(done, 1500));
+    if (remind) {
+      const { authorization = "", "x-call-key": shown = "" } = req.headers;
+      const answer = await handleRemind(
+        new Request(url, {
+          method: req.method,
+          headers: { authorization, "x-call-key": String(shown) },
+          body: req.method === "POST" ? text : undefined,
+        }),
+        {
+          url: here(),
+          key: SECRET_KEY,
+          now: () => new Date(),
+          send: async (to) => {
+            pushes.push(String(to));
+            return new Response(null, { status: 201 });
+          },
+        },
+      );
+      // Its own headers, so the browser tests its real rules about who may ask.
+      for (const key of res.getHeaderNames()) res.removeHeader(key);
+      res.writeHead(answer.status, Object.fromEntries(answer.headers));
+      return void res.end(await answer.text());
+    }
     try {
       const [status, value] = await (url.pathname.startsWith("/auth/")
         ? auth(req, url, body)
@@ -199,9 +228,10 @@ export async function startFakeSupabase(port = 0) {
   });
   await new Promise<void>((ready) => server.listen(port, "127.0.0.1", ready));
   return {
-    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    url: here(),
     db,
     requests,
+    pushes,
     /** A session as the browser stores it. */
     session: (email: string) => session(USERS[email]),
     setMode: (next: Mode) => void (mode = next),

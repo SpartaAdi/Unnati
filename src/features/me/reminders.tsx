@@ -1,8 +1,10 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { FIELD } from "@/components/ui/field";
 import { useSession, useSettings } from "@/lib/data-provider";
+import { type DeviceState, deviceState, onDeviceChange, sendOne, turnOff, turnOn } from "@/lib/reminders/device";
 import { fromClock, type Times, timesProblem, toClock } from "@/lib/reminders/slots";
 
 const NAMES = ["First", "Second", "Third", "Evening"];
@@ -94,6 +96,74 @@ function Repeats() {
   );
 }
 
+const WHY_NOT: Partial<Record<DeviceState, string>> = {
+  blocked: "Notifications are blocked. Allow Unnati in your device's notification settings.",
+  needs_home_screen:
+    "On iPhone, first add Unnati to your Home Screen: tap Share, then Add to Home Screen. Open it from there and come back here.",
+  unsupported: "This browser can't show reminders.",
+};
+
+function ThisDevice() {
+  const [state, setState] = useState<DeviceState | null>(null);
+  const [said, setSaid] = useState("");
+  const look = useCallback(() => void deviceState().then(setState), []);
+
+  // He may have changed it in the phone's settings and come back.
+  useEffect(() => {
+    look();
+    const stop = onDeviceChange(look);
+    window.addEventListener("focus", look);
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      stop();
+      window.removeEventListener("focus", look);
+      document.removeEventListener("visibilitychange", look);
+    };
+  }, [look]);
+
+  async function send() {
+    setSaid("");
+    setSaid((await sendOne()) ? "Sent." : "It didn't arrive. Try again in a minute.");
+  }
+  async function switchOn() {
+    setSaid("");
+    const now = await turnOn();
+    if (now === "failed") return setSaid("Couldn't switch it on. Check your connection and try again.");
+    setState(now);
+    if (now === "on") await send();
+  }
+
+  if (!state) return null;
+  return (
+    <div className="flex flex-col items-start gap-3">
+      {state === "off" && <Button onClick={switchOn}>Remind me on this device</Button>}
+      {state === "on" && (
+        <>
+          <p className="font-semibold">On for this device.</p>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="quiet" onClick={send}>
+              Send one now
+            </Button>
+            <Button
+              variant="quiet"
+              onClick={() => {
+                setSaid("");
+                return turnOff();
+              }}
+            >
+              Turn off
+            </Button>
+          </div>
+        </>
+      )}
+      {WHY_NOT[state] && <p>{WHY_NOT[state]}</p>}
+      <p role="status" className="empty:hidden">
+        {said}
+      </p>
+    </div>
+  );
+}
+
 export function Reminders() {
   const id = useId();
   const { status } = useSession();
@@ -107,6 +177,7 @@ export function Reminders() {
       </div>
       {/* A change made before the saved data is open would be lost. */}
       <fieldset disabled={status !== "ready"} className="flex min-w-0 flex-col gap-5">
+        <ThisDevice />
         <TimeFields />
         <Repeats />
       </fieldset>
