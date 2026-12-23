@@ -152,7 +152,7 @@ interface GoodReply { worked: string; win: boolean }
 type Reply = ToughReply | GoodReply;
 interface Answers {
   question: { question: string };
-  plan: { pillar: Pillar; result: string; plans: { pattern: Pattern; how: string }[]; practice: Practice; focus: string };
+  plan: { pillar: Pillar; result: string; plans: { pattern: Pattern; how: string; belief: string; instead: string }[]; practice: Practice; focus: string };
   tough: ToughReply | { danger: true };
   good: GoodReply | { danger: true };
   evening: { focus: string; emotion: Feeling; how: string; practice: Practice; note: string };

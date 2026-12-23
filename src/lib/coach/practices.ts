@@ -1,3 +1,5 @@
+import type { Pattern } from "./playbook";
+
 /**
  * Twelve small things to practise for a day. One of them can appear on a lock screen, so there is never a
  * feeling in them, and the database takes only these keys.
@@ -19,3 +21,17 @@ export const PRACTICES = {
 export type Practice = keyof typeof PRACTICES;
 export const PRACTICE_KEYS = Object.keys(PRACTICES) as Practice[];
 export const isPractice = (value: unknown): value is Practice => PRACTICE_KEYS.includes(value as Practice);
+
+/** Which of them fit what comes up. */
+export const FITS: Record<Pattern, Practice[]> = {
+  unfair: ["ask_first", "same_day", "ten_minutes"],
+  unheard: ["breaths", "ask_first", "soft_face"],
+  off_plan: ["small_thing", "finish"],
+  held_back: ["same_day", "fact_story"],
+  replaying: ["fact_story", "walk", "quiet"],
+  criticised: ["breaths", "soft_face", "ask_first"],
+  not_enough: ["thank", "finish"],
+  too_much: ["finish", "walk", "door"],
+  tension: ["breaths", "soft_face", "door"],
+  worried: ["quiet", "fact_story", "walk"],
+};

@@ -156,7 +156,7 @@ One address on the app's server, `/api/coach`, replaces `/api/note`.
 | Asked | Gives back | Model |
 |---|---|---|
 | Next setup question | One question, at most 140 characters | `gemini-3.5-flash-lite` |
-| 30-day plan | Area, result, up to three plans, practice, first focus | `gemini-3.8-flash` |
+| 30-day plan | Area, result, up to three plans, each with the belief behind it and a truer one, practice, first focus | `gemini-3.8-flash` |
 | Tough entry | Feeling, what is under it, fact, story, a step for now, one of the three ways, the words or action, about which pattern, in danger or not | `gemini-3.5-flash-lite` |
 | Good entry | What worked, a win or not, in danger or not | `gemini-3.5-flash-lite` |
 | Evening | Focus, emotion to watch and how, practice, note | `gemini-3.5-flash-lite` |

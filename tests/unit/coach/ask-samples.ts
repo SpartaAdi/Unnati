@@ -1,0 +1,69 @@
+import type { Answers, AskOf, Kind, Known } from "@/lib/coach/asks";
+import { digest } from "@/lib/coach/digest";
+import { check } from "./make";
+
+export const known: Known = {
+  digest: digest({ checks: [check({}, { pattern: "unheard" })], situations: [], sprint: null, date: "2026-12-21" }),
+  plan: ["If someone cuts me off, I finish my point."],
+  missed: [{ pattern: "unfair", way: "let_go" }],
+  practice: { key: "walk", done: false },
+};
+const scores = { health: 5, relationships: 6, career: 7, money: 8 };
+const told = [{ question: "What do you want to change?", answer: "I keep things in." }];
+
+export const ASKS: { [K in Kind]: AskOf<K> } = {
+  question: { kind: "question", scores, told },
+  plan: { kind: "plan", scores, told },
+  tough: { kind: "tough", text: "[Person 1] cut me off twice.", feeling: "Frustrated", pattern: "unheard", known },
+  good: { kind: "good", text: "I said it calmly to [Person 1].", feeling: null, pattern: null, known },
+  evening: {
+    kind: "evening",
+    lines: [
+      { when: "today, morning", side: "tough", feeling: "Low", text: "[Person 1] was cold.", went: "I asked. It was fine." },
+      { when: "3 days ago, night", side: "good", feeling: null, text: "Tea at home." },
+    ],
+    known,
+  },
+  week: { kind: "week", lines: [{ when: "yesterday, evening", side: "good", feeling: "Calm", text: "Slept well." }], known },
+};
+
+export const ANSWERS: Answers = {
+  question: { question: "What do you tell yourself when that happens?" },
+  plan: {
+    pillar: "relationships",
+    result: "I say hard things the same day.",
+    plans: [
+      {
+        pattern: "held_back",
+        how: "If I notice I'm keeping something in, I say one calm line the same day.",
+        belief: "If I speak up, people will think less of me.",
+        instead: "One calm line makes things clearer.",
+      },
+    ],
+    practice: "same_day",
+    focus: "If a talk stays with me, I say one line before dinner.",
+  },
+  tough: {
+    feeling: "Frustrated",
+    under: "You wanted your work to count.",
+    fact: "[Person 1] spoke while you were speaking, twice.",
+    story: "That your view does not matter to them.",
+    now: "breath",
+    way: "say",
+    words: "[Person 1], let me finish this point, then I want your view.",
+    pattern: "unheard",
+  },
+  good: { worked: "You said it the same day, in one line.", win: true },
+  evening: {
+    focus: "If someone cuts in, I finish my line.",
+    emotion: "Frustrated",
+    how: "Drop your shoulders before you answer.",
+    practice: "breaths",
+    note: "You spoke up sooner today. Keep that going.",
+  },
+  week: {
+    noticed: "Being cut off sets it off, and the thought under it may be that you don't count.",
+    worked: "Saying one line the same day.",
+    change: { pattern: "unheard", how: "If I'm cut off, I wait one breath and finish." },
+  },
+};
