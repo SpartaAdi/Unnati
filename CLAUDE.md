@@ -50,6 +50,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - Every request syncs first and looks once more right before it sends (`useGemini().ask`, `lastLook`), because his No can come from the other device. Never add a wait after that last look.
 - Gemini gets the six fixed requests in `src/lib/coach/asks.ts` and nothing else, at most 40 a day. The server checks each one again and stores nothing. No billing account, ever, without the owner's yes.
 - Nothing waits for Gemini for more than a few seconds, and every place works without it. He never sees an error from it, nor a placeholder like `[Person 1]`.
+- On `daily_cards`, `focus` is his and `coach` is Gemini's evening answer. Never write one into the other.
 - What Gemini says never overwrites what he said himself. An answer that comes after he changed, kept or deleted the entry is dropped.
 - The safety check runs before anything else, in every text box: `LongText` does it unless `ownCheck` is set, which only entries do. Unsafe words become one private entry and are saved nowhere else. Private entries are never counted, asked about or coached.
 - The word list always misses some, so "Talk to someone" stays in the tough flow and in Me. Add missed phrases to `tests/unit/coach/safety.test.ts` first, with an everyday look-alike.

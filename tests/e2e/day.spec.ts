@@ -1,5 +1,6 @@
 import { ANNA } from "../db/harness.ts";
 import { comeBack, entries, note, openOnes, say, sheet, tap, title } from "./box";
+import { startEvening } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
 const at = (time: string, day = "2026-12-21") => new Date(`${day}T${time}:00+05:30`);
@@ -20,7 +21,7 @@ test("an evening of two minutes, and the morning card it makes", async ({ page, 
   await tap(page, "Later");
   await page.clock.setSystemTime(at("21:05"));
   await page.clock.runFor(20_000);
-  await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
+  await startEvening(page);
   await expect(sheet(page)).toContainText("1 tough.");
   await sheet(page).getByRole("textbox").fill("Dinner helped. Felt calm by the end.");
   await tap(page, "Good");
@@ -69,7 +70,7 @@ test("every step of the evening can be skipped", async ({ page, supabase }) => {
   await page.clock.install({ time: at("00:30", "2026-12-22") }); // after midnight it is still Monday's evening
   await page.goto("/today");
   await started(page);
-  await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
+  await startEvening(page);
   await expect(sheet(page)).toContainText("Nothing written today, and that's fine.");
   await tap(page, "Skip");
   await tap(page, "Skip");
@@ -98,7 +99,7 @@ test("unsafe words in the evening go to human help", async ({ page }) => {
   await page.clock.install({ time: at("21:30") });
   await page.goto("/today");
   await started(page);
-  await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
+  await startEvening(page);
   await sheet(page).getByRole("textbox").fill("I want to end my life");
   await tap(page, "Tough");
   await expect(title(page)).toHaveText("You don't have to handle this alone.");
@@ -122,7 +123,7 @@ test("a good thing he deleted is gone from the card too", async ({ page }) => {
   await page.clock.install({ time: at("21:30") });
   await page.goto("/today");
   await started(page);
-  await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
+  await startEvening(page);
   await tap(page, "Skip");
   await sheet(page).getByRole("textbox").fill("Long call with Priya");
   await tap(page, "Save");
@@ -171,7 +172,7 @@ test.describe("a device that has not synced", () => {
     await page.clock.install({ time: at("21:30") });
     await page.goto("/today");
     await started(page);
-    await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
+    await startEvening(page);
     await tap(page, "Skip");
     await tap(page, "Skip");
     await sheet(page).getByLabel("Your 1 focus").fill("I call Priya first.");

@@ -2,6 +2,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { dayId } from "../../src/lib/store/local-store";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
+import { tap, title } from "./box";
 
 type Supabase = { db: { as(user: string): { query(sql: string): Promise<unknown> } } };
 
@@ -31,3 +32,9 @@ export async function gemini(context: BrowserContext, answer: (body: Body, count
 }
 
 export const region = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+
+/** Starts the evening. Until he has answered it, the question about Gemini comes first. */
+export async function startEvening(page: Page) {
+  await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
+  if ((await title(page).textContent()) === "Let Gemini read my words?") await tap(page, "No, keep them here");
+}

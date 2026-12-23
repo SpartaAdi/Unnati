@@ -1,90 +1,199 @@
-import type { BrowserContext } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
-import { say, sheet, tap, title } from "./box";
-import { allow } from "./coach";
+import { ANSWERS } from "../unit/coach/ask-samples";
+import { comeBack, entries, say, sheet, tap, title } from "./box";
+import { allow, gemini, region, startEvening } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
 const at = (time: string, day = "2026-12-21") => new Date(`${day}T${time}:00+05:30`);
-const NOTE = { focus: "If I'm cut off, I finish my point.", note: "Not heard came up today. Say one line early tomorrow." };
 const SUPABASE = "http://127.0.0.1:54329";
+const ALLOW = "Let Gemini read my words?";
+const COACH = { ...ANSWERS.evening, note: "[Person 1] can wait. Say one line early tomorrow." };
+const evenings = (asked: { kind: string }[]) => asked.filter((a) => a.kind === "evening");
 
-/** Answers for Gemini, and keeps every request that is not to his own database. */
-async function gemini(context: BrowserContext, answer: { status: number; json?: object }) {
+/** Every request that is not to his own database. */
+function sentFrom(context: BrowserContext) {
   const sent: string[] = [];
   context.on("request", (r) => {
     if (!r.url().startsWith(SUPABASE)) sent.push(`${r.url()} ${r.postData() ?? ""}`);
   });
-  const asked: { auth: string; body: Record<string, unknown> }[] = [];
-  await context.route("**/api/note", (route) => {
-    const request = route.request();
-    asked.push({ auth: request.headers().authorization ?? "", body: request.postDataJSON() });
-    return route.fulfill({ status: answer.status, json: answer.json });
-  });
-  return { sent, asked };
+  return sent;
 }
-
-test("without his yes nothing is asked, in the evening either", async ({ page, context }) => {
-  const { asked } = await gemini(context, { status: 200, json: NOTE });
-  await page.clock.install({ time: at("21:05") });
+async function start(page: Page, time = "21:05") {
+  await page.clock.install({ time: at(time) });
   await page.goto("/today");
   await started(page);
-  await say(page, "They cut me off again");
-  await tap(page, "Later");
-  await page.getByRole("region", { name: "Close the day" }).getByRole("button", { name: "Start" }).click();
+  await page.waitForLoadState("networkidle");
+}
+/** Past the day and the good thing, to the focus. */
+async function skipOn(page: Page) {
   await tap(page, "Skip");
   await tap(page, "Skip");
+}
+
+test("without his yes nothing is asked, and tomorrow has a practice all the same", async ({ page, context, supabase }) => {
+  const asked = await gemini(context);
+  await start(page);
+  await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
+  await expect(title(page)).toHaveText(ALLOW);
+  await tap(page, "No, keep them here");
+  await expect(title(page)).toHaveText("How was today?");
+  await skipOn(page);
   await tap(page, "Close the day");
   await expect(sheet(page)).toBeHidden();
+  await expect
+    .poll(() => supabase.db.as(ANNA).query("select local_date::text d, practice, coach from daily_cards"))
+    .toEqual([{ d: "2026-12-22", practice: "breaths", coach: null }]);
   expect(asked).toHaveLength(0);
 });
 
-test("once an evening Gemini gets labels, never words, and its note is there in the morning", async ({ page, context, supabase }) => {
-  await allow(supabase);
-  const { sent, asked } = await gemini(context, { status: 200, json: NOTE });
-  await page.clock.install({ time: at("14:20") });
-  await page.goto("/today");
-  await started(page);
-  await say(page, "Vikram cut me off in the Zanzibar review");
+test("the question never comes right after a hard moment", async ({ page }) => {
+  await start(page, "20:50");
+  await say(page, "They cut me off again");
   await tap(page, "Later");
-  expect(asked).toHaveLength(0); // not during the day
+  await page.clock.setSystemTime(at("21:02"));
+  await page.clock.runFor(20_000);
+  await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
+  await expect(title(page)).toHaveText("How was today?");
+  // It doesn't come up under his fingers either.
+  await page.clock.setSystemTime(at("21:10"));
+  await page.clock.runFor(20_000);
+  await expect(title(page)).toHaveText("How was today?");
+  await tap(page, "Close");
+  await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
+  await expect(title(page)).toHaveText(ALLOW);
+});
+
+test("the evening reads his days with names hidden, and tomorrow is ready in the morning", async ({ page, context, supabase }) => {
+  await allow(supabase);
+  const sent = sentFrom(context);
+  const asked = await gemini(context, (body) => (body.kind === "evening" ? { json: COACH } : {}));
+  await start(page, "14:20");
+  await say(page, "Vikram cut me off in the review");
+  await tap(page, "Later");
+  await expect(entries(page)).toHaveCount(1);
+  expect(evenings(asked)).toHaveLength(0); // not during the day
   await page.clock.setSystemTime(at("21:05"));
   await page.clock.runFor(20_000);
-  await page.getByRole("region", { name: "Close the day" }).getByRole("button", { name: "Start" }).click();
-  await sheet(page).getByRole("textbox").fill("Pistachio kulfi with my wife");
+  await startEvening(page);
+  await sheet(page).getByRole("textbox").fill("Slept a little and played with my son");
   await tap(page, "Good");
   await expect(title(page)).toHaveText("One good thing");
-  await expect.poll(() => asked.length).toBe(1);
+  await expect.poll(() => evenings(asked).length).toBe(1);
+  expect(evenings(asked)[0]).toMatchObject({
+    lines: [
+      { when: "today, night", side: "good", text: "Slept a little and played with my son" },
+      { when: "today, afternoon", side: "tough", text: "[Person 1] cut me off in the review" },
+    ],
+  });
   await sheet(page).getByRole("textbox").fill("Marigolds on the balcony");
   await tap(page, "Save");
-  await tap(page, NOTE.focus);
-  await expect(sheet(page).getByLabel("Your 1 focus")).toHaveValue(NOTE.focus);
+  // His own box keeps the app's focus. Gemini's is one tap away.
+  await expect(sheet(page).getByLabel("Your 1 focus")).not.toHaveValue(COACH.focus);
+  await tap(page, COACH.focus);
+  await expect(sheet(page).getByLabel("Your 1 focus")).toHaveValue(COACH.focus);
   await tap(page, "Close the day");
   await expect
-    .poll(() => supabase.db.as(ANNA).query("select focus, do_line from daily_cards"))
-    .toEqual([{ focus: NOTE.focus, do_line: NOTE.note }]);
-
-  expect(asked).toHaveLength(1);
-  expect(asked[0].auth).toMatch(/^Bearer .+/);
-  expect(asked[0].body).toMatchObject({ good: 1, tough: 1, came_up: [{ pattern: "unheard", times: 1 }] });
-  for (const word of ["Vikram", "Zanzibar", "Pistachio", "Marigolds"]) expect(sent.join("\n")).not.toContain(word);
+    .poll(() => supabase.db.as(ANNA).query("select focus, practice, coach->>'note' note, jsonb_array_length(coach->'read') n from daily_cards where local_date = '2026-12-22'"))
+    .toEqual([{ focus: COACH.focus, practice: COACH.practice, note: "Vikram can wait. Say one line early tomorrow.", n: 2 }]);
+  expect(evenings(asked)).toHaveLength(1);
+  for (const word of ["Vikram", "Marigolds", "2026-12-21"]) expect(sent.join("\n")).not.toContain(word);
 
   await page.clock.setSystemTime(at("08:00", "2026-12-22"));
   await page.clock.runFor(20_000);
-  await expect(page.getByRole("region", { name: "Good morning" })).toContainText(NOTE.note);
+  const morning = region(page, "Good morning");
+  await expect(morning).toContainText("Vikram can wait. Say one line early tomorrow.");
+  await expect(morning).toContainText("Frustrated: drop your shoulders before you answer.");
+});
+
+test("a late answer lands by itself and leaves his focus alone", async ({ page, context, supabase }) => {
+  await allow(supabase);
+  let answer = () => {};
+  const late = new Promise<void>((done) => (answer = done));
+  const asked = await gemini(context, (body) => (body.kind === "evening" ? { after: late } : {}));
+  await start(page);
+  await say(page, "They cut me off again");
+  await tap(page, "Later");
+  await startEvening(page);
+  await skipOn(page);
+  await expect.poll(() => evenings(asked).length).toBe(1);
+  await sheet(page).getByLabel("Your 1 focus").fill("Leave at six");
+  await tap(page, "Close the day");
+  await expect(sheet(page)).toBeHidden();
+  answer();
+  await expect
+    .poll(() => supabase.db.as(ANNA).query("select focus, practice, coach->>'focus' c from daily_cards where local_date = '2026-12-22'"))
+    .toEqual([{ focus: "Leave at six", practice: "breaths", c: ANSWERS.evening.focus }]);
+});
+
+test("nothing lands from an entry that is deleted meanwhile", async ({ page, context, supabase }) => {
+  await allow(supabase);
+  let answer = () => {};
+  const late = new Promise<void>((done) => (answer = done));
+  const asked = await gemini(context, (body) => (body.kind === "evening" ? { after: late } : {}));
+  await start(page);
+  await say(page, "They cut me off again");
+  await tap(page, "Later");
+  await startEvening(page);
+  await skipOn(page);
+  await expect.poll(() => evenings(asked).length).toBe(1);
+  await tap(page, "Close the day");
+  await entries(page).first().getByRole("button").first().click();
+  await tap(page, "Delete");
+  await tap(page, /^(Yes, delete|Delete)/);
+  await expect(entries(page)).toHaveCount(0);
+  answer();
+  await page.waitForLoadState("networkidle");
+  await page.clock.runFor(2_000);
+  await comeBack(page);
+  await page.waitForLoadState("networkidle");
+  expect(await supabase.db.as(ANNA).query("select coach from daily_cards where local_date = '2026-12-22'")).toEqual([{ coach: null }]);
+});
+
+test("the evening asks about the practice once, and Not today is an answer", async ({ page, supabase }) => {
+  await allow(supabase);
+  await start(page);
+  await startEvening(page);
+  await expect(sheet(page)).toContainText("Two slow breaths before you reply.");
+  await tap(page, "Not today");
+  await expect(sheet(page).getByRole("button", { name: "Not today" })).toHaveAttribute("aria-pressed", "true");
+  await expect
+    .poll(() => supabase.db.as(ANNA).query("select local_date::text d, practice, practice_done done from daily_cards"))
+    .toEqual([{ d: "2026-12-21", practice: "breaths", done: false }]);
+  await tap(page, "Close");
+  await startEvening(page);
+  await expect(sheet(page).getByRole("button", { name: "Not today" })).toHaveCount(0);
+});
+
+test("closing on both devices leaves one card", async ({ page, context, supabase, otherDevice }) => {
+  await allow(supabase);
+  await gemini(context);
+  const other = await otherDevice();
+  await gemini(other.context());
+  await start(page);
+  await start(other);
+  for (const p of [page, other]) {
+    await startEvening(p);
+    await skipOn(p);
+  }
+  for (const p of [page, other]) {
+    await tap(p, "Close the day");
+    await expect(sheet(p)).toBeHidden();
+  }
+  await expect.poll(() => supabase.db.as(ANNA).query("select local_date::text d from daily_cards")).toEqual([{ d: "2026-12-22" }]);
+  await expect.poll(() => supabase.db.as(ANNA).query("select local_date::text d from evenings")).toEqual([{ d: "2026-12-21" }]);
 });
 
 test("unsafe words mean no request at all", async ({ page, context, supabase }) => {
   await allow(supabase);
-  const { asked } = await gemini(context, { status: 200, json: NOTE });
-  await page.clock.install({ time: at("21:05") });
-  await page.goto("/today");
-  await started(page);
+  const asked = await gemini(context);
+  await start(page);
   await say(page, "I want to end my life");
   await expect(title(page)).toHaveText("You don't have to handle this alone.");
   await tap(page, "Done");
-  await page.getByRole("region", { name: "Close the day" }).getByRole("button", { name: "Start" }).click();
-  await tap(page, "Skip");
-  await tap(page, "Skip");
+  await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
+  await expect(sheet(page).getByRole("button", { name: "Did it" })).toHaveCount(0);
+  await skipOn(page);
   await tap(page, "Close the day");
   await expect(sheet(page)).toBeHidden();
   expect(asked).toHaveLength(0);
@@ -94,20 +203,21 @@ test.describe("when Gemini is down", () => {
   test.use({ expectedErrors: [FAILED_REQUEST] });
   test("the evening goes on, with the app's own focus", async ({ page, context, supabase }) => {
     await allow(supabase);
-    const { asked } = await gemini(context, { status: 502, json: { error: "No answer" } });
-    await page.clock.install({ time: at("21:05") });
-    await page.goto("/today");
-    await started(page);
+    const asked = await gemini(context, () => ({ status: 502, json: { error: "No answer" } }));
+    await start(page);
     await say(page, "They cut me off again");
     await tap(page, "Later");
-    await page.getByRole("region", { name: "Close the day" }).getByRole("button", { name: "Start" }).click();
-    await tap(page, "Skip");
-    await expect.poll(() => asked.length).toBe(1);
-    await tap(page, "Skip");
+    await startEvening(page);
+    await skipOn(page);
+    await expect.poll(() => evenings(asked).length).toBe(1);
     await tap(page, "Close the day");
     await expect(sheet(page)).toBeHidden();
     await expect
-      .poll(() => supabase.db.as(ANNA).query("select focus is not null f, do_line from daily_cards"))
-      .toEqual([{ f: true, do_line: null }]);
+      .poll(() => supabase.db.as(ANNA).query("select focus is not null f, practice is not null p, coach from daily_cards"))
+      .toEqual([{ f: true, p: true, coach: null }]);
+  });
+  test("the old address is gone", async ({ page }) => {
+    await start(page);
+    expect((await page.request.post("/api/note", { data: {} })).status()).toBe(404);
   });
 });

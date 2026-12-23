@@ -1,7 +1,5 @@
 /** The only place that talks to Gemini. Free tier: no billing account, so it can refuse but never charge. */
 import { type Ask, type Answers, type Kind, readAnswer } from "../coach/asks";
-import { type Digest, digestLines, type Note } from "../coach/digest";
-import { soundsUnsafe } from "../coach/safety";
 import { inputFor, instructionsFor, SHAPES } from "./instructions";
 
 const ADDRESS = "https://generativelanguage.googleapis.com/v1beta/interactions";
@@ -50,54 +48,4 @@ export async function askGemini<A extends Ask>(ask: A, key: string): Promise<Ans
   const answer = readAnswer(kind, jsonIn(await response.json()), input);
   if (!answer) throw new Error("Not an answer");
   return answer;
-}
-
-/* The evening note, until the evening asks through `askGemini` too. */
-const LONGEST = { focus: 140, note: 240 };
-
-const ROLE = `You write one short evening note for one person who is learning to handle tough moments calmly.
-You get counts and labels only. Never guess what happened, and never invent people or events.
-"Not heard", "Off plan" and the like are kinds of tough moments. "Handled well" means they met one calmly.
-Write plain, warm, simple English to "you". No Markdown, no lists, no emoji.
-Never blame, never diagnose, never say "you should have".
-focus: one sentence for tomorrow in the form "If ..., I ...". At most 90 characters.
-note: one or two sentences: what is going well or what to look after tomorrow, and how. At most 160 characters.`;
-
-const TEXT = { type: "string" };
-const SHAPE = { type: "object", properties: { focus: TEXT, note: TEXT }, required: ["focus", "note"] };
-
-/** Not for a note from a machine: links, and anything near harm or medicine. */
-const NEVER = /https?:|www\.|suicid|self.?harm|\b(kill|die|dying|death|hurt yourself|end your life|medication|diagnos)/i;
-
-/** Plain text on one line, whatever came back. */
-const clean = (text: string) =>
-  text
-    .replace(/[*_`#>]+/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-function readReply(reply: unknown): Note {
-  const { focus, note } = jsonIn(reply) as Partial<Note>;
-  if (typeof focus !== "string" || typeof note !== "string") throw new Error("Not a note");
-  const result = { focus: clean(focus), note: clean(note) };
-  for (const key of ["focus", "note"] as const) {
-    const value = result[key];
-    if (!value || [...value].length > LONGEST[key] || NEVER.test(value) || soundsUnsafe(value)) {
-      throw new Error("Not a note");
-    }
-  }
-  return result;
-}
-
-/** Throws when there is no usable answer. Tomorrow's card does not depend on it. */
-export async function askForNote(digest: Digest, key: string): Promise<Note> {
-  const body = {
-    system_instruction: ROLE,
-    input: digestLines(digest).join("\n"),
-    response_format: { type: "text", mime_type: "application/json", schema: SHAPE },
-    ...MODELS.small,
-  };
-  const response = await send(body, key, AbortSignal.timeout(12_000));
-  if (!response.ok) throw new Error(`Gemini answered ${response.status}`);
-  return readReply(await response.json());
 }

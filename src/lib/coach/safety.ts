@@ -74,6 +74,11 @@ export function soundsUnsafe(text: string): boolean {
   return DANGER.some(({ find }) => line.search(find) >= 0);
 }
 
+const RAW_MS = 15 * 60_000;
+/** He has only just written something hard. Not the moment for a question about the app, or a deep one. */
+export const justTough = (now: Date, entries: { side: string | null; created_at: string }[]): boolean =>
+  entries.some((e) => e.side === "tough" && now.getTime() - Date.parse(e.created_at) < RAW_MS);
+
 /** After a private entry the app only listens and shows where to get help, until 4 am. */
 export function coachingPaused(
   now: Date,

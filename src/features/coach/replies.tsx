@@ -2,13 +2,14 @@
 
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useCoach } from "@/features/write/use-coach";
-import { goodAsk, type Material, maySend, toughAsk } from "@/lib/coach/material";
+import { goodAsk, maySend, toughAsk } from "@/lib/coach/material";
 import { addWaiting, dropWaiting, helpOwed, oweHelp, tried, waitingReplies } from "@/lib/coach/meter";
-import { useSession, useSettings, useStore } from "@/lib/data-provider";
+import { useSession, useSettings } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
 import { useHelp } from "@/lib/help-context";
 import type { RecordOf } from "@/lib/records";
 import { useGemini } from "./coach-provider";
+import { useMaterial } from "./use-ask-days";
 
 type Check = RecordOf<"mood_checks">;
 interface Replies {
@@ -29,7 +30,6 @@ const GAP_MS = 60_000;
 export function RepliesProvider({ children }: { children: React.ReactNode }) {
   const { status, sync } = useSession();
   const { timeZone } = useSettings();
-  const { all } = useStore();
   const { on, ask } = useGemini();
   const { attach } = useCoach();
   const help = useHelp();
@@ -39,17 +39,7 @@ export function RepliesProvider({ children }: { children: React.ReactNode }) {
   const [flying, setFlying] = useState<readonly string[]>([]);
   const [owed, setOwed] = useState(helpOwed);
 
-  const material = useCallback(
-    (): Material => ({
-      checks: all("mood_checks"),
-      situations: all("situations"),
-      sprint: all("sprints").findLast((s) => s.status === "active") ?? null,
-      cards: all("daily_cards"),
-      since: all("app_settings")[0]?.gemini_since ?? null,
-      timeZone,
-    }),
-    [all, timeZone],
-  );
+  const material = useMaterial();
 
   const danger = useCallback(() => {
     oweHelp(true);

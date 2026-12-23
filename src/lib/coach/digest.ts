@@ -1,7 +1,7 @@
 /**
- * What Gemini gets: counts, and labels from this app's own lists. Never a word he wrote.
- * The free tier may use what it is sent, and people may read it. So the shape is closed on both ends:
- * `digest` can only make this, and the server refuses anything else.
+ * What the app counts by itself, for a request to Gemini: numbers, and labels from this app's own lists.
+ * Never a word he wrote. The shape is closed on both ends: `digest` can only make this, and the server
+ * refuses anything else.
  */
 import { addDays, type LocalDate } from "../day";
 import type { Pillar, RecordOf } from "../records";
@@ -68,7 +68,7 @@ export function digest(input: {
   };
 }
 
-/** The exact text Gemini reads. "What Gemini gets" shows him the same lines. */
+/** The exact text Gemini reads. */
 export function digestLines(d: Digest): string[] {
   const times = (n: number) => (n === 1 ? "once" : `${n} times`);
   const hours = (n: number) => `${n} ${n === 1 ? "hour" : "hours"}`;
@@ -134,10 +134,4 @@ export function readDigest(value: unknown): Digest | null {
     [value.hours, value.hours_before, value.day].every(isCountOrNull) &&
     (value.pillar === null || PILLAR_KEYS.includes(value.pillar as Pillar));
   return ok ? (value as unknown as Digest) : null;
-}
-
-export interface Note {
-  /** A suggestion for tomorrow's one focus. */
-  focus: string;
-  note: string;
 }

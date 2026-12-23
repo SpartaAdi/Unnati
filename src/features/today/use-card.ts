@@ -10,12 +10,15 @@ import { addDays, type LocalDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
 
 /**
- * The card for a day, worked out from everything before it. Only his focus, Gemini's note and Done are saved.
+ * The card for a day, worked out from everything before it. Saved are only his focus, the practice, Done,
+ * and what Gemini said the evening before, in a field of its own.
  * Words from his entries are looked up each time, so a deleted entry is gone from here too.
  */
 export function useCard(date: LocalDate): {
   card: CardText & { note: string | null };
   saved: RecordOf<"daily_cards"> | undefined;
+  /** What stands in his box in the evening: his own words, or the app's. Gemini's are only offered. */
+  ownFocus: string;
   /** False on the very first day, when there is nothing to go on. */
   worthShowing: boolean;
   save(fields: Partial<RecordOf<"daily_cards">>): Promise<unknown>;
@@ -50,10 +53,11 @@ export function useCard(date: LocalDate): {
     ? { watch_emotion: tough.emotion!, watch_how: STEPS[toughReply(tough)?.now ?? stepOrder(checks)[0]].how }
     : coach && { watch_emotion: coach.emotion, watch_how: coach.how };
   return {
-    card: { ...text, ...watch, focus: saved?.focus ?? coach?.focus ?? text.focus, note: saved?.do_line ?? null },
+    card: { ...text, ...watch, focus: saved?.focus ?? coach?.focus ?? text.focus, note: coach?.note ?? null },
     practice,
     practiceDone: saved?.practice_done ?? null,
     saved,
+    ownFocus: saved?.focus ?? text.focus,
     worthShowing: !!saved || !!sprint || [...checks, ...goodThings].some((e) => e.local_date < date),
     save: (fields) => putDay("daily_cards", date, fields),
   };
@@ -81,13 +85,15 @@ function keepTapped(tapped: Tapped | null) {
   }
 }
 
-/** "Did it", at once on this device, and for the others after a sync. The reason is the same as for Done, below. */
-export function useDidIt(date: LocalDate): [did: boolean, toggle: () => void] {
+/**
+ * Did it, not today, or not said yet. At once on this device, and for the others after a sync.
+ * The reason is the same as for Done, below.
+ */
+export function useDidIt(date: LocalDate): [done: boolean | null, say: (done: boolean | null) => void] {
   const { sync, refresh } = useSession();
   const { save, practice, practiceDone } = useCard(date);
   const [last, setLast] = useState(lastTapped);
   const tapped = last?.date === date ? last : null;
-  const did = (tapped ? tapped.done : practiceDone) === true;
   useEffect(() => {
     if (sync !== "synced" || !tapped) return;
     let still = true;
@@ -103,12 +109,12 @@ export function useDidIt(date: LocalDate): [did: boolean, toggle: () => void] {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `save` is new on every render, and the rest decides
   }, [sync, tapped]);
-  const toggle = () => {
-    const next = { date, practice, done: did ? null : true };
+  const say = (done: boolean | null) => {
+    const next = { date, practice, done };
     keepTapped(next);
     setLast(next);
   };
-  return [did, toggle];
+  return [tapped ? tapped.done : practiceDone, say];
 }
 
 const READ_KEY = "unnati:card-read";

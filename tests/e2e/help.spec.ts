@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { entries, openOnes, plus, say, sheet, tap, title } from "./box";
+import { startEvening } from "./coach";
 import { expect, started, test } from "./test";
 
 const at = (time: string, day = "2026-12-21") => new Date(`${day}T${time}:00+05:30`);
@@ -26,7 +27,7 @@ const BOXES: { name: string; time: string; tab?: string; open(page: Page): Promi
     label: "What went well, or what are you grateful for?",
     save: "Save",
     open: async (page) => {
-      await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
+      await startEvening(page);
       await tap(page, "Skip");
     },
   },
@@ -36,7 +37,7 @@ const BOXES: { name: string; time: string; tab?: string; open(page: Page): Promi
     label: "Your 1 focus",
     save: "Close the day",
     open: async (page) => {
-      await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
+      await startEvening(page);
       await tap(page, "Skip");
       await tap(page, "Skip");
     },
@@ -114,7 +115,7 @@ test("after that it only listens, on every path, and keeps the number in sight",
   await tap(page, "Close");
   // The evening.
   await later(page, "21:30");
-  await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
+  await startEvening(page);
   await expect(sheet(page).getByRole("link", { name: "Call Tele-MANAS: 14416" })).toBeVisible();
   await tap(page, "Close");
   // The next day it helps again.

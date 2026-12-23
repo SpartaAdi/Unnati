@@ -12,6 +12,9 @@ import { useCard, useDidIt } from "./use-card";
 /** "Drop your shoulders" becomes "drop your shoulders", but "I wait" stays. */
 const lower = (text: string) => (/^\p{Lu}\p{Ll}/u.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
 
+/** A button that stays pressed. */
+export const PRESS =
+  "min-h-11 rounded-3xl bg-soft px-5 font-semibold transition-transform active:scale-[0.97] aria-pressed:bg-action aria-pressed:text-on-action";
 const LINES = "flex flex-col text-[17px] leading-snug";
 
 /** In the morning, once: also how to feel and what to remember. */
@@ -44,7 +47,7 @@ export function MorningCard({ date, onDone }: { date: LocalDate; onDone(): void 
 /** All day, from the first day: one focus, one feeling and how to handle it, one thing to practise. */
 export function ForToday({ date }: { date: LocalDate }) {
   const { card, practice, save } = useCard(date);
-  const [did, toggle] = useDidIt(date);
+  const [done, say] = useDidIt(date);
   const [editing, setEditing] = useState(false);
   return (
     <section aria-labelledby="for-today">
@@ -70,9 +73,9 @@ export function ForToday({ date }: { date: LocalDate }) {
           {PRACTICES[practice]}
           <button
             type="button"
-            aria-pressed={did}
-            onClick={toggle}
-            className="mt-2 block min-h-11 rounded-3xl bg-soft px-5 font-semibold transition-transform active:scale-[0.97] aria-pressed:bg-action aria-pressed:text-on-action"
+            aria-pressed={done === true}
+            onClick={() => say(done ? null : true)}
+            className={`mt-2 block ${PRESS}`}
           >
             Did it
           </button>
