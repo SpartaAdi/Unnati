@@ -25,7 +25,7 @@ test("one minute to set up 30 days", async ({ page, supabase }) => {
   await expect(sheet(page).getByRole("radio", { name: "Career" })).toBeChecked();
   await tap(page, "Start");
   await expect(sheet(page)).toBeHidden();
-  await expect(page.getByText("Day 1 of 30")).toBeVisible();
+  await expect(page.getByText("Day 1 of 30", { exact: true })).toBeVisible();
   await expect
     .poll(() => supabase.db.as(ANNA).query("select pillar, ends_on::text e, jsonb_array_length(feeling_shifts) n from sprints"))
     .toEqual([{ pillar: "career", e: "2027-01-19", n: 2 }]);

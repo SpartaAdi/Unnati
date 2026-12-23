@@ -7,7 +7,7 @@ import { addDays, type LocalDate } from "../day";
 import type { Pillar, RecordOf } from "../records";
 import { FEELINGS, isPattern, isStep, type Pattern, type Place, PLAYBOOK, type Step, STEPS } from "./playbook";
 import { PILLAR_KEYS, PILLARS, sprintDay } from "./sprint";
-import { carried, topPatterns, whatHelps, WINDOW } from "./tally";
+import { carried, topPatterns, whatHelps, whereText, WINDOW } from "./tally";
 
 export interface Digest {
   good: number;
@@ -71,7 +71,7 @@ export function digestLines(d: Digest): string[] {
     `Today: ${d.today.good} good, ${d.today.tough} tough.`,
     ...d.came_up.map(
       (c) =>
-        `${PLAYBOOK[c.pattern].name}: ${times(c.times)}${c.place ? `, mostly at ${c.place}` : ""}${c.handled ? `, handled well ${times(c.handled)}` : ""}.`,
+        `${PLAYBOOK[c.pattern].name}: ${times(c.times)}${whereText(c.times, c.place)}${c.handled ? `, handled well ${times(c.handled)}` : ""}.`,
     ),
     d.feelings.length > 0 && `Felt most: ${d.feelings.join(", ")}.`,
     d.lighter.length > 0 && `What makes it lighter: ${d.lighter.map((s) => STEPS[s].name.toLowerCase()).join(", ")}.`,

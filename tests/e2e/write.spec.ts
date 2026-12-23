@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { box, comeBack, entries, openOnes, pick, plus, say, sheet, tap, title } from "./box";
 import { expect, FAILED_REQUEST, started, test } from "./test";
@@ -230,4 +231,38 @@ test("a tap on a ready sentence never loses words already written", async ({ pag
   await expect(sheet(page)).toContainText("My own half sentence");
   await tap(page, "Use this instead");
   await expect(words).toHaveValue("My own half sentence");
+});
+
+/** Faster than the screen can follow, the way a double tap is. */
+const quickly = (page: Page, presses: [role: "button" | "radio", name: string][]) =>
+  sheet(page).evaluate((dialog, list) => {
+    const found = list.map(([role, name]) =>
+      [...dialog.querySelectorAll<HTMLElement>(role === "radio" ? "label" : "button")].find((e) => e.textContent === name),
+    );
+    for (const element of found) (element!.querySelector("input") ?? element!).click();
+  }, presses);
+
+test("two quick corrections are both kept", async ({ page, supabase }) => {
+  await say(page, CUT_OFF);
+  await tap(page, "Change");
+  await quickly(page, [["radio", "Drained"], ["radio", "Too much"]]);
+  await expect(title(page)).toHaveText("It's too much at once.");
+  await expect
+    .poll(() => supabase.db.as(ANNA).query("select emotion, review->>'pattern' p from mood_checks"))
+    .toEqual([{ emotion: "Drained", p: "too_much" }]);
+  await expect(openOnes(page)).toHaveCount(1);
+});
+
+test("a double tap saves once", async ({ page, supabase }) => {
+  await plus(page).click();
+  await tap(page, "Good");
+  await quickly(page, [["button", "Calm"], ["button", "Calm"]]);
+  await expect(sheet(page)).toBeHidden();
+  await expect(entries(page)).toHaveCount(1);
+  await say(page, "He interrupted me again but I stayed calm and finished my point", "Good");
+  await quickly(page, [["button", "Keep it as a win"], ["button", "Keep it as a win"]]);
+  await expect(sheet(page)).toBeHidden();
+  await expect.poll(() => supabase.db.as(ANNA).query("select 1 from wins")).toHaveLength(1);
+  await page.waitForTimeout(700);
+  expect(await supabase.db.as(ANNA).query("select 1 from wins")).toHaveLength(1);
 });

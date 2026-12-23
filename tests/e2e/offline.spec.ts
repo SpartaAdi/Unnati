@@ -17,7 +17,7 @@ const test = base.extend<{ line: Line }>({
       if (line.down) return void req.socket.destroy();
       setTimeout(() => {
         const headers = { ...req.headers, "accept-encoding": "identity" };
-        const up = request({ port: 3100, path: req.url, method: req.method, headers }, (answer) => {
+        const up = request({ port: Number(process.env.E2E_PORT ?? 3100), path: req.url, method: req.method, headers }, (answer) => {
           const html = String(answer.headers["content-type"]).startsWith("text/html");
           const kept = { ...answer.headers };
           if (html) delete kept["content-length"];

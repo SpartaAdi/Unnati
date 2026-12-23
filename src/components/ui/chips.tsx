@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { useOnce } from "@/lib/use-once";
 
 const CHIP =
   "relative flex min-h-11 cursor-pointer items-center rounded-3xl bg-soft px-5 font-semibold transition-transform active:scale-[0.97]";
@@ -13,12 +14,13 @@ export function Picks<T extends string>({
 }: {
   label: string;
   options: readonly (readonly [T, string])[];
-  onPick(value: T): void;
+  onPick(value: T): unknown;
 }) {
+  const pick = useOnce(onPick);
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-2.5">
       {options.map(([key, text]) => (
-        <button key={key} type="button" onClick={() => onPick(key)} className={CHIP}>
+        <button key={key} type="button" onClick={() => pick(key)} className={CHIP}>
           {text}
         </button>
       ))}

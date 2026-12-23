@@ -108,7 +108,7 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
   });
   const night = !next;
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-6 pt-6 lg:grid-cols-[65fr_35fr] lg:gap-14 lg:px-14">
+    <div className="mx-auto grid max-w-6xl gap-10 px-6 lg:grid-cols-[65fr_35fr] lg:gap-14 lg:px-14 lg:pt-6">
       <div className="flex min-w-0 flex-col gap-8">
         {open === "morning" && <MorningCard date={today} />}
         {open === "check" && <CheckCard minutes={localMinutes(now, timeZone)} />}

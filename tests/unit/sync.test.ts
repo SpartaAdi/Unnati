@@ -258,6 +258,38 @@ describe("volume and timing", () => {
     expect(server.requests).toEqual([]);
   });
 
+  it("reads again when he comes back during a run, and only once for one return", async () => {
+    const phone = await device();
+    const page = Object.assign(new EventTarget(), { visibilityState: "visible" });
+    vi.stubGlobal("document", page);
+    vi.stubGlobal("window", new EventTarget());
+    const comeBack = () => {
+      page.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("focus"));
+    };
+    const pulls = () => server.requests.filter((r) => r === "GET /rest/v1/wins").length;
+    try {
+      server.setMode("slow");
+      server.requests.length = 0;
+      phone.stop = phone.sync.start();
+      await vi.waitFor(() => expect(pulls()).toBe(1));
+      comeBack(); // the first run may have read already
+      await pause(200);
+      server.setMode("ok");
+      await vi.waitFor(() => expect(pulls()).toBe(2), 3000);
+      await vi.waitFor(() => expect(phone.state()).toEqual(["synced", 0]));
+      await pause(300);
+      expect(pulls()).toBe(2);
+      comeBack();
+      await pause(400);
+      expect(pulls()).toBe(3);
+    } finally {
+      phone.stop();
+      phone.stop = () => {};
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("does not wait for the next retry when something new is written", async () => {
     const phone = await device();
     server.setMode("down");

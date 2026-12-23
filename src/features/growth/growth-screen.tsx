@@ -6,7 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EntryList } from "@/features/entries/entry-list";
 import { NoteForm } from "@/features/notes/note-form";
 import { PLAYBOOK, STEPS } from "@/lib/coach/playbook";
-import { carried, topPatterns, whatHelps, WINDOW } from "@/lib/coach/tally";
+import { carried, topPatterns, whatHelps, whereText, WINDOW } from "@/lib/coach/tally";
 import { useRecords, useSettings } from "@/lib/data-provider";
 import { dateLabel, type LocalDate, localDate } from "@/lib/day";
 import { useNow } from "@/lib/use-now";
@@ -85,7 +85,7 @@ function Numbers({ today }: { today: LocalDate }) {
                 <span className="block font-semibold">{PLAYBOOK[pattern].name}</span>
                 <span className="text-muted">
                   {[
-                    `${times(count)}${place ? `, mostly at ${place}` : ""}`,
+                    `${times(count)}${whereText(count, place)}`,
                     handled > 0 && `Handled ${handled === 1 ? "once" : `${handled} times`}`,
                   ]
                     .filter(Boolean)

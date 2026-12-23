@@ -26,11 +26,13 @@ export interface Saved {
   strong: boolean;
 }
 
+/** Corrections are saved one after the other, each on top of the last, however quickly he taps. */
+let turn: Promise<unknown> = Promise.resolve();
+
 /** Everything that changes an entry and what hangs on it. The words are always saved before anything is asked. */
 export function useCoach() {
   const checks = useRecords("mood_checks");
-  const situations = useRecords("situations");
-  const { put, remove } = useStore();
+  const { all, put, remove } = useStore();
   const { timeZone } = useSettings();
 
   /** His earlier entries and what they were about, so names and meetings start to mean something. */
@@ -45,7 +47,7 @@ export function useCoach() {
     [checks],
   );
 
-  const openFor = (checkId: string) => situations.find((s) => s.mood_check_id === checkId && s.status === "open");
+  const openFor = (checkId: string) => all("situations").find((s) => s.mood_check_id === checkId && s.status === "open");
 
   /** A hard one stays open until he does something about it, or says there is nothing to do. */
   async function keepOpen(checkId: string, note: string | null): Promise<RecordOf<"situations">> {
@@ -102,17 +104,26 @@ export function useCoach() {
     });
   }
 
-  async function change(entry: Check, next: { side?: Side; emotion?: string; review?: Partial<Review> }) {
+  type Change = { side?: Side; emotion?: string; review?: Partial<Review> };
+
+  async function apply(id: string, next: Change) {
+    const entry = all("mood_checks").find((c) => c.id === id);
+    if (!entry) return; // deleted meanwhile
     const side = next.side ?? entry.side ?? "tough";
-    const review = { ...BLANK, ...entry.review, ...next.review };
-    if (side !== entry.side) review.pattern = null;
+    const review = { ...BLANK, ...entry.review, ...(side !== entry.side && { pattern: null }), ...next.review };
     // Tough and about something: suggest the feeling that usually comes with it, until he picks one.
     const usual = side === "tough" && isPattern(review.pattern) ? PLAYBOOK[review.pattern].feeling : null;
     const emotion = next.emotion ?? (side === entry.side && entry.emotion ? entry.emotion : usual);
-    await put("mood_checks", { id: entry.id, side, emotion, review });
-    const was = openFor(entry.id);
+    await put("mood_checks", { id, side, emotion, review });
+    const was = openFor(id);
     if (side === "good" && was) await remove("situations", was.id);
-    if (side === "tough" && next.review?.pattern) await keepOpen(entry.id, entry.note);
+    if (side === "tough" && next.review?.pattern) await keepOpen(id, entry.note);
+  }
+
+  function change({ id }: Pick<Check, "id">, next: Change): Promise<void> {
+    const mine = turn.catch(() => {}).then(() => apply(id, next));
+    turn = mine;
+    return mine;
   }
 
   return { save, tap, change, keepOpen, understand };

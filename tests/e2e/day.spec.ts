@@ -104,4 +104,8 @@ test("a good note becomes tomorrow's reminder", async ({ page }) => {
   await page.clock.setSystemTime(at("08:00", "2026-12-22"));
   await page.clock.runFor(20_000);
   await expect(region(page, "Good morning")).toContainText("Long walk with papa");
+  // The whole card is in reach without scrolling, above the bar.
+  const done = (await region(page, "Good morning").getByRole("button", { name: "Done" }).boundingBox())!;
+  const dock = await page.getByTestId("dock").boundingBox();
+  expect(done.y + done.height).toBeLessThanOrEqual(dock?.y ?? page.viewportSize()!.height);
 });

@@ -98,6 +98,10 @@ export function topPatterns(checks: Check[], today: LocalDate, days = WINDOW): C
     .sort((a, b) => b.weight - a.weight || b.count - a.count);
 }
 
+/** ", mostly at work", or ", at work" when it was only once. */
+export const whereText = (times: number, place: Place | null) =>
+  place ? `, ${times > 1 ? "mostly " : ""}at ${place}` : "";
+
 export type CardText = { [K in "feel" | "remember" | "watch_emotion" | "watch_how" | "focus"]: string };
 type Plan = Pick<ContentOf<"sprints">, "feeling_shifts">;
 

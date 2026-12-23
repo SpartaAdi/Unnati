@@ -164,7 +164,8 @@ export function useRecords<T extends TableName>(table: T): RecordOf<T>[] {
   );
 }
 
-export function useStore(): Pick<LocalStore, "put" | "remove" | "isDeleted"> {
+/** `all` is what is saved at this instant. The screen can be one tap behind it. */
+export function useStore(): Pick<LocalStore, "all" | "put" | "remove" | "isDeleted"> {
   const open = useContext(OpenContext);
   return useMemo(() => {
     const ready = () => {
@@ -172,6 +173,7 @@ export function useStore(): Pick<LocalStore, "put" | "remove" | "isDeleted"> {
       return open.store;
     };
     return {
+      all: (table) => ready().all(table),
       put: async (table, record) => ready().put(table, record),
       remove: async (table, id) => ready().remove(table, id),
       isDeleted: (table, id) => open?.store.isDeleted(table, id) ?? false,

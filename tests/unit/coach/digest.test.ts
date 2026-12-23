@@ -50,6 +50,11 @@ it("reads as plain sentences", () => {
   );
 });
 
+it("one time is not 'mostly'", () => {
+  const d = digest({ ...all, checks: [check({}, { pattern: "unheard", place: "home" })] });
+  expect(digestLines(d)).toContain("Not heard: once, at home.");
+});
+
 it("accepts its own digest and nothing else", () => {
   const good = JSON.parse(JSON.stringify(digest(all)));
   expect(readDigest(good)).toEqual(good);

@@ -19,6 +19,8 @@ const PULL_SIZE = 500;
 /** Read a little further back: a slow save can appear after a quicker, later one. */
 const OVERLAP_MS = 5_000;
 const AFTER_ENTRY_MS = 500;
+/** Coming back fires several events at once. They count as one. */
+const AFTER_RETURN_MS = 50;
 const FIRST_RETRY_MS = 5_000;
 const LAST_RETRY_MS = 5 * 60_000;
 
@@ -164,6 +166,7 @@ export function createSync({
       let stopped = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
       let retry = FIRST_RETRY_MS;
+      let goingAgain = false;
 
       const later = (ms: number) => {
         clearTimeout(timer);
@@ -172,6 +175,15 @@ export function createSync({
       async function go() {
         clearTimeout(timer);
         if (stopped) return;
+        if (running) {
+          // It may have read already, so what changed elsewhere since then needs one more run.
+          if (goingAgain) return;
+          goingAgain = true;
+          await running;
+          goingAgain = false;
+          clearTimeout(timer);
+          if (stopped) return;
+        }
         changedWhileRunning = false;
         await sync.now();
         if (stopped) return;
@@ -194,7 +206,7 @@ export function createSync({
         if (state !== "signed_out") later(AFTER_ENTRY_MS);
       }
       const back = () => {
-        if (document.visibilityState === "visible") void go();
+        if (document.visibilityState === "visible") later(AFTER_RETURN_MS);
       };
 
       const unsubscribe = store.subscribe(() => void changed());
