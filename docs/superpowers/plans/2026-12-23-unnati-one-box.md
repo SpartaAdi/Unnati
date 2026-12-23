@@ -33,6 +33,7 @@ Tests: the two phrase tables of the earlier plan's Task 2, plus the 00:30 and 04
 ### 2. Reader
 `src/lib/coach/{words,lexicon,read}.ts`: `read(text, past?): Reading` where `Reading = { side: Side | null; feeling: string | null; pattern: Pattern | null; place: "work" | "home" | null; strength: 1 | 2 | 3; handled: boolean }`.
 Tests: named cases for "not", "but", Hindi word order and handled moments; a labelled set written before the lists; a second set of 120 written by someone who has not seen the lists. Targets on the unseen set: side 85%, pattern (first or also fair) 65%. The result is recorded here whatever it is.
+Result: side 73% (target missed, so Good and Tough became the save buttons), pattern 69% (target met), wrong 11%, in the first three 93%.
 
 ### 3. Playbook and arithmetic
 `src/lib/coach/playbook.ts`: `PATTERNS`, `STEPS`. `src/lib/coach/tally.ts`: `bestFirst(options, tries)`, `topPatterns(checks, situations, today)`, `tomorrow(...)`: the text of a daily card. `src/lib/situations.ts`: `openSituations`, `askAbout`, `linkedTo`.
@@ -53,6 +54,6 @@ Tests: words saved before anything else happens; correcting; three-tap path; unc
 
 ### 8. Gemini's evening note
 `src/lib/coach/digest.ts` (labels only), `src/app/api/note/route.ts`, "What Gemini gets" in Me.
-Tests: a digest from entries full of unique words contains none of them; the route refuses unknown labels, no token, and answers 503 without a key.
+Tests: a digest from entries full of unique words contains none of them; the route refuses unknown labels, no token, and answers 204 without a key.
 
 ### 9. Gate, independent review, preview.

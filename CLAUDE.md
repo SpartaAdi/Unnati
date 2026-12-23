@@ -3,7 +3,7 @@
 # Unnati
 
 A private app for one person: notice a feeling, handle it well, keep the proof.
-Spec: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`. Roadmap and plans: `docs/superpowers/plans/`.
+Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`. Plans: `docs/superpowers/plans/`.
 
 ## Must stay true
 
@@ -24,7 +24,8 @@ Spec: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`. Roadmap and 
 - Inputs are 16px or larger, text boxes 17px. Pinch-zoom stays on.
 
 **Screens**
-- Below 1024px: bottom dock. From 1024px: 240px sidebar, no dock, dialogs at most 576px wide, Escape closes.
+- Three places: Today, Growth, Me. One box for writing, opened by `+` or N. Don't add a fourth place or a second box.
+- Below 1024px: floating bar and a round `+`. From 1024px: 240px sidebar, no bar, dialogs at most 576px wide, Escape closes.
 - The page itself scrolls. No fixed-height screens and no scroll areas inside it.
 - Colours come from `src/lib/tokens.ts`. Text over the sky uses `ink`. Good and tough differ by position and label, never by colour alone.
 - All motion respects Reduce Motion.
@@ -35,8 +36,13 @@ Spec: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`. Roadmap and 
 - The saved copy for offline use holds only the app's own pages and files, never data or `/api/` replies.
 - Live database changes need the owner's yes each time. Touch no other Supabase or Vercel project.
 
-**AI** (from Plan 2)
-- Keys stay on the server. Send a short profile summary, never past conversations. Replies are short plain text without Markdown.
+**Understanding his words**
+- His words are read on the device and never sent to Google. Its free tier may use them and let people read them. `src/lib/coach/digest.ts` holds counts and labels only, and the server refuses anything else.
+- Gemini is asked once an evening. No billing account, ever, without the owner's yes. Tomorrow's card never waits for it.
+- The safety check runs before anything else. Private entries are never counted, asked about or coached.
+- He says whether it was good or tough. The app only guesses what it was about, and one tap corrects it.
+- `npm run reader` makes `weights.data.ts` from `tools/reader/examples.jsonl`. Never move a line from `exam.jsonl` into the examples.
+- Corrections go through `useCoach().change`, which saves them one after the other.
 
 ## Checks before any push
 
@@ -45,4 +51,5 @@ npm run typecheck && npm run lint && npm test && npm run build:e2e && npm run e2
 ```
 
 Browser tests use a stand-in for Supabase (`tests/fake-supabase`), so they never touch real data. They cover iPhone and Mac sizes in light and dark, and fail on any console error.
+Three tests measure speed. If they fail in a full run, run them alone: `npm run e2e -- --workers=1 --grep "at once|300 ms"`.
 `build:e2e` is only for tests. Deployments use `npm run build`.
