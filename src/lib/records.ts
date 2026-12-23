@@ -1,5 +1,7 @@
 /** The shape of everything that is saved. Matches supabase/migrations. */
+import type { EveningAnswer, Read, Reply, WeekAnswer } from "./coach/asks";
 import type { Pattern, Place, Step } from "./coach/playbook";
+import type { Practice } from "./coach/practices";
 import type { LocalDate } from "./day";
 
 export type Pillar = "health" | "relationships" | "career" | "money";
@@ -23,6 +25,12 @@ interface Content {
     unlock_all: boolean;
     onboarded_at: Time;
     memory: string;
+    /** Since when Gemini may read what he writes. Empty means no. */
+    gemini_since: Time;
+    /** When he answered that question, yes or no. */
+    gemini_answered_at: Time;
+    /** Always hidden before anything is sent. */
+    hidden_names: string[];
   };
   profiles: {
     version: number;
@@ -33,6 +41,8 @@ interface Content {
     beliefs: string[];
     blind_spots: string[];
     summary: string;
+    /** The weekly review, on the Sunday it is about. Gemini's part is empty without an answer. */
+    week: Partial<WeekAnswer> & Read & { used?: boolean; moved?: boolean };
   };
   sprints: {
     number: number;
@@ -62,6 +72,12 @@ interface Content {
       told?: boolean;
       /** How it was before he switched it between good and tough. Switching back brings it back. */
       other?: { pattern: Pattern | null; told?: boolean; emotion: string | null };
+      /** What Gemini said about these words. */
+      reply?: Reply;
+      /** "Keep this one here": never sent. */
+      kept?: boolean;
+      /** yes: Gemini saw danger. no: he said it is not. Either way it is never sent again. */
+      danger?: "yes" | "no";
     };
     is_private: boolean;
   };
@@ -93,8 +109,14 @@ interface Content {
     do_line: string;
     watch_emotion: string;
     watch_how: string;
+    /** His own words, or what he accepted. */
     focus: string;
     done_at: Time;
+    /** Gemini's evening answer. */
+    coach: EveningAnswer & Read;
+    practice: Practice;
+    /** false: "Not today". Empty: he has not said. */
+    practice_done: boolean;
   };
   wins: { note: string; situation_id: string; source: "suggested" | "manual" };
 }
@@ -113,6 +135,9 @@ export const CONTENT_FIELDS: { [T in TableName]: (keyof Content[T] & string)[] }
     "unlock_all",
     "onboarded_at",
     "memory",
+    "gemini_since",
+    "gemini_answered_at",
+    "hidden_names",
   ],
   profiles: [
     "version",
@@ -123,6 +148,7 @@ export const CONTENT_FIELDS: { [T in TableName]: (keyof Content[T] & string)[] }
     "beliefs",
     "blind_spots",
     "summary",
+    "week",
   ],
   sprints: [
     "number",
@@ -152,7 +178,18 @@ export const CONTENT_FIELDS: { [T in TableName]: (keyof Content[T] & string)[] }
   ],
   good_things: ["note"],
   evenings: ["note", "fact_story", "conduct", "suggested_win", "is_private"],
-  daily_cards: ["feel", "remember", "do_line", "watch_emotion", "watch_how", "focus", "done_at"],
+  daily_cards: [
+    "feel",
+    "remember",
+    "do_line",
+    "watch_emotion",
+    "watch_how",
+    "focus",
+    "done_at",
+    "coach",
+    "practice",
+    "practice_done",
+  ],
   wins: ["note", "situation_id", "source"],
 };
 

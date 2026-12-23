@@ -134,6 +134,7 @@ describe("what the sender learns", () => {
       repeat_count: 2,
       last_wrote: "2026-12-21T06:00:00.000Z",
       closed: [DAY],
+      practices: [],
       devices: [{ endpoint: PHONE, p256dh: "p256", auth: "auth" }],
     });
   });
