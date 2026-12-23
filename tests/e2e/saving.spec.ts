@@ -174,7 +174,7 @@ for (const where of ["here", "on another device"]) {
       await comeBack(page);
     }
     await expect(entries(page)).toHaveCount(0);
-    expect(await drafts(page)).toEqual([]);
+    await expect.poll(() => drafts(page)).toEqual([]); // goes as the box closes, just after the entry
   });
 }
 
