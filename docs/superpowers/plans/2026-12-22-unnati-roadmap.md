@@ -20,7 +20,7 @@ Everything up to plan 4 is built.
 
 Each step needs the owner's yes. In this order:
 
-1. **Replace the live function `remind`**, so the 10 am reminder names the practice and the evening one asks about it.
+1. **Replace the live function `remind`**, so the 10 am reminder names the practice and the 6 pm one asks about it. Done on 23 December 2026, version 2. To go back, deploy the files as they were before commit `82c3d26`.
 2. **Put the new app on the live address.** The old addresses open the new places, and the new worker clears the old app's saved files. On the first start the old app may still show once: close it and open it again.
 3. **Stop the first version's reminders.** One device is still registered there.
 4. **Switch reminders on in the live app on each device**, then remove the preview's rows from `push_devices` (its `origin` tells them apart). To a phone, the preview and the live address are two apps, so every reminder would come twice.
