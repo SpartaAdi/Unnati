@@ -53,7 +53,7 @@ function Skip({ onSkip }: { onSkip(): void }) {
 export function EveningDialog({ open, date, onClose }: { open: boolean; date: LocalDate; onClose(): void }) {
   const [step, setStep] = useState<Step>({ at: "day" });
   const all = useRecords("mood_checks");
-  const checks = all.filter((c) => c.local_date === date);
+  const summary = daySummary(all.filter((c) => c.local_date === date));
   const { sync } = useSession();
   const { timeZone } = useSettings();
   const help = useHelp();
@@ -133,7 +133,7 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
       {step.at === "allow" && <Allow onAnswer={() => setStep({ at: "day" })} />}
       {step.at === "day" && (
         <>
-          <p className="mb-6 text-muted">{daySummary(checks)}</p>
+          {summary && <p className="mb-6 text-muted">{summary}</p>}
           {asksPractice && (
             <div className="mb-8">
               <p className="font-semibold">{PRACTICES[today.practice]}</p>

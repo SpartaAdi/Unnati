@@ -20,8 +20,10 @@ export function lastSunday(now: Date, timeZone: string, evenings: Evening[]): Lo
 }
 
 /** From Monday to that Sunday. Private entries are never counted. */
-export const weekOf = (sunday: LocalDate, checks: Check[]): Check[] =>
-  checks.filter((c) => c.local_date > addDays(sunday, -7) && c.local_date <= sunday && !c.is_private && !!c.note?.trim());
+export const weekOf = (sunday: LocalDate, checks: Check[]): Check[] => {
+  const before = addDays(sunday, -7);
+  return checks.filter((c) => c.local_date > before && c.local_date <= sunday && !c.is_private && !!c.note?.trim());
+};
 
 export function weekToShow(now: Date, timeZone: string, checks: Check[], evenings: Evening[]): LocalDate | null {
   const sunday = lastSunday(now, timeZone, evenings);

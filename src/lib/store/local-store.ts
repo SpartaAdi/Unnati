@@ -8,7 +8,8 @@ import { DEFAULT_TIME_ZONE, isTimeZone, localDate } from "../day";
 import { CONTENT_FIELDS, TABLES, type RecordOf, type TableName } from "../records";
 
 export type AnyRecord = { [T in TableName]: RecordOf<T> }[TableName];
-export type OutboxItem = { [T in TableName]: { table: T; record: RecordOf<T> } }[TableName];
+/** `onto`: the server's version that this was changed on, or null for a new one. Only for rows that several devices share. */
+export type OutboxItem = { [T in TableName]: { table: T; record: RecordOf<T>; onto?: string | null } }[TableName];
 
 export interface LocalStore {
   /** Oldest first, without deleted entries. The same array until something changes. */
@@ -40,9 +41,18 @@ export class EntryDeleted extends Error {
 }
 
 type Key = [TableName, string];
+/** Rows that several parts of the app write to. Here the newest edit wins field by field, elsewhere the whole entry. */
+const SHARED: ReadonlySet<TableName> = new Set(["app_settings", "daily_cards", "profiles", "sprints"]);
+/** Said in one go, so kept or replaced in one piece. A No looks like "never asked" in the first field, not in the second. */
+const TOGETHER = [
+  ["gemini_since", "gemini_answered_at"],
+  ["practice", "practice_done"],
+];
+/** The server's values under the changes that are waiting, and which version they are from. */
+type Replaced = Record<string, unknown>;
 interface Schema extends DBSchema {
   records: { key: Key; value: AnyRecord };
-  outbox: { key: Key; value: true };
+  outbox: { key: Key; value: true | Replaced };
   meta: { key: string; value: string };
 }
 type Tx = IDBPTransaction<Schema, ("records" | "outbox")[], "readwrite">;
@@ -58,6 +68,31 @@ function clean<T extends TableName>(table: T, row: RecordOf<T>): AnyRecord {
     return [name, name.endsWith("_at") && value ? new Date(value as string).toISOString() : value];
   });
   return Object.fromEntries(fields) as AnyRecord;
+}
+
+/** The database sorts the keys of what it keeps, so their order says nothing. */
+const plain = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(plain)
+    : value && typeof value === "object"
+      ? Object.fromEntries(Object.entries(value).sort().map(([key, v]) => [key, plain(v)]))
+      : value;
+const same = (a: unknown, b: unknown) => JSON.stringify(plain(a ?? null)) === JSON.stringify(plain(b ?? null));
+const only = (record: Replaced, names: string[]): Replaced => Object.fromEntries(names.map((name) => [name, record[name] ?? null]));
+
+/** Their row with what is waiting here on top. Where both changed the same thing, the newest wins. */
+function joined(mine: AnyRecord, replaced: Replaced, theirs: AnyRecord): { record: AnyRecord; replaced: Replaced | null } {
+  const [here, there] = [mine, theirs] as unknown as Replaced[];
+  const newer = time(mine.updated_at) > time(theirs.updated_at);
+  const changedThere = (f: string) =>
+    (TOGETHER.find((names) => names.includes(f)) ?? [f]).some((name) => name in replaced && !same(there[name], replaced[name]));
+  const left = Object.keys(replaced).filter((f) => f !== "updated_at" && !same(here[f], there[f]) && (newer || !changedThere(f)));
+  if (!left.length) return { record: theirs, replaced: null };
+  const updated_at = new Date(Math.max(time(mine.updated_at), time(theirs.updated_at) + 1)).toISOString();
+  return {
+    record: { ...theirs, ...only(here, left), updated_at } as AnyRecord,
+    replaced: only(there, [...left, "updated_at"]),
+  };
 }
 
 const emptyContent = (table: TableName) => Object.fromEntries(CONTENT_FIELDS[table].map((f) => [f, null]));
@@ -194,7 +229,11 @@ export async function openStore(userId: string, now: () => Date = () => new Date
           updated_at,
         } as AnyRecord;
         await save(key, result);
-        await tx.objectStore("outbox").put(true, key);
+        const waiting = await tx.objectStore("outbox").get(key);
+        // An entry that was made here is on no other device yet.
+        const alone = !SHARED.has(table) || !input.id || waiting === true;
+        const before = (previous ?? {}) as unknown as Replaced;
+        await tx.objectStore("outbox").put(alone || { ...only(before, [...Object.keys(given), "updated_at"]), ...waiting }, key);
       });
       return result as unknown as RecordOf<T>;
     },
@@ -216,6 +255,17 @@ export async function openStore(userId: string, now: () => Date = () => new Date
         for (const row of rows) {
           const key: Key = [table, row.id];
           const mine = await tx.objectStore("records").get(key);
+          const waiting = await tx.objectStore("outbox").get(key);
+          if (mine && !mine.deleted_at && !row.deleted_at && waiting && waiting !== true) {
+            const known = waiting.updated_at as string | null;
+            // Another tab can bring a copy that is older than what the change was made on.
+            if (known && time(row.updated_at) <= time(known)) continue;
+            const { record, replaced } = joined(mine, waiting, clean(table, row));
+            await save(key, record);
+            if (replaced) await tx.objectStore("outbox").put(replaced, key);
+            else await tx.objectStore("outbox").delete(key);
+            continue;
+          }
           const wins = row.deleted_at
             ? !mine?.deleted_at || time(row.updated_at) > time(mine.updated_at)
             : !mine || (!mine.deleted_at && time(row.updated_at) > time(mine.updated_at));
@@ -229,9 +279,12 @@ export async function openStore(userId: string, now: () => Date = () => new Date
     outbox: () =>
       withDb(async (d) => {
         const tx = d.transaction(["records", "outbox"]);
-        const keys = await tx.objectStore("outbox").getAllKeys();
+        const [keys, waiting] = await Promise.all([tx.objectStore("outbox").getAllKeys(), tx.objectStore("outbox").getAll()]);
         const records = await Promise.all(keys.map((key) => tx.objectStore("records").get(key)));
-        return keys.map(([table], i) => ({ table, record: records[i] }) as OutboxItem);
+        return keys.map(([table], i) => {
+          const replaced = waiting[i];
+          return { table, record: records[i], ...(replaced !== true && { onto: replaced.updated_at }) } as OutboxItem;
+        });
       }),
 
     async ack(table, id, sentUpdatedAt, stored) {
@@ -239,7 +292,12 @@ export async function openStore(userId: string, now: () => Date = () => new Date
       await write(async (tx, save) => {
         const mine = await tx.objectStore("records").get(key);
         const editedSince = mine && time(mine.updated_at) !== time(sentUpdatedAt);
-        if (editedSince && !stored.deleted_at) return;
+        if (editedSince && !stored.deleted_at) {
+          const waiting = await tx.objectStore("outbox").get(key);
+          const now = clean(table, stored) as unknown as Replaced;
+          if (waiting && waiting !== true) await tx.objectStore("outbox").put(only(now, Object.keys(waiting)), key);
+          return;
+        }
         await save(key, clean(table, stored));
         await tx.objectStore("outbox").delete(key);
       });

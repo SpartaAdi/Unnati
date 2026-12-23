@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
-import { box, comeBack, entries, openOnes, plus, say, sheet, tap, title } from "./box";
+import { box, comeBack, entries, onDevice, openOnes, plus, say, sheet, tap, title } from "./box";
 import { allow, gemini, region } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
@@ -253,7 +253,7 @@ test("kept or deleted later, an entry takes along what was made from it, and nev
   await card("2026-12-20", "Vikram");
   await card("2026-12-19", "Neha");
   await comeBack(page);
-  await page.waitForLoadState("networkidle");
+  await expect.poll(() => onDevice(page, "daily_cards")).toBe(2);
   await entries(page).last().getByRole("button").first().click();
   await sheet(page).getByLabel("Keep this one here").click();
   await expect(sheet(page).getByLabel("Keep this one here")).toBeChecked();
@@ -280,7 +280,7 @@ test("danger that the word list missed opens help, makes the entry private and s
   await tap(page, "Done");
   const saved = "select is_private p, review->>'danger' d, emotion from mood_checks where note like 'I gave%'";
   await expect.poll(() => supabase.db.as(ANNA).query(saved)).toEqual([{ p: true, d: "yes", emotion: null }]);
-  expect(await supabase.db.as(ANNA).query("select 1 from situations where deleted_at is null")).toEqual([]);
+  await expect.poll(() => supabase.db.as(ANNA).query("select 1 from situations where deleted_at is null")).toEqual([]);
   // Nothing more goes out that day, and an edit does not undo it.
   await say(page, CUT);
   await expect(sheet(page)).toContainText("No advice today.");

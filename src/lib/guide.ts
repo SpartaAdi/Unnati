@@ -91,7 +91,7 @@ export const ANSWERS: Answer[] = [
   {
     id: "gemini-reads",
     ask: "What does Gemini get from me?",
-    answer: "Only what you wrote after your Yes in Me, with names, contacts and amounts hidden first. Never a private entry, or one you keep here.",
+    answer: "What you wrote after your Yes in Me, and your plan, counts and confirmed thoughts. Names, contacts and amounts are hidden first. Never a private entry, or one you keep here.",
     also: "google read reads sent share privacy goes ai see",
   },
   {

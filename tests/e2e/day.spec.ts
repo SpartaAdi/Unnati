@@ -106,6 +106,38 @@ test("unsafe words in the evening go to human help", async ({ page }) => {
   await expect(openOnes(page)).toHaveCount(0);
 });
 
+test("unsafe words open help even when this device can't save them", async ({ page }) => {
+  await page.clock.install({ time: at("21:30") });
+  await page.goto("/today");
+  await started(page);
+  const HELP = "You don't have to handle this alone.";
+  const full = (on: boolean) =>
+    page.evaluate((on) => {
+      const store = IDBObjectStore.prototype as unknown as { put: unknown; real?: unknown };
+      store.real ??= store.put;
+      store.put = on
+        ? () => {
+            throw new DOMException("full", "QuotaExceededError");
+          }
+        : store.real;
+    }, on);
+  await full(true);
+  await startEvening(page);
+  await expect(title(page)).toHaveText("How was today?");
+  await sheet(page).getByRole("textbox").fill("I want to end my life");
+  await tap(page, "Tough");
+  await expect(title(page)).toHaveText(HELP);
+  await tap(page, "Done");
+  // His words are still in the box, and a box that is no entry does the same.
+  await startEvening(page);
+  await expect(title(page)).toHaveText("How was today?");
+  await expect(sheet(page).getByRole("textbox")).toHaveValue("I want to end my life");
+  await tap(page, "Skip");
+  await sheet(page).getByRole("textbox").fill("I want to end my life");
+  await tap(page, "Save");
+  await expect(title(page)).toHaveText(HELP);
+});
+
 test("a good note becomes tomorrow's reminder", async ({ page }) => {
   await page.clock.install({ time: at("18:20") });
   await page.goto("/today");

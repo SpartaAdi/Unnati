@@ -210,10 +210,15 @@ const NEVER = /https?:|www\.|suicid|self.?harm|\b(kill|die|dying|death|hurt your
 
 /** Never a guess about where he comes from. These words count only when he used them himself. */
 const PAST =
-  /(?<![\p{L}\p{M}])(?:child(?:ren|hood|like)?|kids?|parents?|father|mother|dad(?:dy)?|mom|mum(?:my)?|papa|pitaji|bachpan|trauma\p{L}*|upbringing|gr[eo]w(?:ing)? up|when you were (?:young|little|small)|बचपन|पिता(?:जी)?|माता|माँ|मां|पापा|मम्मी)(?![\p{L}\p{M}])/giu;
+  /(?<![\p{L}\p{M}])(?:childhood|childlike|(?:as|like|were|inner) an? (?:\p{L}+ )?(?:child|kid)|inner child|parents?|father|mother|dad(?:dy)?|mom|mum(?:my)?|papa|pitaji|bachpan|trauma\p{L}*|upbringing|gr[eo]w(?:ing)? up|when you were (?:young|little|small)|बचपन|पिता(?:जी)?|माता|माँ|मां|पापा|मम्मी)(?![\p{L}\p{M}])/giu;
+/** His own child is someone else, if he wrote about one. */
+const CHILD = /(?<![\p{L}\p{M}])(?:child(?:ren)?|kids?)(?![\p{L}\p{M}])/iu;
+const HAS_CHILD = /(?<![\p{L}\p{M}])(?:child(?:ren)?|kids?|sons?|daughters?|baby|toddler|beta|beti|bacch?[ae]|बेटा|बेटे|बेटी|बच्च\p{M}*)(?![\p{L}\p{M}])/iu;
 const guessesPast = (line: string, sent: string): boolean => {
   const his = sent.toLowerCase();
-  return (line.match(PAST) ?? []).some((word) => !his.includes(word.toLowerCase()));
+  const past = line.match(PAST) ?? [];
+  if (past.some((words) => !his.includes(words.toLowerCase()))) return true;
+  return !past.length && CHILD.test(line) && !HAS_CHILD.test(sent);
 };
 
 /** Plain text on one line, whatever came back. */
@@ -236,7 +241,7 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
     );
     // "[Person A]" is nobody we know, and he must never see one.
     const wrong = /[[\]]/.test(line.replace(new RegExp(PLACEHOLDER.source, "giu"), ""));
-    const no = !line || wrong || [...line].length > most || NEVER.test(line) || CONTACT.test(line) || soundsUnsafe(line) || strangers;
+    const no = !line || wrong || [...line].length > most || NEVER.test(line) || CONTACT.test(line) || soundsUnsafe(line) || strangers || guessesPast(line, sent);
     return no ? null : line;
   };
   const text = (from: unknown, most: number): string => {
@@ -296,16 +301,12 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
     }),
     week: () => {
       if (value.danger === true) return { danger: true };
-      const noticed = text(value.noticed, 400);
-      const worked = text(value.worked, 160);
-      if (guessesPast(`${noticed} ${worked}`, sent)) ok = false;
-      const question = lineOf(value.question, 140);
       return {
-        noticed,
-        worked,
+        noticed: text(value.noticed, 400),
+        worked: text(value.worked, 160),
         change: isRow(value.change) ? { pattern: one(value.change.pattern, isPattern), how: text(value.change.how, 140) } : null,
         drives: reasons(value.drives),
-        question: question && !guessesPast(question, sent) ? question : null,
+        question: lineOf(value.question, 140),
       };
     },
   };
@@ -320,7 +321,7 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
       const [trigger, thought, does, truer] = [maybe(d.trigger, 60), lineOf(d.thought, 140), maybe(d.does, 140), lineOf(d.truer, 140)];
       if (!isPattern(pattern) || !explain.includes(pattern) || good.some((g) => g.pattern === pattern)) continue;
       if (trigger === null || thought === null || does === null || truer === null) continue;
-      if (refused.some((r) => sameThought(r.thought, thought)) || guessesPast([trigger, thought, does, truer].join(" "), sent)) continue;
+      if (refused.some((r) => sameThought(r.thought, thought))) continue;
       const { from: place, n, words } = isRow(d.origin) ? d.origin : {};
       const there = place === "line" ? lines.length : place === "answer" ? told.length : 0;
       // The words themselves are looked up on the device, once the names are back.

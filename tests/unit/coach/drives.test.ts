@@ -89,6 +89,16 @@ describe("the thought behind it", () => {
     expect(pick([], plan)).toEqual({ pattern: "unheard", trigger: null, thought: "The plan's thought", does: null, truer: "The plan's truer one", origin: null });
     expect(pick([])?.thought).toBe(PLAYBOOK.unheard.belief.from);
   });
+  it("is his no longer once he takes it back, however long ago he said it", () => {
+    const rows = [row("2026-12-06", [drive({ thought: "Old", mine: true })]), row(SUNDAY, [drive({ thought: "Old", mine: null })])];
+    expect(confirmed(rows)).toEqual([]);
+    expect(refused(rows)).toEqual([]);
+    // It stands there like a thought he has not judged yet.
+    expect(pick(rows)).toMatchObject({ thought: "Old" });
+    expect(pick(rows)?.mine ?? null).toBeNull();
+    // A week later it is not his either.
+    expect(pick([rows[0], row("2026-12-13", rows[1].beliefs!)])?.thought).not.toBe("Old");
+  });
   it("is not Gemini's once an entry behind it is gone", () => {
     const gone = row(SUNDAY, [drive({ thought: "Gemini's" })], { week: { read: ["not there"] } });
     expect(pick([gone])?.thought).toBe(PLAYBOOK.unheard.belief.from);
@@ -115,7 +125,8 @@ describe("his answer, and Gemini's words", () => {
   it("is one per pattern, and can be taken back", () => {
     const [said, other] = [drive({ mine: true }), drive({ pattern: "tension" })];
     expect(decide([drive(), other], drive(), true)).toEqual([other, said]);
-    expect(decide([other, said], drive(), null)).toEqual([other, drive()]);
+    expect(decide([other, said], drive(), null)).toEqual([other, drive({ mine: null })]);
+    expect(decide([other, said], drive())).toEqual([other, drive()]);
   });
   it("never replaces what he has decided", () => {
     const said = drive({ thought: "Mine", mine: true });

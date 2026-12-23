@@ -14,8 +14,12 @@ export function Allow({ onAnswer }: { onAnswer(yes: boolean): void }) {
   const { answer, paused } = useGemini();
   const [trying, setTrying] = useState(false);
   const say = async (yes: boolean) => {
-    await answer(yes);
-    onAnswer(yes);
+    // An answer that can't be saved must not keep him from writing. Nothing is sent, and he is asked again.
+    const saved = await answer(yes).then(
+      () => true,
+      () => false,
+    );
+    onAnswer(yes && saved);
   };
   if (trying)
     return (

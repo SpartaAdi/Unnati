@@ -32,8 +32,8 @@ export interface Drive {
   does: string | null;
   truer: string;
   origin: Origin | null;
-  /** true: "That's me". false: "Not me". */
-  mine?: boolean;
+  /** true: "That's me". false: "Not me". null: he took back what he said. */
+  mine?: boolean | null;
 }
 /** Where he wrote it. Looked up each time and never copied. `check` tells whether those words are still there. */
 export interface Origin {
@@ -144,7 +144,11 @@ export function driveFor(
     const { on: _, ...drive } = his;
     return drive;
   }
-  if (his && his.on >= sunday) return null;
+  if (his && his.on >= sunday) {
+    if (his.mine === false) return null;
+    const { on: _, ...drive } = his;
+    if (drive.thought) return drive;
+  }
   const no = refused(profiles).filter((r) => r.pattern === pattern);
   const fits = (d: { thought?: string } | undefined) => !!d?.thought?.trim() && !no.some((r) => sameThought(r.thought, d.thought!));
 
@@ -161,9 +165,9 @@ export function driveFor(
   return own ?? null;
 }
 
-/** His answer to one of them. Null takes it back. */
-export function decide(beliefs: Drive[], { mine: _, ...drive }: Drive, mine: boolean | null): Drive[] {
-  return [...beliefs.filter((d) => d.pattern !== drive.pattern), { ...drive, ...(mine !== null && { mine }) }];
+/** His answer to one of them. Null takes back what he said, also in an earlier week. Undefined: he has not said anything. */
+export function decide(beliefs: Drive[], { mine: _, ...drive }: Drive, mine?: boolean | null): Drive[] {
+  return [...beliefs.filter((d) => d.pattern !== drive.pattern), { ...drive, ...(mine !== undefined && { mine }) }];
 }
 /** New words from Gemini. What he has decided stays. */
 export function merged(beliefs: Drive[], fresh: Drive[]): Drive[] {
@@ -218,9 +222,11 @@ export function thenAndNow(
   situations: Situation[],
   timeZone: string,
   sunday: LocalDate,
+  /** The first day to look at. Without it, the first hard moment he closed. */
+  since?: LocalDate,
 ): { hours: [number, number] | null; same: [[number, number], [number, number]] | null } | null {
   const closed = situations.filter(isClosed);
-  const first = closed.map((s) => s.local_date).sort()[0];
+  const first = since ?? closed.map((s) => s.local_date).sort()[0];
   if (!first || sunday < addDays(first, DAYS - 1)) return null;
   const between = (from: LocalDate) => situations.filter((s) => !s.is_private && s.local_date >= from && s.local_date <= addDays(from, 13));
   const sides = [between(first), between(addDays(sunday, -13))];

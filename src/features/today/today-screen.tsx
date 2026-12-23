@@ -105,7 +105,7 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
   return (
     <div className="grid gap-10 lg:grid-cols-[65fr_35fr] lg:gap-14">
       <div className="flex min-w-0 flex-col gap-8">
-        <WelcomeBack today={today} />
+        {!paused && <WelcomeBack today={today} />}
         {/* First, so that Done is in reach without scrolling. */}
         {open === "morning" && <MorningCard date={today} onDone={finishCard} />}
         {!paused && !restful && <StartHere today={today} />}

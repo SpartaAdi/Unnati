@@ -23,5 +23,21 @@ export async function note(page: Page, text: string) {
   await say(page, text, "Good");
   await expect(sheet(page)).toBeHidden();
 }
+/** How many rows of a table this device has saved. */
+export const onDevice = (page: Page, table: string) =>
+  page.evaluate(async (table) => {
+    const [{ name }] = (await indexedDB.databases()).filter((d) => d.name?.startsWith("unnati-"));
+    const db = await new Promise<IDBDatabase>((done, failed) => {
+      const request = indexedDB.open(name!);
+      request.onsuccess = () => done(request.result);
+      request.onerror = () => failed(request.error);
+    });
+    const keys = await new Promise<IDBValidKey[]>((done) => {
+      const request = db.transaction("records").objectStore("records").getAllKeys();
+      request.onsuccess = () => done(request.result);
+    });
+    db.close();
+    return keys.filter((key) => (key as string[])[0] === table).length;
+  }, table);
 /** The app syncs when it comes back to the front. */
 export const comeBack = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event("focus")));

@@ -112,21 +112,20 @@ export async function startFakeSupabase(port = 0) {
       (await as.query<{ rows: unknown }>(sql, params))[0].rows;
 
     if (req.method === "POST") {
-      if (
-        q.get("on_conflict") !== "id" ||
-        !String(req.headers.prefer).includes("resolution=merge-duplicates")
-      ) {
+      const resolution = /resolution=(merge|ignore)-duplicates/.exec(String(req.headers.prefer))?.[1];
+      if (q.get("on_conflict") !== "id" || !resolution) {
         return [400, { message: "the fake only knows upsert on id" }];
       }
       const columns = q
         .get("columns")!
         .split(",")
         .map((c) => name(c.replaceAll('"', "")));
+      const again = resolution === "ignore" ? "nothing" : `update set ${columns.map((c) => `${c} = excluded.${c}`)}`;
       const rows = await list(
         `with saved as (
            insert into ${table} (${columns})
            select ${columns} from json_populate_recordset(null::${table}, $1::json)
-           on conflict (id) do update set ${columns.map((c) => `${c} = excluded.${c}`)}
+           on conflict (id) do ${again}
            returning *)
          select coalesce(json_agg(saved), '[]')::jsonb as rows from saved`,
         [JSON.stringify(body)],
@@ -143,12 +142,28 @@ export async function startFakeSupabase(port = 0) {
       else if (key === "order") {
         order = `order by ${value.split(",").map((o) => name(o.replace(/\.asc$/, "")))}`;
       } else {
-        const [, op, arg] = /^(gte|in)\.([\s\S]*)$/.exec(value)!;
+        const [, op, arg] = /^(gte|in|eq)\.([\s\S]*)$/.exec(value)!;
         params.push(op === "in" ? arg.slice(1, -1).split(",") : arg);
         where.push(
-          op === "in" ? `${name(key)} = any($${params.length}::uuid[])` : `${name(key)} >= $${params.length}`,
+          op === "in"
+            ? `${name(key)} = any($${params.length}::uuid[])`
+            : `${name(key)} ${op === "eq" ? "=" : ">="} $${params.length}`,
         );
       }
+    }
+    if (req.method === "PATCH") {
+      const columns = Object.keys(body as object).map(name);
+      params.push(JSON.stringify(body));
+      const saved = await list(
+        `with saved as (
+           update ${table} t set ${columns.map((c) => `${c} = new.${c}`)}
+           from json_populate_record(null::${table}, $${params.length}::json) new
+           where ${where.map((w) => `t.${w}`).join(" and ")}
+           returning t.*)
+         select coalesce(json_agg(saved), '[]')::jsonb as rows from saved`,
+        params,
+      );
+      return [200, saved];
     }
     const rows = await list(
       `select coalesce(json_agg(r), '[]')::jsonb as rows from
@@ -170,7 +185,7 @@ export async function startFakeSupabase(port = 0) {
         "content-type": "application/json",
         "access-control-allow-origin": "*",
         "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "*",
-        "access-control-allow-methods": "GET,POST,OPTIONS",
+        "access-control-allow-methods": "GET,POST,PATCH,OPTIONS",
       });
       res.end(status === 204 ? undefined : JSON.stringify(value));
     };
@@ -219,7 +234,7 @@ export async function startFakeSupabase(port = 0) {
       const [status, value] = await (url.pathname.startsWith("/auth/")
         ? auth(req, url, body)
         : rest(req, url, body));
-      if (mode === "lost" && req.method === "POST") return void req.socket.destroy();
+      if (mode === "lost" && req.method !== "GET") return void req.socket.destroy();
       reply(status, value);
     } catch (e) {
       const { code, message } = e as { code?: string; message: string };

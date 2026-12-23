@@ -146,6 +146,7 @@ test("asks before signing out with unsaved text, and in every tab nothing is lef
   await page.getByRole("dialog").getByRole("textbox").fill("half a thought");
   const other = await context.newPage();
   await other.goto("/me");
+  await started(other);
   await other.getByRole("button", { name: "Sign out" }).click();
   const dialog = other.getByRole("dialog");
   await expect(dialog).toContainText("You have unsaved text. Sign out and lose it?");
@@ -187,5 +188,5 @@ test("signing out in one tab signs out the other", async ({ page, context }) => 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(other.getByLabel("Email")).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
-  expect(await databases(page)).toEqual([]);
+  await expect.poll(() => databases(page)).toEqual([]);
 });

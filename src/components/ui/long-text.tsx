@@ -125,6 +125,8 @@ export function LongText({
       if (!box.current?.value) clearDraft(draftKey);
     } catch {
       setFailed(true);
+      // Help never waits for the words to be saved.
+      if (soundsUnsafe(sent)) help?.show();
     } finally {
       saving.current = false;
     }

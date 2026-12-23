@@ -174,14 +174,16 @@ export function carried(situations: Situation[], today: LocalDate): { hours: num
   return hours === null ? null : { hours, before: middle(addDays(start, -WINDOW), start) };
 }
 
-/** "2 good, 1 tough. Not heard came up twice." */
-export function daySummary(checks: Check[]): string {
-  if (!checks.length) return "Nothing written today, and that's fine.";
+/** "2 good, 1 tough. Not heard came up twice." Nothing at all when all he wrote is private. */
+export function daySummary(all: Check[]): string {
+  if (!all.length) return "Nothing written today, and that's fine.";
+  const checks = all.filter((c) => !c.is_private);
+  if (!checks.length) return "";
   const count = (side: Check["side"]) => checks.filter((c) => c.side === side).length;
   const sides = [count("good") && `${count("good")} good`, count("tough") && `${count("tough")} tough`].filter(Boolean);
   const times = new Map<Pattern, number>();
-  for (const { review, is_private } of checks) {
-    if (!is_private && isPattern(review?.pattern)) times.set(review.pattern, (times.get(review.pattern) ?? 0) + 1);
+  for (const { review } of checks) {
+    if (isPattern(review?.pattern)) times.set(review.pattern, (times.get(review.pattern) ?? 0) + 1);
   }
   const [most] = [...times].sort((a, b) => b[1] - a[1]);
   const again = most && most[1] > 1 ? ` ${PLAYBOOK[most[0]].name} came up ${most[1] === 2 ? "twice" : `${most[1]} times`}.` : "";

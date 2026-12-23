@@ -1,17 +1,27 @@
 /** The only place that turns a moment into a day. Never slice a UTC string for this. */
 export type LocalDate = string; // YYYY-MM-DD
 
+/** Making one is slow, and every entry is dated many times over. */
+const clocks = new Map<string, Intl.DateTimeFormat>();
+function clockIn(timeZone: string): Intl.DateTimeFormat {
+  let clock = clocks.get(timeZone);
+  if (!clock) {
+    clock = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    clocks.set(timeZone, clock);
+  }
+  return clock;
+}
+
 function parts(at: Date, timeZone: string) {
-  const formatted = new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(at);
-  return Object.fromEntries(formatted.map((p) => [p.type, p.value]));
+  return Object.fromEntries(clockIn(timeZone).formatToParts(at).map((p) => [p.type, p.value]));
 }
 
 export function localDate(at: Date, timeZone: string): LocalDate {

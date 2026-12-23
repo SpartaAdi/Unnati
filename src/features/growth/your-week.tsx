@@ -6,7 +6,6 @@ import { Dialog } from "@/components/ui/dialog";
 import { useGemini } from "@/features/coach/coach-provider";
 import { useReplies } from "@/features/coach/replies";
 import { useAskDays } from "@/features/coach/use-ask-days";
-import { useCoach } from "@/features/write/use-coach";
 import type { WeekAnswer } from "@/lib/coach/asks";
 import { asDrives, merged, usable } from "@/lib/coach/drives";
 import { type Made, weekAsk } from "@/lib/coach/material";
@@ -147,14 +146,13 @@ function useSaveWeek(sunday: LocalDate) {
 
 /** Once for both devices: it syncs first, and asks only while nobody has an answer. */
 function useAskWeek(sunday: LocalDate) {
-  const { all, put } = useStore();
+  const { all } = useStore();
   const putDay = usePutDay();
   const { sync } = useSession();
   const { on } = useGemini();
   const now = useNow();
   const askDays = useAskDays();
   const save = useSaveWeek(sunday);
-  const { keepDanger, forget } = useCoach();
   const { danger } = useReplies();
   const answered = () => !!rowOf(all("profiles"), sunday)?.week?.read;
   /** What Gemini read, as he wrote it: the entries first, then his answers. */
@@ -162,23 +160,16 @@ function useAskWeek(sunday: LocalDate) {
     line: read.slice(0, lines.length).map((id) => ({ id, text: all("mood_checks").find((c) => c.id === id)?.note ?? "" })),
     answer: read.slice(lines.length).map((id) => ({ id, text: all("profiles").find((p) => p.id === id)?.interview?.at(-1)?.answer ?? "" })),
   });
-  /** As in the setup: his newest answer becomes a private entry, and help opens. */
-  const help = async ([told]: { id: string; text: string }[]) => {
-    const asked = told && all("profiles").find((p) => p.id === told.id)?.interview?.at(-1);
-    if (asked) {
-      await keepDanger(told.text);
-      await put("profiles", { id: told.id, interview: [{ ...asked, answer: "" }] });
-      await forget(told.id);
-    }
-    await save({ read: [] });
-    danger();
-  };
   const ask = useEffectEvent(async () => {
     if (answered() || !mayAskWeek(sunday)) return;
     const got = await askDays<"week">((from) => (answered() ? null : weekAsk(from, sunday))).catch(() => null);
     if (!got || answered()) return;
+    if ("danger" in got.answer) {
+      // It read a month of texts, and can't say which one it meant. So nothing of his is moved, and help opens.
+      await save({ read: [] });
+      return danger();
+    }
     const texts = textsOf(got.made);
-    if ("danger" in got.answer) return help(texts.answer);
     const { drives, ...week } = got.answer;
     const had = rowOf(all("profiles"), sunday);
     await putDay("profiles", sunday, {

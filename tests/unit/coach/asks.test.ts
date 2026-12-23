@@ -53,6 +53,30 @@ describe("a request", () => {
   });
 });
 
+describe("where he comes from", () => {
+  const guess = "Maybe it is how your father spoke to you as a child.";
+  const places: [Kind, object][] = [
+    ["tough", { story: guess }],
+    ["tough", { under: "What your parents never gave you." }],
+    ["good", { worked: guess }],
+    ["evening", { note: guess }],
+    ["question", { question: "Was your childhood like that?" }],
+    ["plan", { plans: [{ ...(ANSWERS.plan as PlanAnswer).plans[0], belief: guess }] }],
+    ["week", { change: { pattern: "unheard", how: guess } }],
+  ];
+  it.each(places)("is never guessed in a %s answer", (kind, change) => {
+    const value = { ...ANSWERS[kind], ...change };
+    expect(readAnswer(ASKS[kind], value, SENT)).toBeNull();
+    expect(readAnswer(ASKS[kind], value, `${SENT} My father, my parents, my childhood, as a child.`)).not.toBeNull();
+  });
+  it("is something else than the child he writes about", () => {
+    const read = (story: string, sent: string) => readAnswer(ASKS.tough, { ...ANSWERS.tough, story }, `${SENT} ${sent}`);
+    expect(read("Maybe your child was only tired.", "My son shouted at dinner")).not.toBeNull();
+    expect(read("Maybe your child was only tired.", "The meeting ran late")).toBeNull();
+    expect(read("Maybe you were shouted at as a child.", "My son shouted at dinner")).toBeNull();
+  });
+});
+
 describe("the reasons in a week", () => {
   const week = ANSWERS.week as WeekAnswer;
   const [drive] = week.drives;

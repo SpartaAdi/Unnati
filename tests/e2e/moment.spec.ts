@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { questionFor } from "../../src/lib/coach/questions";
+import { dayId } from "../../src/lib/store/local-store";
 import { ANNA } from "../db/harness.ts";
 import { say, sheet, tap, title } from "./box";
 import { region, type Supabase, wrote } from "./coach";
@@ -50,6 +51,26 @@ test("quiet minutes with a question, on time even if the phone slept, and then t
   await expect(title(page)).toHaveText("What's on your mind?");
   await tap(page, "Close");
   await expect(region(page, "For today").getByRole("button", { name: "Did it" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the tick is there at once, however slow the server is", async ({ page, context, supabase }) => {
+  const s = supabase as Supabase;
+  await s.db.as(ANNA).query("insert into daily_cards (id, local_date, practice) values ($1, '2026-12-23', 'quiet')", [
+    await dayId(ANNA, "daily_cards", "2026-12-23"),
+  ]);
+  await open(page, "13:00");
+  await tap(page, "5 minutes");
+  let slow = true;
+  await context.route("**/rest/v1/**", async (route) => {
+    while (slow) await new Promise((done) => setTimeout(done, 50));
+    await route.fallback();
+  });
+  await page.clock.setSystemTime(at("13:06"));
+  await page.clock.runFor(1_000);
+  await tap(page, "Done");
+  await expect(region(page, "For today").getByRole("button", { name: "Did it" })).toHaveAttribute("aria-pressed", "true");
+  slow = false;
+  await expect.poll(() => s.db.as(ANNA).query("select practice_done d from daily_cards")).toEqual([{ d: true }]);
 });
 
 test("closing it early ends it, and ticks nothing", async ({ page, supabase }) => {

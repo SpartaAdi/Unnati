@@ -30,7 +30,9 @@ it("sums up a day in one line", () => {
   expect(daySummary([check({ side: "good" }), check({}, { pattern: "unheard" }), check({}, { pattern: "unheard" })])).toBe(
     "1 good, 2 tough. Not heard came up twice.",
   );
-  expect(daySummary([check({}, { pattern: "unfair" }), check({ is_private: true })])).toBe("2 tough.");
+  // What is private counts nowhere, and after it nothing says "that's fine".
+  expect(daySummary([check({}, { pattern: "unfair" }), check({ is_private: true })])).toBe("1 tough.");
+  expect(daySummary([check({ is_private: true })])).toBe("");
 });
 
 it("starts with health, unless health is steady", () => {

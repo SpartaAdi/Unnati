@@ -232,7 +232,7 @@ test("an unsafe answer opens help, and is saved only as a private entry", async 
   expect(await saved(supabase, "select id from profiles where interview::text like '%end my life%'")).toEqual([]);
 });
 
-test("danger that Gemini sees in an answer opens help too", async ({ page, context, supabase }) => {
+test("danger that Gemini sees in the week opens help, and takes nothing he said away", async ({ page, context, supabase }) => {
   await allow(supabase, SINCE);
   await threeDays(supabase);
   for (const day of ["2026-12-15", "2026-12-16", "2026-12-17"]) await wrote(supabase, { day, time: "12:00", note: "Lunch", side: "good" });
@@ -244,6 +244,8 @@ test("danger that Gemini sees in an answer opens help too", async ({ page, conte
   await gemini(context, () => ({ json: { danger: true } }));
   await open(page);
   await expect(title(page)).toHaveText("You don't have to handle this alone.");
-  await expect.poll(() => saved(supabase, "select note, is_private p from mood_checks where note like 'It is all%'")).toEqual([{ note: "It is all too heavy to carry", p: true }]);
-  await expect.poll(() => saved(supabase, "select interview->0->>'answer' a from profiles where local_date = '2026-12-13'")).toEqual([{ a: "" }]);
+  // Which of the many texts it meant is not known, so none is put aside. And it is not asked again this week.
+  await expect.poll(() => saved(supabase, "select week->'read' r from profiles where local_date = '2026-12-20'")).toEqual([{ r: [] }]);
+  expect(await saved(supabase, "select interview->0->>'answer' a from profiles where local_date = '2026-12-13'")).toEqual([{ a: "It is all too heavy to carry" }]);
+  expect(await saved(supabase, "select id from mood_checks where is_private")).toEqual([]);
 });

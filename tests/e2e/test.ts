@@ -76,10 +76,10 @@ export const test = base.extend<
   ],
 });
 
-/** Wait until React has taken over the page. Changing the page before that is a false error. */
+/** Wait until React has taken over the page and his entries are there. A person is never this quick, a test is. */
 export async function started(page: Page) {
   await page.waitForFunction(() => {
-    const el = document.querySelector("section[data-tab]");
+    const el = document.querySelector("main[data-ready] section[data-tab]");
     return !!el && Object.keys(el).some((k) => k.startsWith("__reactProps"));
   });
 }

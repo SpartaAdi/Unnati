@@ -49,9 +49,20 @@ function toldIn({ interview }: Profile, since: string | null): Told | null {
   if (since === null || kept || !question || !answer?.trim() || !at || soundsUnsafe(answer)) return null;
   return Date.parse(at) >= Date.parse(since) ? { question, answer } : null;
 }
-/** After an answer came: every entry and every answer it read is still there, and may still be sent. */
-export const stillThere = (read: string[], { checks, profiles, since }: Pick<Material, "checks" | "profiles" | "since">): boolean =>
-  read.every((id) => checks.some((c) => c.id === id && maySend(c, since)) || profiles.some((p) => p.id === id && !!toldIn(p, since)));
+type Texts = Pick<Material, "checks" | "profiles" | "since">;
+/** What would go along for this entry, or this row of answers. */
+function textOf(id: string, { checks, profiles, since }: Texts): string | null {
+  const entry = checks.find((c) => c.id === id);
+  if (entry) return maySend(entry, since) ? entry.note : null;
+  const row = profiles.find((p) => p.id === id);
+  return (row && toldIn(row, since)?.answer) ?? null;
+}
+/** After an answer came: every text it read is still there as it was, and may still be sent. */
+export const stillThere = (read: string[], now: Texts, then: Texts): boolean =>
+  read.every((id) => {
+    const text = textOf(id, now);
+    return text !== null && text === textOf(id, then);
+  });
 
 const safeThoughts = (thoughts: { pattern: Pattern; thought: string }[], most: number) =>
   thoughts

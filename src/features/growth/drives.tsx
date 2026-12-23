@@ -92,7 +92,7 @@ function Page({ sunday, shown, sprint }: { sunday: LocalDate; shown: { driver: D
     const beliefs = (sprint.feeling_shifts ?? []).map((_, i) => sprint.belief_shifts?.[i] ?? { from: "", to: "" });
     await put("sprints", { id: sprint.id, belief_shifts: beliefs.with(place(pattern), belief) });
   }
-  const say = (drive: Drive, mine: boolean | null) =>
+  const say = (drive: Drive, mine?: boolean | null) =>
     putDay("profiles", sunday, { beliefs: decide(rowOf(all("profiles"), sunday)?.beliefs ?? [], drive, mine) });
 
   async function mine(drive: Drive) {
@@ -110,7 +110,7 @@ function Page({ sunday, shown, sprint }: { sunday: LocalDate; shown: { driver: D
   }
   async function bringBack({ drive, belief }: Undo) {
     setUndo(null);
-    await say(drive, drive.mine ?? null);
+    await say(drive, drive.mine);
     if (belief) await toPlan(drive.pattern, belief);
   }
 
@@ -212,9 +212,9 @@ function One({
   );
 }
 
-export function ThenAndNow({ sunday }: { sunday: LocalDate }) {
+export function ThenAndNow({ sunday, since }: { sunday: LocalDate; since?: LocalDate }) {
   const { timeZone } = useSettings();
-  const found = thenAndNow(useRecords("situations"), timeZone, sunday);
+  const found = thenAndNow(useRecords("situations"), timeZone, sunday, since);
   if (!found) return null;
   const { hours, same } = found;
   return (

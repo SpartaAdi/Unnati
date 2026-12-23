@@ -61,6 +61,15 @@ test("after some days away he is welcome, and it goes when he writes", async ({ 
   await expect(line).toHaveCount(0);
 });
 
+test("no cheerful welcome on a day with a private entry", async ({ page, supabase }) => {
+  await good(supabase, "2026-12-20");
+  await open(page, "/today");
+  await say(page, "I want to end my life");
+  await tap(page, "Done");
+  await expect(page.getByRole("button", { name: "Talk to someone" })).toBeVisible();
+  await expect(page.getByText(/Welcome back/)).toHaveCount(0);
+});
+
 test("two days away are nothing special", async ({ page, supabase }) => {
   await good(supabase, "2026-12-21");
   await open(page, "/today");

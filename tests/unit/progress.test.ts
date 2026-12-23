@@ -167,6 +167,16 @@ describe("when it gets hard", () => {
     expect(found).toMatchObject({ good: 1, tough: 5, most: "Mostly on Tuesday afternoons." });
   });
 
+  it("names day and part together only when most of them were just then", () => {
+    const most = (...all: [string, string][]) => hardTimes(all.map(([d, t]) => tough(d, t)), "2026-12-10", ZONE)?.most;
+    // Three Mondays and three mornings, but only one Monday morning.
+    expect(most(["2026-11-30", "15:00"], ["2026-12-07", "15:00"], ["2026-12-07", "09:00"], ["2026-12-01", "09:00"], ["2026-12-02", "09:00"])).toBe(
+      "Mostly in the morning.",
+    );
+    const mondays: [string, string][] = ["09:00", "10:00", "15:00", "16:00", "18:00", "19:00"].map((time) => ["2026-12-07", time]);
+    expect(most(...mondays, ["2026-12-01", "09:00"], ["2026-12-02", "09:00"], ["2026-12-03", "09:00"])).toBe("Mostly on Mondays.");
+  });
+
   it("says it in plain words, or that there is no clear time", () => {
     const most = (...all: [string, string][]) => hardTimes(all.map(([d, t]) => tough(d, t)), "2026-12-10", ZONE)?.most;
     expect(most(["2026-12-01", "15:00"], ["2026-12-02", "15:00"], ["2026-12-03", "15:00"], ["2026-12-04", "09:00"], ["2026-12-05", "09:00"])).toBe(

@@ -14,6 +14,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 **Saving**
 - Everything is saved on the device first (`src/lib/store/local-store.ts`), then synced (`src/lib/sync/sync.ts`). Screens use `useRecords` and `useStore`, never Supabase directly.
 - The newest edit wins. A delete is final on every device and blanks every field. The database enforces both (`unnati_guard`).
+- In the four tables that several parts of the app write to (`SHARED` in the store), the newest wins field by field. Such a row is replaced on the server only if it is still the version that was changed here.
 - A new table or column goes in a new migration and in `src/lib/records.ts`. A test compares the two.
 
 **Days**
@@ -64,6 +65,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - What Gemini says never overwrites what he said himself. An answer that comes after he changed, kept or deleted the entry is dropped.
 - What drives him (`src/lib/coach/drives.ts`) is his only after "That's me", and only then goes along with other requests. "Not me" is final for that thought. The app counts, Gemini only finds words.
 - A quote from him is looked up each time (`quoteOf`), never copied. Gemini never guesses about his childhood, parents or a diagnosis: `readAnswer` drops it unless he wrote that word himself.
+- Help opens for unsafe words even when they can't be saved.
 - The safety check runs before anything else, in every text box: `LongText` does it unless `ownCheck` is set, which only entries do. Unsafe words become one private entry and are saved nowhere else. Private entries are never counted, asked about or coached.
 - The word list always misses some, so "Talk to someone" stays in the tough flow and in Me. Add missed phrases to `tests/unit/coach/safety.test.ts` first, with an everyday look-alike.
 - An entry holds his words and the reply to them. Never copy his words into another table to show them later. Look them up, so a deleted entry is gone everywhere.

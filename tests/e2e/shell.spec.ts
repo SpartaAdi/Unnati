@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { ANNA } from "../db/harness.ts";
 import { expect, started, test } from "./test";
 
 const TABS = ["Today", "Growth", "Me"] as const;
@@ -6,21 +7,24 @@ const isPhone = (page: Page) => page.viewportSize()!.width < 1024;
 const tabButton = (page: Page, name: string) =>
   page.getByRole("navigation").getByRole("link", { name, exact: true });
 
-test("tabs switch at once, change the address and use no network", async ({ page }) => {
+test("tabs switch at once, also with a year of entries", async ({ page, supabase }) => {
+  await supabase.db.as(ANNA).query(
+    `insert into mood_checks (id, local_date, created_at, updated_at, side, emotion, note, source, is_private, review)
+     select gen_random_uuid(), (now() - n * interval '6 hours')::date, now() - n * interval '6 hours', now() - n * interval '6 hours',
+       case when n % 3 = 0 then 'good' else 'tough' end, 'Calm', 'Entry ' || n, 'check', false,
+       jsonb_build_object('pattern', case when n % 3 = 0 then null else 'unheard' end, 'place', 'work', 'strength', 2, 'step', null, 'lighter', null)
+     from generate_series(1, 1500) n`,
+  );
   await page.goto("/today", { waitUntil: "networkidle" });
-  const requests: string[] = [];
-  page.on("request", (r) => requests.push(r.url()));
+  await started(page);
+  await tabButton(page, "Growth").click();
+  await expect(page.getByRole("heading", { name: "When it gets hard" })).toBeVisible();
+  expect((await tapTimes(page))[10]).toBeLessThan(50);
+});
 
-  for (const name of ["Growth", "Me", "Today"]) {
-    await tabButton(page, name).click();
-    await expect(page).toHaveURL(new RegExp(`/${name.toLowerCase()}$`));
-    await expect(page.locator(`section[data-tab="${name.toLowerCase()}"]`)).toBeVisible();
-    await expect(page.locator("section[data-tab]:visible")).toHaveCount(1);
-    await expect(page.locator("section[data-tab]:visible h1")).toBeVisible();
-    await expect(tabButton(page, name)).toHaveAttribute("aria-current", "page");
-  }
-
-  const times = await page.evaluate(async () => {
+/** Twenty taps on the tabs, until the next picture, the quickest first. */
+const tapTimes = (page: Page) =>
+  page.evaluate(async () => {
     const links = [...document.querySelectorAll<HTMLElement>("nav a")].filter((a) => a.offsetParent);
     const out: number[] = [];
     for (let i = 0; i < 20; i++) {
@@ -37,7 +41,22 @@ test("tabs switch at once, change the address and use no network", async ({ page
     }
     return out.sort((a, b) => a - b);
   });
-  expect(times[10]).toBeLessThan(50);
+
+test("tabs switch at once, change the address and use no network", async ({ page }) => {
+  await page.goto("/today", { waitUntil: "networkidle" });
+  const requests: string[] = [];
+  page.on("request", (r) => requests.push(r.url()));
+
+  for (const name of ["Growth", "Me", "Today"]) {
+    await tabButton(page, name).click();
+    await expect(page).toHaveURL(new RegExp(`/${name.toLowerCase()}$`));
+    await expect(page.locator(`section[data-tab="${name.toLowerCase()}"]`)).toBeVisible();
+    await expect(page.locator("section[data-tab]:visible")).toHaveCount(1);
+    await expect(page.locator("section[data-tab]:visible h1")).toBeVisible();
+    await expect(tabButton(page, name)).toHaveAttribute("aria-current", "page");
+  }
+
+  expect((await tapTimes(page))[10]).toBeLessThan(50);
   await page.waitForTimeout(300);
   expect(requests).toEqual([]);
 });

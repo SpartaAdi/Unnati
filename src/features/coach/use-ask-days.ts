@@ -26,7 +26,7 @@ export function useMaterial(): () => Material {
 }
 
 /**
- * Asks about several days at once. Null without an answer, or when one of the entries is gone or his alone by now.
+ * Asks about several days at once. Null without an answer, or when one of the entries is changed, gone or his alone by now.
  * With an answer, this device has just synced, so what it saves next replaces nothing it has not seen.
  */
 export function useAskDays() {
@@ -37,13 +37,14 @@ export function useAskDays() {
     async <K extends "evening" | "week">(make: (all: Material) => Made<K> | null): Promise<{ answer: Answers[K]; made: Made<K> } | null> => {
       // His other device may have entries, or have taken some back.
       if (!on || !(await refresh())) return null;
-      const made = make(material());
+      const then = material();
+      const made = make(then);
       if (!made) return null;
       const words = JSON.stringify(made.ask);
       const answer = await ask(made.ask, () => JSON.stringify(make(material())?.ask) === words);
       if (!answer || !(await refresh())) return null;
       const now = material();
-      return stillThere(made.read, now) && !coachingPaused(new Date(), now.timeZone, now.checks) ? { answer, made } : null;
+      return stillThere(made.read, now, then) && !coachingPaused(new Date(), now.timeZone, now.checks) ? { answer, made } : null;
     },
     [on, refresh, material, ask],
   );

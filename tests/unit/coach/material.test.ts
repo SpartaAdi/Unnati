@@ -184,10 +184,12 @@ describe("the week, for what drives him", () => {
     const profiles = [row("2026-12-13", { interview: told("In my first job") })];
     const now = all({ checks: three, since, profiles });
     const { read } = weekAsk(now, SUNDAY)!;
-    expect(stillThere(read, now)).toBe(true);
-    expect(stillThere(read, { ...now, checks: three.slice(1) })).toBe(false);
-    expect(stillThere(read, { ...now, profiles: [] })).toBe(false);
-    expect(stillThere(read, { ...now, profiles: [row("2026-12-13", { interview: told("In my first job", { kept: true }) })] })).toBe(false);
+    expect(stillThere(read, now, now)).toBe(true);
+    // Changed meanwhile, so the answer is about words he no longer has.
+    expect(stillThere(read, { ...now, checks: [{ ...three[0], note: "Something else" }, ...three.slice(1)] }, now)).toBe(false);
+    expect(stillThere(read, { ...now, checks: three.slice(1) }, now)).toBe(false);
+    expect(stillThere(read, { ...now, profiles: [] }, now)).toBe(false);
+    expect(stillThere(read, { ...now, profiles: [row("2026-12-13", { interview: told("In my first job", { kept: true }) })] }, now)).toBe(false);
   });
   it("says what is not him, and every request says what is", () => {
     const profiles = [

@@ -13,6 +13,7 @@ Rules
 - Keep what happened apart from what was made of it. A fact is what a camera would have recorded. A story is what the mind added.
 - Don't take sides. Never state what other people think, feel or want.
 - If something was unfair and saying so is reasonable, never advise silence.
+- Never guess about childhood, parents or anything that happened to them. Speak of it only if they wrote about it, and never as the cause.
 - No diagnosis, no medicine, no blame, never "you should have". No praise that the text does not earn.
 - Be specific to what was written. A line that would fit any entry is a wrong answer.
 - [Person 1], [Name 1], [contact], [amount] and [number] stand for something hidden. Copy them exactly if you need them. Never make up a name.
@@ -83,8 +84,7 @@ drives: one for each pattern under "Explain", and none for any other. Leave one 
   does: what they usually do then, from "I". At most 110 characters.
   truer: a truer thought that they can believe today, not a slogan. At most 110 characters.
   origin: where they themselves wrote about where this may come from. from: "line" or "answer", n: its number, words: at most 120 characters copied exactly from it. If they never wrote about it, from is "none", n is 0 and words is empty.
-question: one open question for next week that goes one layer deeper, at most 110 characters.
-Never guess about childhood, parents or anything that happened to them. Speak of it only if they wrote about it, and never as the cause.`,
+question: one open question for next week that goes one layer deeper, at most 110 characters.`,
 };
 const LISTS: Record<Kind, string[]> = {
   question: [],

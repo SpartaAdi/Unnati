@@ -69,7 +69,7 @@ export function Graduation({ sprint, onNext }: { sprint: RecordOf<"sprints">; on
         </tbody>
       </table>
       {wins > 0 && <p className="mt-4">{`Wins: ${wins}`}</p>}
-      <ThenAndNow sunday={end} />
+      <ThenAndNow sunday={end} since={start} />
       <Button className="mt-6" onClick={onNext}>
         Plan the next 30 days
       </Button>

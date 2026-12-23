@@ -1,6 +1,7 @@
 /**
  * Sends what is waiting on this device, then fetches what changed elsewhere.
  * The server decides which version wins; the device then takes the server's copy.
+ * In rows that several parts of the app write to, the changes of both devices are joined (see SHARED in the store).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { TABLES, type RecordOf, type TableName } from "../records";
@@ -84,6 +85,32 @@ export function createSync({
     return null;
   }
 
+  /**
+   * A row that the other device may have changed too. It is replaced only if it is still the version that was
+   * changed here. If not, their changes come here first, and the next round sends both.
+   */
+  async function sendShared(item: OutboxItem): Promise<void> {
+    const { table, record, onto } = item;
+    const at = client.from(table);
+    const stored = await ask(() =>
+      (onto
+        ? at.update(record).eq("id", record.id).eq("updated_at", onto)
+        : at.upsert([record], { onConflict: "id", ignoreDuplicates: true, defaultToNull: false })
+      )
+        .select()
+        .retry(false),
+    );
+    if (stored?.length) {
+      await store.ack(table, record.id, record.updated_at, stored[0] as unknown as RecordOf<typeof table>);
+      return;
+    }
+    const theirs = stored && (await ask(() => client.from(table).select().eq("id", record.id).retry(false)));
+    // Still the version it was changed on: the server doesn't want this change, and asking again won't help.
+    const moved = theirs?.length && (!onto || Date.parse(String(theirs[0].updated_at)) !== Date.parse(onto));
+    if (moved) await store.applyRemote(table, theirs as unknown as RecordOf<typeof table>[]);
+    else refused.add(versionOf(item));
+  }
+
   async function send(table: TableName, items: OutboxItem[]): Promise<void> {
     const rows = items.map((item) => item.record);
     const stored = await ask(() =>
@@ -108,7 +135,8 @@ export function createSync({
   async function push() {
     const items = (await store.outbox()).filter((item) => !refused.has(versionOf(item)));
     for (const table of TABLES) {
-      const mine = items.filter((item) => item.table === table);
+      for (const item of items) if (item.table === table && item.onto !== undefined) await sendShared(item);
+      const mine = items.filter((item) => item.table === table && item.onto === undefined);
       for (let i = 0; i < mine.length; i += PUSH_SIZE) await send(table, mine.slice(i, i + PUSH_SIZE));
     }
   }

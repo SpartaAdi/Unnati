@@ -79,9 +79,10 @@ export function useCoach() {
       await put("profiles", {
         id: profile,
         ...(read && { week: { read: [], ...(moved !== undefined && { moved }) } }),
-        // What he confirmed or refused is his, and stays without the quote.
+        // What he confirmed or refused is his, and stays without the quote. Of what he took back, only that he did.
         beliefs: (beliefs ?? [])
           .filter((d) => !read || d.mine !== undefined)
+          .map((d) => (read && d.mine === null ? { ...d, trigger: null, thought: "", does: null, truer: "", origin: null } : d))
           .map((d) => (d.origin?.id === id ? { ...d, origin: null } : d)),
       });
     }

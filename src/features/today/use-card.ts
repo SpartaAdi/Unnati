@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { STEPS } from "@/lib/coach/playbook";
 import { type Practice, practiceFor } from "@/lib/coach/practices";
 import { confirmed, usable } from "@/lib/coach/drives";
@@ -72,21 +72,40 @@ interface Tapped {
   practice: Practice;
   done: boolean | null;
 }
+/** What he tapped and is not saved yet. One for the whole app, because he can answer in more than one place. */
+let tapped: Tapped | null = null;
+let stored: string | null = null;
+const looking = new Set<() => void>();
+/** Read each time, because signing out and other tabs change it too. The same object until it changes. */
 const lastTapped = (): Tapped | null => {
   try {
-    return JSON.parse(localStorage.getItem(DID_KEY) ?? "null") as Tapped | null;
+    const now = localStorage.getItem(DID_KEY);
+    if (now !== stored) {
+      stored = now;
+      tapped = now ? (JSON.parse(now) as Tapped) : null;
+    }
   } catch {
-    return null;
+    // No storage: what is in memory counts.
   }
+  return tapped;
 };
-function keepTapped(tapped: Tapped | null) {
+function keepTapped(next: Tapped | null) {
+  tapped = next;
   try {
-    if (tapped) localStorage.setItem(DID_KEY, JSON.stringify(tapped));
+    const text = next && JSON.stringify(next);
+    if (text) localStorage.setItem(DID_KEY, text);
     else localStorage.removeItem(DID_KEY);
+    stored = text;
   } catch {
     // No storage: it waits for the sync until the app is reloaded.
   }
+  looking.forEach((look) => look());
 }
+const watchTapped = (look: () => void) => {
+  looking.add(look);
+  return () => void looking.delete(look);
+};
+let saving: Tapped | null = null;
 
 /**
  * Did it, not today, or not said yet. At once on this device, and for the others after a sync.
@@ -95,29 +114,25 @@ function keepTapped(tapped: Tapped | null) {
 export function useDidIt(date: LocalDate): [done: boolean | null, say: (done: boolean | null) => void] {
   const { sync, refresh } = useSession();
   const { save, practice, practiceDone } = useCard(date);
-  const [last, setLast] = useState(lastTapped);
-  const tapped = last?.date === date ? last : null;
+  const last = useSyncExternalStore(watchTapped, lastTapped, () => null);
+  const mine = last?.date === date ? last : null;
   useEffect(() => {
-    if (sync !== "synced" || !tapped) return;
-    let still = true;
+    if (sync !== "synced" || !mine) return;
+    // It goes on when this place closes, and only the first of several places saves.
     void refresh().then(async (fresh) => {
-      if (!fresh || !still) return;
-      await save({ practice: tapped.practice, practice_done: tapped.done });
-      // Unless he tapped again meanwhile. That is saved next. Not `still`: this save itself starts a sync.
-      if (JSON.stringify(lastTapped()) === JSON.stringify(tapped)) keepTapped(null);
-      setLast((now) => (now === tapped ? null : now));
+      if (!fresh || lastTapped() !== mine || saving === mine) return;
+      saving = mine;
+      try {
+        await save({ practice: mine.practice, practice_done: mine.done });
+        // Unless he tapped again meanwhile. That is saved next.
+        if (lastTapped() === mine) keepTapped(null);
+      } finally {
+        saving = null;
+      }
     });
-    return () => {
-      still = false;
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `save` is new on every render, and the rest decides
-  }, [sync, tapped]);
-  const say = (done: boolean | null) => {
-    const next = { date, practice, done };
-    keepTapped(next);
-    setLast(next);
-  };
-  return [tapped ? tapped.done : practiceDone, say];
+  }, [sync, mine]);
+  return [mine ? mine.done : practiceDone, (done) => keepTapped({ date, practice, done })];
 }
 
 const READ_KEY = "unnati:card-read";
