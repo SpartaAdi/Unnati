@@ -1,7 +1,7 @@
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { DEFAULT_TIME_ZONE, isTimeZone, type LocalDate } from "../day.ts";
 import { dueReminder } from "./due.ts";
-import { type PushMessage, reminderMessage, testMessage } from "./message.ts";
+import { practiceOn, type PushMessage, reminderMessage, testMessage } from "./message.ts";
 import { slotTimes } from "./slots.ts";
 
 /**
@@ -31,6 +31,8 @@ interface Person {
   repeat_count: number | null;
   last_wrote: string | null;
   closed: LocalDate[];
+  /** Of the latest days. A key from the fixed list, never his words. */
+  practices?: { date: LocalDate; practice: string; done: boolean }[];
   devices: Device[];
 }
 interface Pair {
@@ -109,9 +111,8 @@ async function remind(person: Person, pair: Pair, env: Env): Promise<number> {
   const claim = { user_id: person.user_id, local_date: due.date, slot: due.slot, attempt: due.attempt };
   // The database lets only one caller through, so overlapping runs can't both send.
   if (!(await rpc<boolean>(env, "claim_reminder", claim))) return 0;
-  const outcomes = await Promise.all(
-    person.devices.map((device) => deliver(device, reminderMessage(due.slot, times), pair, env)),
-  );
+  const message = reminderMessage(due.slot, times, practiceOn(due.date, person.practices));
+  const outcomes = await Promise.all(person.devices.map((device) => deliver(device, message, pair, env)));
   const sent = outcomes.filter((o) => o === "sent").length;
   if (!sent && outcomes.includes("failed")) await rpc(env, "release_reminder", claim); // the next run tries again
   return sent;

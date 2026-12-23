@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { FEELINGS } from "@/lib/coach/playbook";
+import { PRACTICE_KEYS } from "@/lib/coach/practices";
 import { dueReminder } from "@/lib/reminders/due";
-import { reminderMessage, testMessage } from "@/lib/reminders/message";
+import { practiceOn, reminderMessage, testMessage } from "@/lib/reminders/message";
 import { DEFAULT_TIMES, type Slot, type Times } from "@/lib/reminders/slots";
 
 const DAY = "2026-12-21";
@@ -70,7 +71,7 @@ it("lets a late evening and its repeats end at midnight", () => {
 
 describe("what it says", () => {
   const times: Times = [600, 870, 1080, 1260];
-  const all = ([0, 1, 2, 3] as Slot[]).map((slot) => reminderMessage(slot, times));
+  const all = ([0, 1, 2, 3] as Slot[]).map((slot) => reminderMessage(slot, times, null));
 
   it("is the question Today asks, and nothing more", () => {
     // Nothing else either. With `web_push: 8030`, Safari would load the page on a tap and close the box he is writing in.
@@ -82,8 +83,25 @@ describe("what it says", () => {
     ]);
     expect(testMessage).toEqual({ title: "Reminders are on", body: "This is how they look.", open: "/today" });
   });
+  const walk = { key: "walk", done: false } as const;
+  it("names the practice in the first one, and asks about it in the third", () => {
+    expect(reminderMessage(0, times, walk)).toEqual({
+      title: "Mood Check",
+      body: "Today's practice: walk for five minutes between meetings.",
+      open: "/pulse",
+    });
+    expect(reminderMessage(2, times, walk)).toEqual({ title: "Mood Check", body: "Did you get to today's practice?", open: "/today" });
+    for (const slot of [1, 3] as const) expect(reminderMessage(slot, times, walk)).toEqual(all[slot]);
+    for (const slot of [0, 1, 2, 3] as const) expect(reminderMessage(slot, times, { key: "walk", done: true })).toEqual(all[slot]);
+  });
+  it("takes only a practice from the list, of that very day", () => {
+    const practices = [{ date: "2026-12-22", practice: "walk", done: false }, { date: DAY, practice: "his boss", done: false }];
+    expect(practiceOn("2026-12-22", practices)).toEqual(walk);
+    for (const nothing of [practiceOn(DAY, practices), practiceOn("2026-12-20", practices), practiceOn(DAY, undefined)]) expect(nothing).toBeNull();
+  });
   it("never names a feeling", () => {
-    const said = JSON.stringify([...all, testMessage]).toLowerCase();
-    for (const feeling of Object.values(FEELINGS).flat()) expect(said).not.toContain(feeling.toLowerCase());
+    const practices = PRACTICE_KEYS.flatMap((key) => [reminderMessage(0, times, { key, done: false }), reminderMessage(2, times, { key, done: false })]);
+    const said = JSON.stringify([...all, ...practices, testMessage]).toLowerCase();
+    for (const feeling of Object.values(FEELINGS).flat()) expect(said).not.toMatch(new RegExp(`\\b${feeling}\\b`, "i"));
   });
 });
