@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { type CardText, tomorrow } from "@/lib/coach/tally";
+import { STEPS } from "@/lib/coach/playbook";
+import { type Practice, practiceFor } from "@/lib/coach/practices";
+import { toughReply, usable } from "@/lib/coach/replies";
+import { type CardText, mostly, stepOrder, tomorrow } from "@/lib/coach/tally";
 import { usePutDay, useRecords, useSession } from "@/lib/data-provider";
 import { addDays, type LocalDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
@@ -16,13 +19,18 @@ export function useCard(date: LocalDate): {
   /** False on the very first day, when there is nothing to go on. */
   worthShowing: boolean;
   save(fields: Partial<RecordOf<"daily_cards">>): Promise<unknown>;
+  practice: Practice;
+  practiceDone: boolean | null;
+  /** Did it, not today, or not said yet. */
+  mark(done: boolean | null): Promise<unknown>;
 } {
   const checks = useRecords("mood_checks");
   const situations = useRecords("situations");
   const wins = useRecords("wins");
   const goodThings = useRecords("good_things");
   const sprint = useRecords("sprints").findLast((s) => s.status === "active") ?? null;
-  const saved = useRecords("daily_cards").find((c) => c.local_date === date);
+  const cards = useRecords("daily_cards");
+  const saved = cards.find((c) => c.local_date === date);
   const putDay = usePutDay();
 
   const goodChecks = checks.filter((c) => c.side === "good" && c.note && !c.is_private && !c.review?.pattern);
@@ -36,8 +44,18 @@ export function useCard(date: LocalDate): {
     sprint,
     today: addDays(date, -1),
   });
+  const coach = usable(saved?.coach, checks) ? saved!.coach! : null;
+  const practice = saved?.practice ?? coach?.practice ?? practiceFor(mostly(checks, sprint, addDays(date, -1)), cards, date);
+  // What he felt today comes first, with what helps against it.
+  const tough = checks.findLast((c) => c.local_date === date && c.side === "tough" && c.emotion && !c.is_private);
+  const watch = tough
+    ? { watch_emotion: tough.emotion!, watch_how: STEPS[toughReply(tough)?.now ?? stepOrder(checks)[0]].how }
+    : coach && { watch_emotion: coach.emotion, watch_how: coach.how };
   return {
-    card: { ...text, focus: saved?.focus ?? text.focus, note: saved?.do_line ?? null },
+    card: { ...text, ...watch, focus: saved?.focus ?? coach?.focus ?? text.focus, note: saved?.do_line ?? null },
+    practice,
+    practiceDone: saved?.practice_done ?? null,
+    mark: (done) => putDay("daily_cards", date, { practice, practice_done: done }),
     saved,
     worthShowing: !!saved || !!sprint || [...checks, ...goodThings].some((e) => e.local_date < date),
     save: (fields) => putDay("daily_cards", date, fields),

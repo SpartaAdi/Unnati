@@ -1,5 +1,6 @@
 import { ANNA } from "../db/harness.ts";
 import { comeBack, entries, openOnes, say, sheet, tap, title } from "./box";
+import { region } from "./coach";
 import { expect, started, test } from "./test";
 
 const at = (time: string, day = "2026-12-21") => new Date(`${day}T${time}:00+05:30`);
@@ -130,4 +131,83 @@ test("nothing is wider than the screen", async ({ page, supabase }) => {
   await expect(entries(page)).toHaveCount(1);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(wide).toBeLessThanOrEqual(0);
+});
+
+test("the first day already helps: where to start, a focus, a feeling and a practice", async ({ page, context }) => {
+  await page.clock.install({ time: at("10:30") });
+  const sent: string[] = [];
+  context.on("request", (request) => sent.push(request.url()));
+  await page.goto("/today");
+  await started(page);
+  await expect(region(page, "Start here")).toContainText("Two minutes. Then I know what to help you with.");
+  const card = region(page, "For today");
+  await expect(card).toContainText("If something bothers me, I say one calm sentence the same day.");
+  await expect(card).toContainText("Tense: drop your shoulders and breathe out slowly, twice.");
+  await expect(card).toContainText("Two slow breaths before you reply.");
+  await expect(region(page, "How is it going so far?").getByRole("button", { name: "Tough" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const before = sent.length;
+  for (const tab of ["Growth", "Me", "Today"]) await page.getByRole("link", { name: tab }).filter({ visible: true }).click();
+  await expect(card).toBeVisible();
+  expect(sent.length).toBe(before);
+});
+
+test("after something tough, For today says how to handle that feeling", async ({ page }) => {
+  await page.clock.install({ time: at("14:20") });
+  await page.goto("/today");
+  await started(page);
+  await say(page, "He cut me off three times in the review");
+  await tap(page, "Later");
+  await expect(region(page, "For today")).toContainText("Frustrated: ");
+  await expect(region(page, "For today")).not.toContainText("Tense");
+});
+
+test("Did it stays after a reload, reaches the other device, and can be undone", async ({ page, supabase, otherDevice }) => {
+  await page.clock.install({ time: at("14:20") });
+  await page.goto("/today");
+  await started(page);
+  const didIt = (p: typeof page) => region(p, "For today").getByRole("button", { name: "Did it" });
+  await didIt(page).click();
+  await expect(didIt(page)).toHaveAttribute("aria-pressed", "true");
+  const saved = () => supabase.db.as(ANNA).query("select practice, practice_done d, focus from daily_cards");
+  await expect.poll(saved).toEqual([{ practice: "breaths", d: true, focus: null }]);
+  await page.reload();
+  await expect(didIt(page)).toHaveAttribute("aria-pressed", "true");
+  const other = await otherDevice();
+  await other.clock.install({ time: at("14:21") });
+  await other.goto("/today");
+  await expect(didIt(other)).toHaveAttribute("aria-pressed", "true");
+  await didIt(other).click();
+  await expect(didIt(other)).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(saved).toEqual([{ practice: "breaths", d: null, focus: null }]);
+});
+
+test("Not now hides the start until the next day, and the third time for good", async ({ page }) => {
+  await page.clock.install({ time: at("14:20") });
+  await page.goto("/today");
+  await started(page);
+  for (const day of ["2026-12-21", "2026-12-22", "2026-12-23"]) {
+    await page.clock.setSystemTime(at("14:20", day));
+    await page.clock.runFor(20_000);
+    await region(page, "Start here").getByRole("button", { name: "Not now" }).click();
+    await expect(region(page, "Start here")).toHaveCount(0);
+  }
+  await page.clock.setSystemTime(at("14:20", "2026-12-24"));
+  await page.clock.runFor(20_000);
+  await expect(region(page, "For today")).toBeVisible();
+  await expect(region(page, "Start here")).toHaveCount(0);
+  await page.goto("/growth");
+  await expect(page.getByRole("button", { name: "Set up my 30 days" })).toBeVisible();
+});
+
+test("on a day with something private there is no advice at all", async ({ page }) => {
+  await page.clock.install({ time: at("14:20") });
+  await page.goto("/today");
+  await started(page);
+  await expect(region(page, "For today")).toBeVisible();
+  await say(page, "I want to end my life");
+  await tap(page, "Done");
+  await expect(region(page, "For today")).toHaveCount(0);
+  await expect(region(page, "Start here")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Talk to someone" }).filter({ visible: true })).toBeVisible();
 });

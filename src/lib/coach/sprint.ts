@@ -1,6 +1,8 @@
 import { addDays, type LocalDate } from "../day";
 import type { ContentOf, Pillar } from "../records";
+import type { PlanAnswer } from "./asks";
 import { nextTime, type Pattern, PLAYBOOK } from "./playbook";
+import { practiceFor } from "./practices";
 
 export const PILLARS: Record<Pillar, { name: string; lines: [string, string, string, string]; result: string }> = {
   health: {
@@ -55,20 +57,31 @@ export const bandLine = (pillar: Pillar, score: number): string =>
 export const firstPillar = (scores: Scores): Pillar =>
   scores.health <= 6 ? "health" : PILLAR_KEYS.reduce((low, p) => (scores[p] < scores[low] ? p : low));
 
-export function startSprint(input: {
-  pillar: Pillar;
+/** A plan from what he picked himself, in the playbook's words. */
+export function ownPlan(input: {
+  scores: Scores;
   patterns: Pattern[];
-  result: string;
+  cards: Parameters<typeof practiceFor>[1];
   today: LocalDate;
-  number: number;
-}): Partial<ContentOf<"sprints">> {
-  const { pillar, patterns, result, today, number } = input;
+}): PlanAnswer {
+  const { scores, patterns, cards, today } = input;
+  const pillar = firstPillar(scores);
+  const plans = patterns.map((pattern) => {
+    const { from, to } = PLAYBOOK[pattern].belief;
+    return { pattern, how: nextTime(pattern), belief: from, instead: to };
+  });
+  return { pillar, result: PILLARS[pillar].result, plans, practice: practiceFor(patterns[0], cards, today), focus: plans[0].how };
+}
+
+/** The feeling and the belief of a pattern stand at the same place in both lists. */
+export function startSprint(input: { plan: PlanAnswer; today: LocalDate; number: number }): Partial<ContentOf<"sprints">> {
+  const { plan, today, number } = input;
   return {
     number,
-    pillar,
-    result,
-    feeling_shifts: patterns.map((p) => ({ from: p, to: PLAYBOOK[p].shift.to, how: nextTime(p) })),
-    belief_shifts: patterns.map((p) => PLAYBOOK[p].belief),
+    pillar: plan.pillar,
+    result: plan.result,
+    feeling_shifts: plan.plans.map((p) => ({ from: p.pattern, to: PLAYBOOK[p.pattern].shift.to, how: p.how })),
+    belief_shifts: plan.plans.map((p) => ({ from: p.belief, to: p.instead })),
     starts_on: today,
     ends_on: addDays(today, 29),
     status: "active",

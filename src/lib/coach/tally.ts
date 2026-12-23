@@ -112,6 +112,12 @@ const short = (text: string) => ([...text].length > 140 ? `${[...text].slice(0, 
 export const planFor = (pattern: Pattern, sprint: Plan | null): string =>
   sprint?.feeling_shifts?.find((s) => s.from === pattern)?.how?.trim() || nextTime(pattern);
 
+/** What came up most lately, else the first thing in his plan. `today` is the last day that counts. */
+export const mostly = (checks: Check[], sprint: Plan | null, today: LocalDate): Pattern | null =>
+  topPatterns(checks.filter((c) => c.local_date <= today), today).find((p) => p.weight > 0)?.pattern ??
+  sprint?.feeling_shifts?.map((s) => s.from).find(isPattern) ??
+  null;
+
 /** The next morning's card, without asking anyone. `today` is the day before it. */
 export function tomorrow(input: {
   checks: Check[];
@@ -125,8 +131,7 @@ export function tomorrow(input: {
   // Only what was there the evening before, so the card does not change while its day goes on.
   const until = <T extends { local_date: LocalDate }>(list: T[]) => list.filter((e) => e.local_date <= today);
   const [checks, wins, goodThings] = [until(input.checks), until(input.wins), until(input.goodThings)];
-  const planned = sprint?.feeling_shifts?.map((s) => s.from).find(isPattern) ?? null;
-  const pattern = topPatterns(checks, today).find((p) => p.weight > 0)?.pattern ?? planned;
+  const pattern = mostly(checks, sprint, today);
 
   const recent = goodThings.findLast(
     (g) => g.note && g.local_date >= addDays(today, 1 - WINDOW) && !soundsUnsafe(g.note),
@@ -142,7 +147,7 @@ export function tomorrow(input: {
     feel: play ? play.shift.to : "Calm",
     remember: short(same?.note ?? recent ?? (play ? play.belief.to : "One calm sentence is enough.")),
     watch_emotion: play ? play.shift.from : "Tense",
-    watch_how: STEPS[stepOrder(checks)[0]].how,
+    watch_how: play || stepTries(checks).length ? STEPS[stepOrder(checks)[0]].how : "Drop your shoulders and breathe out slowly, twice.",
     focus: pattern ? planFor(pattern, sprint) : "If something bothers me, I say one calm sentence the same day.",
   };
 }

@@ -15,7 +15,17 @@ import { aside, Correct, Leave, Ways } from "./views";
 type Check = RecordOf<"mood_checks">;
 
 /** While Gemini reads. It never holds him: he can go on, and after a few seconds it does so by itself. */
-export function Moment({ waiting, until, onGiveUp }: { waiting: boolean; until: number; onGiveUp(): void }) {
+export function Moment({
+  waiting,
+  until,
+  onGiveUp,
+  children = "Saved. Reading what you wrote.",
+}: {
+  waiting: boolean;
+  until: number;
+  onGiveUp(): void;
+  children?: string;
+}) {
   const giveUp = useEffectEvent(onGiveUp);
   useEffect(() => {
     const timer = setTimeout(giveUp, waiting ? Math.max(0, until - Date.now()) : 0);
@@ -24,7 +34,7 @@ export function Moment({ waiting, until, onGiveUp }: { waiting: boolean; until: 
   return (
     <>
       <p role="status" className="text-lg text-muted">
-        Saved. Reading what you wrote.
+        {children}
       </p>
       <button type="button" onClick={onGiveUp} className={`mt-4 ${aside}`}>
         Don&apos;t wait

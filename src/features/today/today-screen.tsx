@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { Skyline } from "@/components/skyline";
-import { useTab } from "@/components/shell/tab-context";
 import { Button } from "@/components/ui/button";
 import { SideButtons } from "@/components/ui/side-buttons";
 import { EntryList } from "@/features/entries/entry-list";
+import { TalkToSomeone } from "@/features/help/help-provider";
 import { useWrite } from "@/features/write/write-provider";
 import { coachingPaused } from "@/lib/coach/safety";
 import { useRecords, useSettings } from "@/lib/data-provider";
@@ -15,8 +15,9 @@ import { checkQuestion, type Times } from "@/lib/reminders/slots";
 import { todayPlan } from "@/lib/today-plan";
 import { useNow } from "@/lib/use-now";
 import { EveningDialog } from "./evening";
-import { Focus, MorningCard } from "./morning";
+import { ForToday, MorningCard } from "./for-today";
 import { OpenList } from "./open-list";
+import { StartHere } from "./start-here";
 import { useCard, useCardDone } from "./use-card";
 
 const CARD = "rounded-[28px] border border-ink/10 p-6";
@@ -72,19 +73,6 @@ export function TodayScreen() {
   );
 }
 
-/** Offered once he has written something, and never again once he has a plan. */
-function OfferPlan() {
-  const { go } = useTab();
-  const sprints = useRecords("sprints");
-  const checks = useRecords("mood_checks");
-  if (sprints.length || !checks.length) return null;
-  return (
-    <button type="button" onClick={() => go("growth")} className="min-h-11 self-start text-left font-semibold text-muted">
-      Set up my 30 days, in one minute
-    </button>
-  );
-}
-
 /** One card at a time, then what is still open, then what he wrote. */
 function Day({ now, today }: { now: Date; today: LocalDate }) {
   const { timeZone, times } = useSettings();
@@ -93,27 +81,33 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
   const { worthShowing } = useCard(today);
   const [cardDone, finishCard] = useCardDone(today);
   const evening = eveningDate(now, timeZone);
+  const paused = coachingPaused(now, timeZone, checks);
   const [closing, setClosing] = useState<LocalDate | null>(null);
   const { open, next } = todayPlan({
     now,
     timeZone,
     times,
-    hasCard: worthShowing,
+    hasCard: worthShowing && !paused,
     cardDone,
     checks: checks.filter((c) => c.local_date === today).map((c) => c.created_at),
     eveningDone: evenings.some((e) => e.local_date === evening),
   });
   const night = !next;
+  const restful = night && open !== "evening";
+  // From the first day until he closes it. After midnight the new day has not begun yet.
+  const forToday = open !== "morning" && !restful && evening === today && !paused;
   return (
     <div className="mx-auto grid max-w-6xl gap-10 px-6 lg:grid-cols-[65fr_35fr] lg:gap-14 lg:px-14 lg:pt-6">
       <div className="flex min-w-0 flex-col gap-8">
+        {/* First, so that Done is in reach without scrolling. */}
         {open === "morning" && <MorningCard date={today} onDone={finishCard} />}
-        {open === "check" && <CheckCard minutes={localMinutes(now, timeZone)} times={times} />}
+        {!paused && !restful && <StartHere today={today} />}
         {open === "evening" && <EveningCard onStart={() => setClosing(evening)} />}
+        {forToday && <ForToday date={today} />}
+        {open === "check" && <CheckCard minutes={localMinutes(now, timeZone)} times={times} />}
         {!open && <p className="text-muted">{night ? "Day closed. Rest well." : `Next check-in at ${next}`}</p>}
-        {open !== "morning" && !night && worthShowing && <Focus date={today} />}
-        <OpenList now={now} today={today} quiet={coachingPaused(now, timeZone, checks)} />
-        <OfferPlan />
+        <OpenList now={now} today={today} quiet={paused} />
+        {paused && <TalkToSomeone className="self-start text-left" />}
       </div>
       <div className="min-w-0">
         <EntryList date={today} title="Today so far" />

@@ -1,3 +1,5 @@
+import { addDays, type LocalDate } from "../day";
+import type { RecordOf } from "../records";
 import type { Pattern } from "./playbook";
 
 /**
@@ -35,3 +37,16 @@ export const FITS: Record<Pattern, Practice[]> = {
   tension: ["breaths", "soft_face", "door"],
   worried: ["quiet", "fact_story", "walk"],
 };
+
+const DAYS = 14;
+type Card = Pick<RecordOf<"daily_cards">, "local_date" | "practice" | "practice_done">;
+
+/** Of those that fit, the one he did least in the two weeks before. It never changes during its own day. */
+export function practiceFor(pattern: Pattern | null, cards: Card[], today: LocalDate): Practice {
+  if (!pattern) return "breaths";
+  const done = (practice: Practice) =>
+    cards.filter(
+      (c) => c.practice === practice && c.practice_done && c.local_date < today && c.local_date >= addDays(today, -DAYS),
+    ).length;
+  return FITS[pattern].reduce((least, practice) => (done(practice) < done(least) ? practice : least));
+}

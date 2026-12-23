@@ -4,11 +4,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { LongText } from "@/components/ui/long-text";
+import { useGemini } from "@/features/coach/coach-provider";
 import { isPattern, PLAYBOOK } from "@/lib/coach/playbook";
 import { PILLAR_KEYS, PILLARS, sprintDay } from "@/lib/coach/sprint";
 import { useRecords, useStore } from "@/lib/data-provider";
 import type { LocalDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
+import { Belief } from "./plan-page";
 import { Setup } from "./setup";
 
 const DAYS = 30;
@@ -16,6 +18,8 @@ const DAYS = 30;
 export function SprintCard({ today }: { today: LocalDate }) {
   const sprint = useRecords("sprints").findLast((s) => s.status === "active");
   const [settingUp, setSettingUp] = useState(false);
+  /** A day with a private entry: the plan stays, and nothing new is started. */
+  const { paused } = useGemini();
   const day = sprint?.starts_on ? sprintDay(sprint.starts_on, today) : null;
   return (
     <section aria-labelledby="sprint" className="rounded-[28px] border border-ink/10 p-6 lg:p-8">
@@ -23,13 +27,15 @@ export function SprintCard({ today }: { today: LocalDate }) {
         My 30 days
       </h2>
       {sprint && day !== null ? (
-        <Running sprint={sprint} day={day} onNext={() => setSettingUp(true)} />
+        <Running sprint={sprint} day={day} onNext={paused ? null : () => setSettingUp(true)} />
       ) : (
         <>
-          <p className="mt-2 text-muted">One minute: how life is now, what stays with you, and one thing to change.</p>
-          <Button className="mt-5" onClick={() => setSettingUp(true)}>
-            Set up my 30 days
-          </Button>
+          <p className="mt-2 text-muted">Two minutes: how life is now, what stays with you, and one thing to change.</p>
+          {!paused && (
+            <Button className="mt-5" onClick={() => setSettingUp(true)}>
+              Set up my 30 days
+            </Button>
+          )}
         </>
       )}
       {settingUp && <Setup today={today} onDone={() => setSettingUp(false)} />}
@@ -37,11 +43,12 @@ export function SprintCard({ today }: { today: LocalDate }) {
   );
 }
 
-function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: number; onNext(): void }) {
+function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: number; onNext: (() => void) | null }) {
   const { put } = useStore();
   const profile = useRecords("profiles").at(-1);
   const [editing, setEditing] = useState<number | null>(null);
   const plans = sprint.feeling_shifts ?? [];
+  const beliefs = sprint.belief_shifts ?? [];
   const over = day > DAYS;
   return (
     <>
@@ -50,7 +57,7 @@ function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: nu
         <div className="h-full rounded-full bg-good" style={{ width: `${(Math.min(Math.max(day, 1), DAYS) / DAYS) * 100}%` }} />
       </div>
       <p className="mt-5 break-words text-lg font-semibold">{sprint.result}</p>
-      {over && (
+      {over && onNext && (
         <Button className="mt-5" onClick={onNext}>
           Plan the next 30 days
         </Button>
@@ -69,6 +76,7 @@ function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: nu
               </button>
             </div>
             <p className="break-words">{plan.how}</p>
+            {beliefs[i]?.from && <Belief {...beliefs[i]} />}
           </li>
         ))}
       </ul>
@@ -82,7 +90,7 @@ function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: nu
           ))}
         </dl>
       )}
-      {!over && (
+      {!over && onNext && (
         <button type="button" onClick={onNext} className="mt-4 min-h-11 font-semibold text-muted">
           Start again
         </button>

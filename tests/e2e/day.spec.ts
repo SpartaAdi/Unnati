@@ -5,6 +5,13 @@ import { expect, FAILED_REQUEST, started, test } from "./test";
 const at = (time: string, day = "2026-12-21") => new Date(`${day}T${time}:00+05:30`);
 const region = (page: Parameters<typeof sheet>[0], name: string) => page.getByRole("region", { name });
 
+/** The whole morning card is there without scrolling, above the bar. */
+async function inReach(page: Parameters<typeof sheet>[0]) {
+  const done = (await region(page, "Good morning").getByRole("button", { name: "Done" }).boundingBox())!;
+  const dock = await page.getByTestId("dock").boundingBox();
+  expect(done.y + done.height).toBeLessThanOrEqual(dock?.y ?? page.viewportSize()!.height);
+}
+
 test("an evening of two minutes, and the morning card it makes", async ({ page, supabase, otherDevice }) => {
   await page.clock.install({ time: at("14:20") });
   await page.goto("/today");
@@ -51,11 +58,11 @@ test("an evening of two minutes, and the morning card it makes", async ({ page, 
   await expect(morning).toContainText("Grounded");
   await morning.getByRole("button", { name: "Done" }).click();
   await expect(morning).toHaveCount(0);
-  await expect(region(other, "Today's 1 focus")).toContainText("If he cuts in, I finish my sentence.");
-  await region(other, "Today's 1 focus").getByRole("button", { name: "Edit" }).click();
+  await expect(region(other, "For today")).toContainText("If he cuts in, I finish my sentence.");
+  await region(other, "For today").getByRole("button", { name: "Edit" }).click();
   await sheet(other).getByLabel("Your 1 focus").fill("I finish my sentence.");
   await tap(other, "Save");
-  await expect(region(other, "Today's 1 focus")).toContainText("I finish my sentence.");
+  await expect(region(other, "For today")).toContainText("I finish my sentence.");
 });
 
 test("every step of the evening can be skipped", async ({ page, supabase }) => {
@@ -83,7 +90,7 @@ test("a skipped evening still gives a morning card", async ({ page, supabase }) 
   await page.clock.setSystemTime(at("08:00", "2026-12-22"));
   await page.clock.runFor(20_000);
   await region(page, "Good morning").getByRole("button", { name: "Done" }).click();
-  await expect(region(page, "Today's 1 focus")).toContainText("replay");
+  await expect(region(page, "For today")).toContainText("replay");
   await expect.poll(() => supabase.db.as(ANNA).query("select done_at is not null d from daily_cards")).toEqual([{ d: true }]);
 });
 
@@ -102,14 +109,13 @@ test("a good note becomes tomorrow's reminder", async ({ page }) => {
   await page.clock.install({ time: at("18:20") });
   await page.goto("/today");
   await started(page);
+  await say(page, "He cut me off three times in the review"); // the longest lines in the playbook
+  await tap(page, "Later");
   await note(page, "Long walk with papa");
   await page.clock.setSystemTime(at("08:00", "2026-12-22"));
   await page.clock.runFor(20_000);
   await expect(region(page, "Good morning")).toContainText("Long walk with papa");
-  // The whole card is in reach without scrolling, above the bar.
-  const done = (await region(page, "Good morning").getByRole("button", { name: "Done" }).boundingBox())!;
-  const dock = await page.getByTestId("dock").boundingBox();
-  expect(done.y + done.height).toBeLessThanOrEqual(dock?.y ?? page.viewportSize()!.height);
+  await inReach(page);
 });
 
 test("a good thing he deleted is gone from the card too", async ({ page }) => {
@@ -140,7 +146,7 @@ test("today's focus does not change by itself during the day", async ({ page }) 
   await tap(page, "Later");
   await page.clock.setSystemTime(at("12:30"));
   await page.clock.runFor(20_000);
-  const focus = region(page, "Today's 1 focus");
+  const focus = region(page, "For today");
   await expect(focus).toContainText("replay");
   for (const more of ["Way too much work and calls today, I'm overwhelmed", "I'm overwhelmed, too much work again"]) {
     await say(page, more);
@@ -179,7 +185,7 @@ test.describe("a device that has not synced", () => {
     await mac.context().setOffline(false);
     await comeBack(mac);
     await mac.clock.runFor(1_000);
-    await expect(region(mac, "Today's 1 focus")).toContainText("I call Priya first.");
+    await expect(region(mac, "For today")).toContainText("I call Priya first.");
     await expect
       .poll(() => supabase.db.as(ANNA).query("select focus, done_at is not null d from daily_cards"))
       .toEqual([{ focus: "I call Priya first.", d: true }]);

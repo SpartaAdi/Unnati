@@ -4,6 +4,7 @@ import { deleteDB, openDB } from "idb";
 import { clearMeter } from "../coach/meter";
 import { fetchWithin } from "../fetch-within";
 import { clearDraft, draftNames } from "../store/drafts";
+import { clearSetup } from "../store/setup";
 
 export const USER_KEY = "unnati:user";
 const REQUEST_MS = 20_000;
@@ -56,6 +57,7 @@ export async function forgetSession() {
   localStorage.removeItem(USER_KEY);
   draftNames().forEach(clearDraft);
   clearMeter();
+  clearSetup();
   await getClient()
     .auth.signOut({ scope: "local" })
     .catch(() => {});

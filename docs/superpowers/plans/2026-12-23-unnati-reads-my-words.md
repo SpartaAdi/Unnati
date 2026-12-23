@@ -255,11 +255,11 @@ askGemini(ask: Ask, key: string): Promise<Answers[Ask["kind"]]>;  // throws with
 
 **Produces**
 - `practiceFor(pattern: Pattern | null, cards, today): Practice`: of those that fit, the one done least in 14 days; `breaths` without a pattern.
-- `useCard` also returns `practice`, `practiceDone` and `mark(done: boolean)`. The emotion line comes from today's latest tough entry, else `coach`, else today's rule.
+- `useCard` also returns `practice`, `practiceDone` and `mark(done: boolean | null)`; null takes it back. The emotion line comes from today's latest tough entry, else `coach`, else today's rule.
 
 - **For today** is on Today from the first day, compact, or large in the morning with "Remember". **Did it** can be undone. First day: the three lines of §3, word for word. Hidden while advice is paused.
 - **Start here** replaces "Set up my 30 days, in one minute". "Not now" hides it until the next day, and after three times for good. This is counted per device.
-- **Setup:** Allow (only if not answered yet), sliders, three questions, plan. Copy and waits as in §3. What he has answered so far is kept on this device if he leaves halfway, and removed when the plan starts, the day ends or he signs out. The plan's result, plans, practice and focus can be edited; the last two go on today's card.
+- **Setup:** Allow (only if not answered yet), sliders, three questions, plan. Copy and waits as in §3. What he has answered so far is kept on this device if he leaves halfway, and removed when the plan starts, the day ends or he signs out. The plan's result, plans, practice and focus can be edited; the last two go on today's card. Each plan shows the belief under it and a truer one, saved in `sprints.belief_shifts`; "That's not me" takes it out.
 - Unsafe words in an answer: one private entry and help, as everywhere, and the setup closes.
 
 - [ ] Write the tests: an empty account shows Start here, For today and Good/Tough; after a tough entry the emotion line says that feeling with its step; Did it survives a reload and reaches the other device; a third Not now removes the card, and Growth still has the button; the second question on screen is Gemini's, and the request holds the first answer with names hidden; without Gemini the two fixed questions, then the pattern page with the likeliest picked; leaving after question two and coming back keeps both answers; nothing is left on the device after Start my 30 days; tab changes still make no request.
