@@ -61,6 +61,8 @@ test("one request for both devices, and Use this changes the plan once", async (
   await open(page);
   await expect(week(page)).toContainText(WEEK.noticed);
   await expect(week(page)).toContainText(WEEK.worked);
+  // An answer is uploaded half a second after it came. Until then the other device can't know of it.
+  await expect.poll(() => saved(supabase, "select local_date::text d from profiles")).toEqual([{ d: "2026-12-20" }]);
   const other = await otherDevice();
   const askedThere = await gemini(other.context());
   await open(other);

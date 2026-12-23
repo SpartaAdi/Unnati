@@ -17,13 +17,13 @@ Money             7  7  7  7   Same
 From Wednesday 23 December to Sunday 17 January
 ```
 
-- The latest six scorings, one per day. The change compares the first and the last number in the row.
+- The latest six scorings, one per day. A new plan made on the day he scored keeps the fact he gave. The change compares the first and the last number in the row.
 - The four numbers in "My 30 days" go, because they stand here now.
 - On the day he scored he can still change it. After that it stays as it was.
 
-**The scoring:** a real button in "Your week". In a week with too few entries for "Your week", the button stands in "My four areas" instead, so a quiet week leaves no gap. Hidden on a day with a private entry, like the week itself.
+**The scoring:** a real button in "Your week". In a week with too few entries for "Your week", the button stands in "My four areas" instead, so a quiet week leaves no gap. Hidden on a day with a private entry, like the week itself. When the plan is over, "My 30 days" asks for the scores and the button stands only there.
 
-**One fact, only for the area of the running plan**, under the sliders, 0 to 7, about the last 7 days. He can leave it out.
+**One fact, only for the area of the running plan**, under the sliders, 0 to 7, about the last 7 days. He can leave it out, also afterwards. It is asked until the next plan, also when the 30 days are over.
 
 | Area | Question | In the table |
 |---|---|---|

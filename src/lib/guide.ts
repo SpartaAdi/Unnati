@@ -133,7 +133,7 @@ export const ANSWERS: Answer[] = [
   {
     id: "areas",
     ask: "How do I see if my health or career gets better?",
-    answer: "In Growth, under My four areas. Score them every Sunday, and count one real thing for the area of your plan, like the days you exercised. These are your own numbers. The app measures nothing.",
+    answer: "In Growth, under My four areas. Score them once a week, from Sunday evening, and count one real thing for the area of your plan, like the days you exercised. These are your own numbers. The app measures nothing.",
     also: "score relationships money life improve improving hrcm four areas progress",
   },
   {

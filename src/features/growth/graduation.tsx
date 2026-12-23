@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { endScores } from "@/lib/coach/areas";
 import { PILLAR_KEYS, PILLARS } from "@/lib/coach/sprint";
 import { useRecords, useSettings } from "@/lib/data-provider";
 import { addDays, dateLabel, endOf } from "@/lib/day";
@@ -12,8 +13,6 @@ import { Scoring } from "./areas";
 import { ThenAndNow } from "./drives";
 
 const WEEK = { days: 7, least: 3 };
-/** Scores from the last week of the plan are still new enough. */
-const FRESH_DAYS = 6;
 
 /** After day 30: what changed, and then the next plan. */
 export function Graduation({ sprint, onNext }: { sprint: RecordOf<"sprints">; onNext(): void }) {
@@ -25,7 +24,7 @@ export function Graduation({ sprint, onNext }: { sprint: RecordOf<"sprints">; on
   if (!start || !end) return null;
 
   const then = scored.findLast((p) => p.created_at <= sprint.created_at)?.pillar_scores;
-  const now = scored.findLast((p) => p.local_date >= addDays(end, -FRESH_DAYS) && p.created_at > sprint.created_at)?.pillar_scores;
+  const now = endScores(sprint, scored);
   if (!now)
     return (
       <>

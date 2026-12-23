@@ -54,16 +54,13 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
   const cards = useRecords("daily_cards");
   const [day] = useState(() => eveningDate(new Date(), timeZone));
   const [now, setNow] = useState<SetupProgress>(
-    () =>
-      readSetup(day) ?? {
-        page: SLIDERS,
-        scores: lastScores(profiles),
-        questions: [QUESTIONS[0]],
-        answers: [],
-        since: [],
-        patterns: null,
-        plan: null,
-      },
+    () => {
+      const last = lastScores(profiles);
+      const half = readSetup(day);
+      if (half && PILLAR_KEYS.every((key) => !half.began || half.began[key] === last[key])) return half;
+      const { questions, answers, since } = half ?? { questions: [QUESTIONS[0]], answers: [], since: [] };
+      return { page: SLIDERS, scores: last, began: last, questions, answers, since, patterns: null, plan: null };
+    },
   );
   /** While Gemini reads: until when, and what ends the wait. */
   const [wait, setWait] = useState<{ until: number; end(): void } | null>(null);

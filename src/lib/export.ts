@@ -33,8 +33,8 @@ function entry(c: RecordOf<"mood_checks">, saved: Saved, timeZone: string): stri
   return [first, ...after].filter(Boolean).join("\n");
 }
 
-const facts = (days: Partial<Record<Pillar, number>> | undefined) =>
-  PILLAR_KEYS.flatMap((key) => (days?.[key] === undefined ? [] : [`${FACTS[key].row}: ${days[key]} of 7`]));
+const facts = (days: Partial<Record<Pillar, number | null>> | undefined) =>
+  PILLAR_KEYS.flatMap((key) => (days?.[key] == null ? [] : [`${FACTS[key].row}: ${days[key]} of 7`]));
 
 function day(date: LocalDate, saved: Saved, timeZone: string): string {
   const that = <T extends { local_date: LocalDate }>(rows: T[]) => rows.filter((r) => r.local_date === date);

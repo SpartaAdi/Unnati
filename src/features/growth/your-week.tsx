@@ -37,6 +37,7 @@ function Review({ sunday, today }: { sunday: LocalDate; today: LocalDate }) {
   const checks = useRecords("mood_checks");
   const profiles = useRecords("profiles");
   const { timeZone, times, change: changeSettings } = useSettings();
+  const sprint = useRecords("sprints").findLast((s) => s.status === "active");
   const saveWeek = useSaveWeek(sunday);
   const [scoring, setScoring] = useState(false);
   useAskWeek(sunday);
@@ -95,7 +96,7 @@ function Review({ sunday, today }: { sunday: LocalDate; today: LocalDate }) {
           </div>
         </Part>
       )}
-      {scoringDue(profiles, sunday) && (
+      {scoringDue(profiles, { sunday, today, sprint }) && (
         <Button variant="quiet" className="mt-6" onClick={() => setScoring(true)}>
           Score the four areas
         </Button>

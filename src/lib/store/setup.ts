@@ -13,6 +13,8 @@ export interface SetupProgress {
   /** 0 the sliders, 1 to 3 the questions, 4 the patterns, 5 the plan. */
   page: number;
   scores: Scores;
+  /** The scores the sliders began with. If they are not his newest any more, he has scored since. */
+  began?: Scores;
   /** As they were asked, the first one included. */
   questions: string[];
   answers: string[];
@@ -36,8 +38,8 @@ const load = (): Saved | null => {
 export function readSetup(day: LocalDate): SetupProgress | null {
   const saved = load();
   if (saved?.day !== day) return null;
-  const { page, scores, questions, answers, since, patterns, plan } = saved;
-  return { page, scores, questions, answers, since, patterns, plan };
+  const { page, scores, began, questions, answers, since, patterns, plan } = saved;
+  return { page, scores, ...(began && { began }), questions, answers, since, patterns, plan };
 }
 
 export function writeSetup(day: LocalDate, progress: SetupProgress): void {

@@ -1,10 +1,11 @@
 /** His four areas from week to week: his own scores, and one fact beside the area of his plan. */
-import type { LocalDate } from "../day";
+import { addDays, type LocalDate } from "../day";
 import type { Pillar, RecordOf } from "../records";
 import { PILLAR_KEYS, type Scores } from "./sprint";
 import { newest } from "./week";
 
 type Profile = RecordOf<"profiles">;
+type Sprint = Pick<RecordOf<"sprints">, "ends_on" | "created_at">;
 
 /** A score is an opinion. This he can count, on 0 to 7 days. */
 export const FACTS: Record<Pillar, { ask: string; row: string }> = {
@@ -24,9 +25,21 @@ export function lastScores(profiles: Profile[]): Scores {
   return Object.fromEntries(PILLAR_KEYS.map((key) => [key, last?.[key] ?? MIDDLE])) as Scores;
 }
 
-/** Nothing scored on that Sunday or since. */
-export const scoringDue = (profiles: Profile[], sunday: LocalDate): boolean =>
-  !profiles.some((p) => p.pillar_scores && p.local_date >= sunday);
+/** Scores from the last week of a plan are new enough to end it with. */
+const FRESH_DAYS = 6;
+export const endScores = (sprint: Sprint, profiles: Profile[]): Scores | undefined =>
+  profiles.findLast(
+    (p) => p.pillar_scores && p.local_date >= addDays(sprint.ends_on!, -FRESH_DAYS) && p.created_at > sprint.created_at,
+  )?.pillar_scores ?? undefined;
+
+/** Nothing scored on that Sunday or since. When his plan is over, "My 30 days" asks for the scores, and only there. */
+export function scoringDue(
+  profiles: Profile[],
+  { sunday, today, sprint }: { sunday: LocalDate; today: LocalDate; sprint: Sprint | undefined },
+): boolean {
+  if (sprint?.ends_on && today > sprint.ends_on && !endScores(sprint, profiles)) return false;
+  return !profiles.some((p) => p.pillar_scores && p.local_date >= sunday);
+}
 
 export interface Area {
   pillar: Pillar;
@@ -37,10 +50,16 @@ export interface Area {
 /** As many as fit on a phone: a month of Sundays and the day the plan began. */
 const SHOWN = 6;
 
-/** The latest scorings, the oldest first. A day counts once, with what he said last. */
+/** The latest scorings, the oldest first. A day counts once, with what he said last about each number. */
 export function areas(profiles: Profile[]): { dates: LocalDate[]; rows: Area[]; newest: Profile } | null {
-  const byDay = new Map(profiles.filter((p) => p.pillar_scores).map((p) => [p.local_date, p]));
-  const shown = [...byDay.values()].slice(-SHOWN);
+  const byDay = new Map<LocalDate, Profile>();
+  for (const p of profiles) {
+    if (!p.pillar_scores) continue;
+    // A new plan made on the same day has scores of its own, but no fact. The fact he gave stays.
+    const days = { ...byDay.get(p.local_date)?.pillar_scores?.days, ...p.pillar_scores.days };
+    byDay.set(p.local_date, { ...p, pillar_scores: { ...p.pillar_scores, days } });
+  }
+  const shown = [...byDay.values()].sort((a, b) => a.local_date.localeCompare(b.local_date)).slice(-SHOWN);
   if (!shown.length) return null;
   return {
     dates: shown.map((p) => p.local_date),

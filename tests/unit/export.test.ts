@@ -67,7 +67,7 @@ Practice: Walk for five minutes between meetings. Done.
         profiles: [
           row<RecordOf<"profiles">>({
             ...on("2026-12-20"),
-            pillar_scores: { health: 5, relationships: 6, career: 3, money: 7, days: { career: 4 } },
+            pillar_scores: { health: 5, relationships: 6, career: 3, money: 7, days: { career: 4, health: null } },
             interview: [{ question: "When did you first feel this?", answer: "At my last job", at: "2026-12-20T10:00:00Z" }],
             beliefs: [
               { pattern: "unheard", trigger: null, thought: "I don't count", does: null, truer: "I can say it", origin: null, mine: true },
