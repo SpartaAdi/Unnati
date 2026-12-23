@@ -104,6 +104,7 @@ When you close Sunday, or first open the app after it, **Your week** appears at 
 - What Gemini noticed, in at most three sentences, and what worked
 - One change to your 30-day plan, used only if you tap **Use this**
 - The four sliders again, if you like
+- What drives me, brought up to date (section 14)
 
 With fewer than three written entries that week, there is no weekly review.
 
@@ -143,7 +144,9 @@ With fewer than three written entries that week, there is no weekly review.
 | Setup | Your answers so far | The four sliders |
 | After an entry | That entry only | Today's counts and labels, what has helped, your plan |
 | Evening | Entries of the last 7 days, and "How did it go?" about them | The same, and whether you did the practice |
-| Week | Entries of the last 30 days, and "How did it go?" about them | The same |
+| Week | Entries of the last 30 days, "How did it go?" about them, and your answers to the weekly question | The same, and which thoughts were "Not me" |
+
+Once you have confirmed a thought in **What drives me**, it goes along with every request except the setup.
 
 **Never sent:** anything the safety check catches, private entries, an entry marked **Keep this one here** (a small switch in the box) and everything linked to it, "One good thing", wins, sentences you planned to say, your account, your email, and exact dates.
 
@@ -160,7 +163,7 @@ One address on the app's server, `/api/coach`, replaces `/api/note`.
 | Tough entry | Feeling, what is under it, fact, story, a step for now, one of the three ways, the words or action, about which pattern, in danger or not | `gemini-3.5-flash-lite` |
 | Good entry | What worked, a win or not, in danger or not | `gemini-3.5-flash-lite` |
 | Evening | Focus, emotion to watch and how, practice, note | `gemini-3.5-flash-lite` |
-| Week | What it noticed, what worked, one change to the plan | `gemini-3.8-flash` |
+| Week | What it noticed, what worked, one change to the plan, up to three patterns explained, one question, in danger or not | `gemini-3.8-flash` |
 
 **Rules for every answer**
 - Plain, short English, to "you". Words to say or send are in the language and script of the entry.
@@ -217,7 +220,7 @@ Google shows the free limits only inside your AI Studio, so the app must work wh
 
 1. Hiding names, the switch, replies to entries, Try an example, For today, the setup
 2. The evening, practices and reminders
-3. Your week
+3. Your week, and What drives me
 
 Each part works by itself and goes to the preview when its checks pass. The live site changes only with your yes.
 
@@ -248,41 +251,51 @@ An independent reader checked this design and found ten gaps. These are the answ
 9. Deleting an entry clears every Gemini card and review that read it, even if other entries were in it too.
 10. The 6 pm reminder opens Today.
 
-## 14. Proposed, not approved: What drives me
+## 14. What drives me
 
-**Nothing here is built until the owner says yes.** It answers his wish of 23 December: see the beliefs, triggers and patterns he does not know about, understand why they drive him, and change them.
+**Approved by the owner on 2026-12-23, built in part 3.** It answers your wish of that day: see the beliefs, triggers and patterns you don't know about, understand why they drive you, and change them.
 
-Already part of the approved design, and built in part 1: every tough reply names what is under the feeling, and the 30-day plan names the belief behind each pattern with a truer one.
+Already built in part 1: every tough reply names what is under the feeling, and the 30-day plan names the belief behind each pattern with a truer one.
 
-**What he would see:** one page in Growth, "What drives me", with at most three patterns. For each:
+**What you will see:** a section in Growth, "What drives me", that opens one page with at most three patterns. For each:
 
 ```
  Not heard                                     7 times in 30 days
 
- Sets it off     Being cut off, mostly at work, mostly after 4 pm
+ Sets it off     Being cut off. Mostly at work, in the afternoon
  The thought     "If they don't agree, I failed."
  What I do       I go quiet, then replay it at home
  What it costs   It stays with me for about 9 hours
- May come from   You said: "At home, nobody asked what I thought."
+ May come from   You wrote: "At home, nobody asked what I thought."
  Truer           My job is to be clear. They can decide.
- Proof           3 times you said it the same day. [ show them ]
+ Proof           3 times I said it the same day. [ show them ]
  Try next        If I'm cut off, I wait one breath and finish.
 
  [ That's me ]   ( Not me )
 ```
 
-**Rules**
-- A pattern needs at least three entries on three different days. Before that the page says what is still missing, and guesses nothing.
-- Each line shows the entries it stands on, one tap away. No entry, no line.
-- Counts, times and hours come from the app. Gemini only words the thought, what he does and the truer thought.
-- "May come from" uses only what he wrote himself. Gemini never guesses about his childhood, his parents or a diagnosis.
-- "Not me" removes a line, and Gemini is told not to say it again. Only what he confirms is used for his focus, practices and plan.
-- Once a week at most, with the weekly review. It is not a page to visit daily.
+**Who says what**
 
-**Two additions**
-- **One question a week** that goes one layer deeper: "When did you first feel this?" It can be skipped, and is never asked after a tough entry.
-- **Then and now:** after 30 days, how long hard moments stay with him, and how often he said it the same day, against the first two weeks.
+| Line | From |
+|---|---|
+| How often, where, which part of the day, what it costs, proof | Counted by the app |
+| What sets it off, the thought, what you do, truer | Gemini's words. Without Gemini: the plan's or the playbook's thought, and no "What I do" |
+| May come from | Your own words, looked up in the entry or answer each time, never copied |
+| Try next | Your 30-day plan, or the playbook |
+
+**Rules**
+- A pattern needs three tough entries on three different days within 30 days. Before that the section has one plain line that says so, and guesses nothing.
+- The entries a pattern stands on are one tap away. A line with nothing to stand on is left out.
+- Gemini never guesses about your childhood, your parents or a diagnosis. An answer that does is not used.
+- **Not me** takes the pattern off the page, and Gemini is told not to say that thought again. It can come back only with another one.
+- **That's me** puts the thought and the truer one into your 30-day plan, if the plan has that pattern, and into the morning card. From then on the thought goes along with your other requests to Gemini, so replies know it. Nothing is used for this before you confirm it.
+- The page changes once a week, after Sunday. It is not a page to visit daily.
+- Deleting an entry takes its count, its quote and Gemini's unconfirmed words with it. What you confirmed stays until you take it off.
+
+**One question a week,** at the end of the page, goes one layer deeper: "When did you first feel this?" You can skip it. It never comes within 15 minutes of a tough entry, or on a day with a private one. Your answer goes to Gemini with the next weekly review, with names hidden, unless you mark it **Keep this one here**. You can delete it. The safety check covers it like every other box, and if Gemini sees danger in it, help opens and it becomes a private entry.
+
+**Then and now:** from day 30, how long hard moments stay with you, and how often you said it the same day, against your first two weeks.
 
 **The case against it:** a page of explanations can become one more thing to think about, for someone who replays things. That is why it has three patterns at most, one thing to try under each, and changes once a week. And an app can be wrong about why. If something from the past keeps hurting, a therapist can do what this page cannot.
 
-**Needs:** the beliefs and triggers fit in columns that `profiles` already has. It would be built with part 3, since it uses the weekly request, which would then carry more fields.
+**No database change:** it uses the fields `beliefs` and `interview`, which `profiles` already has.

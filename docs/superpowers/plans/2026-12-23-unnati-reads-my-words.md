@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Steps use checkbox syntax. Test first, then code.
 
-**Status:** waiting for the owner's yes.
+**Status:** approved on 2026-12-23. Part 1 is built and on the preview. Part 2 starts after the owner's verdict on the 30 examples. "What drives me" (§14) was approved the same day and is in part 3.
 
-**Goal:** After he says yes, Gemini reads what he writes, with names hidden first, and gives him a reply, a daily focus and practice, a 30-day plan and a weekly review.
+**Goal:** After he says yes, Gemini reads what he writes, with names hidden first, and gives him a reply, a daily focus and practice, a 30-day plan, a weekly review and a page that shows what drives him.
 
 **Architecture:** The device decides what may be sent, hides names, and puts them back in the answer. One server address, `/api/coach`, takes six fixed kinds of request, checks them again, calls Gemini and stores nothing. Every answer is saved in his own records, and every place that uses one also works without it.
 
@@ -58,6 +58,7 @@
 | `src/features/write/reply.tsx` | The reply page |
 | `src/features/today/{for-today,start-here}.tsx` | The two new cards |
 | `src/features/growth/{setup,your-week}.tsx`, `src/lib/coach/week.ts` | Setup and the weekly review |
+| `src/features/growth/drives.tsx`, `src/lib/coach/drives.ts` | What drives me |
 
 ---
 
@@ -308,7 +309,7 @@ expect(reminderMessage(0, DEFAULT_TIMES, { key: "walk", done: true })).toEqual(r
 
 ---
 
-# Part 3: Your week
+# Part 3: Your week, and What drives me
 
 ## Task 12: Your week
 
@@ -317,15 +318,84 @@ expect(reminderMessage(0, DEFAULT_TIMES, { key: "walk", done: true })).toEqual(r
 **Produces**
 - `weekToShow(now, timeZone, checks, evenings): LocalDate | null`: the Sunday it is about. From closing that Sunday, or the next day, for seven days; null with fewer than three written entries from Monday to Sunday.
 - `betterTime(checks, times, today, timeZone): { slot: 0 | 1 | 2; to: number; around: number } | null`.
+- `lastSunday(now, timeZone, evenings): LocalDate`: the newest Sunday that is over or closed. `weekToShow` uses it.
 - `useChange(change)`: puts the new line in the 30-day plan. For a pattern the plan does not have, only while there are fewer than three; otherwise the change is not shown.
+
+**One row per Sunday in `profiles`,** written with `usePutDay`. It often has no scores and no patterns, so the setup must read the newest row that has them, not the last row.
 
 **`betterTime`:** tough entries of 14 days that are not private, without those written in the hour after a reminder. Four or more within two hours, with no reminder inside those two hours. `around` is their median, to the nearest half hour. The nearest check-in, or the earlier of two equally near, moves to half an hour before it, if `timesProblem` allows it. The evening never moves.
 
 - [ ] Write the unit tests: entries at 15:50, 16:00, 16:05, 16:20 on four days give `{ slot: 1, to: 930, around: 960 }`; the same with one of them private gives null; entries at 14:05 to 14:50 give null; Sunday 21:30 after closing gives that Sunday, Monday 08:00 without closing too; two written entries give null.
-- [ ] Write the browser tests: the line on Today leads to Growth and is gone after; counts are there without Gemini; one request for both devices together; Use this changes the plan and cannot be used twice; "Hard moments often come around 4 pm. Move the 2 pm reminder to 3:30?" changes the time only on yes, and is not asked again after no; new sliders are saved; deleting an entry that was read removes Gemini's part and keeps the counts.
+- [ ] Write the browser tests: a new setup after a weekly review still starts from his last scores; the line on Today leads to Growth and is gone after; counts are there without Gemini; one request for both devices together; Use this changes the plan and cannot be used twice; "Hard moments often come around 4 pm. Move the 2 pm reminder to 3:30?" changes the time only on yes, and is not asked again after no; new sliders are saved; deleting an entry that was read removes Gemini's part and keeps the counts.
 - [ ] Run. Expected: fail. Build it. Expected: pass. Commit.
 
-## Task 13: Finish
+## Task 13: What drives me, the counts and the request
+
+**Files:** create `src/lib/coach/drives.ts`; modify `src/lib/coach/{asks,ask,material,tally}.ts`, `src/lib/server/{instructions,gemini}.ts`, `src/lib/records.ts`, `src/features/write/use-coach.ts` (`forget`); test `tests/unit/coach/drives.test.ts`, `tests/unit/coach/{asks,material}.test.ts`, `tests/unit/coach-route.test.ts`.
+
+**Produces**
+
+```ts
+/** What the app counts, up to and including that Sunday. At most three, the most frequent first. */
+export interface Driver {
+  pattern: Pattern;
+  times: number;              // tough entries of 30 days
+  place: Place | null;        // as in topPatterns
+  part: "morning" | "afternoon" | "evening" | "night" | null; // when more than half fall in one
+  hours: number | null;       // middle value from written to closed, from three closed ones on
+  entries: string[];
+  proof: { said: string[]; calm: string[] }; // ids: "say" closed the same day, and good entries about it
+}
+export function drivers(all: { checks: Check[]; situations: Situation[]; timeZone: string }, sunday: LocalDate): Driver[];
+
+/** In records.ts: `profiles.beliefs: Drive[]`, `profiles.interview: Asked[]`. */
+export interface Drive {
+  pattern: Pattern;
+  trigger: string | null;
+  thought: string;
+  does: string | null;
+  truer: string;
+  /** Where he wrote it. Shown with `quoteOf`, never copied. `check` is a short checksum of those words. */
+  origin: { table: "mood_checks" | "profiles"; id: string; from: number; to: number; check: string } | null;
+  mine?: boolean;             // true: "That's me". false: "Not me".
+}
+export interface Asked { question: string; answer: string; at: Time; kept?: boolean } // answer "": skipped
+
+export function driveFor(driver: Driver, profiles: Profile[], checks: Check[], sprint: Sprint | null): Drive | null; // null: "Not me"
+export function quoteOf(origin: Drive["origin"], checks: Check[], profiles: Profile[]): string | null;
+export function thenAndNow(situations: Situation[], timeZone: string, sunday: LocalDate):
+  { hours: [number, number] | null; same: [[number, number], [number, number]] | null } | null;
+```
+
+- **Counted:** private entries never, kept ones yes, because this stays on the device. A pattern needs three tough entries on three different `local_date`s.
+- **`driveFor` takes, in this order:** what he confirmed, this week's words from Gemini if `usable`, the plan's belief, the playbook. A thought he refused is skipped, also when the plan or the playbook has it.
+- **`thenAndNow`:** null before day 30 after the first closed situation. First 14 days against the last 14 up to that Sunday. Each side needs three.
+- **The weekly request becomes** `{ kind: "week"; lines: (Line & { about: Pattern | null })[]; known: Known; explain: Pattern[]; told: Told[]; refused: { pattern: Pattern; thought: string }[] }`. `explain`: drivers with at least three lines in this request. `told`: his answers from after his Yes, not kept, not unsafe, the newest five, within `ROOM`. `refused`: the newest ten.
+- **`Known` gets** `mine: { pattern: Pattern; thought: string }[]`, at most three, only confirmed ones. Every kind with `known` sends it.
+- **The weekly answer gets** `drives: { pattern; trigger; thought; does; truer; origin: { from: "line" | "answer"; n: number; words: string } | null }[]` and `question: string`, or is `{ danger: true }`. Longest texts: trigger 60, the others 140, `words` 160.
+- **Checked:** a drive that is wrong is left out and the rest stays, unlike everywhere else. Wrong means: not in `explain`, twice, too long, a refused thought, or a word about childhood, parents or trauma that is not in what was sent. The same word check holds for `question`; without a usable one the app takes its own.
+- **`origin` on the device:** after the names are back, `words` must stand in that entry or answer, apart from spaces and capitals. Otherwise there is no "May come from".
+- **`forget(id)`:** also removes drives without `mine` from a row whose `read` has the id, and any `origin` that points to it. `read` also lists the answers that went along.
+- The week's limit on the small model goes from 700 to 1,600 tokens, since three patterns in Hindi script do not fit in 700.
+
+- [ ] Write the unit tests: three entries on two days give nothing, on three days one driver; a private one does not count and a kept one does, but `explain` then leaves the pattern out; four patterns give three; two closed situations give `hours: null`; a "say" closed after midnight in his time zone is not the same day; an edited entry gives no quote, a deleted one neither; a quote that is not in the entry word for word gives no origin; "Your father never listened" as a thought drops that drive and keeps the week, but "father" passes when he wrote it; a refused thought never comes back, also from the playbook; confirmed thoughts are in the tough, good, evening and week requests, and unconfirmed ones in none; an answer marked kept, unsafe or from before his Yes is not in `told`; names in answers and thoughts are hidden.
+- [ ] Run. Expected: fail. Build it. Expected: pass. Commit.
+
+## Task 14: What drives me, the page
+
+**Files:** create `src/features/growth/drives.tsx`; modify `src/features/growth/{growth-screen,your-week}.tsx`, `src/lib/coach/tally.ts` (`tomorrow` takes the confirmed drive), `CLAUDE.md`; test `tests/e2e/growth.spec.ts`, `tests/unit/coach/tally.test.ts`.
+
+- **In Growth:** a section "What drives me" below the plan, from his first tough entry on. With drivers: their names, and a tap opens the page (`Dialog page`). Before that, one line: "This starts after three hard moments of the same kind, on three days." It is an empty state, not a locked feature. Not shown on a day with a private entry.
+- **The page** is about `lastSunday`, so it stays the same all week. The lines are those of §14, each only if there is something in it. "Show them" opens the entries with `EntryList`'s own row. "That's me" and "Not me" are buttons with `aria-pressed`; "Not me" removes the pattern at once and offers Undo.
+- **That's me:** saves `mine: true` on that Sunday's row, sets `belief_shifts` of the running plan for that pattern, and `tomorrow` then uses `truer` for `remember` in place of the playbook's belief.
+- **The question,** at the end: `LongText` with "Keep this one here", **Save** and **Skip**. Not within 15 minutes of a tough entry, not on a private day, once per Sunday. Without Gemini, one of four in turn: "When did you first feel this?", "Whose voice does that thought sound like?", "What are you afraid would happen if you said it?", "What would you tell a friend who felt this?" A given answer can be changed and deleted there.
+- **Danger** in the weekly answer: as in the setup. The newest answer becomes a private entry, its text leaves `interview`, and help opens.
+- **Then and now** stands below the patterns: "Hard moments stayed for 14 hours. Now 5." and "Said the same day: 1 of 6. Now 4 of 7."
+
+- [ ] Write the browser tests: two days of entries show the one line and no page; three days open the page, also with Gemini off; That's me changes the plan and tomorrow's card, on the other device too; Not me takes it off and is in the next request; Undo brings it back; the quote disappears when its entry is deleted; the question is not there right after a tough entry; an unsafe answer opens help and is saved only as a private entry; a kept answer is in no request; both devices ask once; nothing wider than the screen, in all four looks.
+- [ ] Run. Expected: fail. Build it, and add to `CLAUDE.md`: what drives him is his only after "That's me"; a quote is looked up, never copied; Gemini never guesses about his past. Expected: pass. Commit.
+
+## Task 15: Finish
 
 - [ ] Run every check, then the speed tests alone: `npm run e2e -- --workers=1 --grep "at once|300 ms"`. Expected: all pass, under 50 ms and 300 ms.
 - [ ] One independent review of Parts 2 and 3, fix, run again.
@@ -339,3 +409,7 @@ expect(reminderMessage(0, DEFAULT_TIMES, { key: "walk", done: true })).toEqual(r
 4. The step for now is one of the app's five body steps, not free text. So it is always safe, and the app can count what helps.
 5. The build stops after Part 1, because his verdict on the examples can change the instructions.
 6. There is one review after Part 1 and one at the end, instead of only one: from Part 1 on, his words can leave the device.
+7. "What drives me" takes no new column: `profiles.beliefs` and `profiles.interview` are there and unused.
+8. Its counts stand still from Sunday to Sunday, so that there is no reason to look every day.
+9. His answers to the weekly question go along with the weekly request, after his Yes and with names hidden, because "May come from" may only use what he wrote.
+10. A confirmed thought goes along with every request except the setup. That is what makes the replies fit him.

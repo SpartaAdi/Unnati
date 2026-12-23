@@ -9,10 +9,10 @@ Each plan ends in working, tested software. A plan is written just before it is 
 | **1. Foundation** (built) | 2, 3 | Sign in, switch tabs instantly, save "One good thing" offline, see it on the other device | Private repo, go-ahead for the first database change |
 | **2. One box** ([plan](2026-12-23-unnati-one-box.md)) | 4 | Say anything in one box, clear what stays with you, set up tomorrow, see what helps you. Works without Gemini; Gemini adds one evening note | Nothing |
 | **3. Reminders** ([plan](2026-12-23-unnati-reminders.md)) | 5 | Get reminders on iPhone and Mac together, change the times | Go-ahead for two tables, two settings columns, eight database functions, a timer and one Supabase function |
-| **3b. Gemini reads my words** ([plan](2026-12-23-unnati-reads-my-words.md)) | [its own design](../specs/2026-12-23-unnati-reads-my-words-design.md) | Get a reply to what really happened, a focus and practice from the first day, a 30-day plan from your own words, and a weekly review | Go-ahead for seven columns and one changed database function, later for the reminder function; your verdict on 30 examples |
+| **3b. Gemini reads my words** ([plan](2026-12-23-unnati-reads-my-words.md)) | [its own design](../specs/2026-12-23-unnati-reads-my-words-design.md) | Get a reply to what really happened, a focus and practice from the first day, a 30-day plan from your own words, a weekly review, and a page that shows what drives you | Go-ahead for seven columns and one changed database function, later for the reminder function; your verdict on 30 examples |
 | **4. Progress and launch** | 6 | XP, grace days, EQ score, Tough Moment Prime, Ask Unnati, glossary, page guide, privacy blur, export; live on the real address | Go-ahead for `xp_events` if still needed, archiving old tables, and launch |
 | *Seven days of real use* | | | |
-| **5. Deep tools** | 7 | Morning Question, Solo Calm, Confidence Transfer, Weekly Calibration, Day-30 | Go-ahead for `weekly_calibrations` |
+| **5. Deep tools** | 7 | Morning Question, Solo Calm, Confidence Transfer, Weekly Calibration (mostly covered by 3b), Day-30 | Go-ahead for `weekly_calibrations` |
 
 ## Settle in the later plans
 
