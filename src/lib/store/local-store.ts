@@ -97,8 +97,23 @@ function joined(mine: AnyRecord, replaced: Replaced, theirs: AnyRecord): { recor
 
 const emptyContent = (table: TableName) => Object.fromEntries(CONTENT_FIELDS[table].map((f) => [f, null]));
 
+const PREFIX = "unnati-";
+
+/**
+ * For a start without anyone signed in. A tab that was just opening while he signed out in another one can have
+ * made its storage again. What was never sent stays, for when he signs in the next time.
+ */
+export async function clearLeftovers(): Promise<void> {
+  for (const { name } of await indexedDB.databases()) {
+    if (!name?.startsWith(PREFIX)) continue;
+    const store = await openStore(name.slice(PREFIX.length));
+    if ((await store.outbox()).length) store.close();
+    else await store.destroy();
+  }
+}
+
 export async function openStore(userId: string, now: () => Date = () => new Date()): Promise<LocalStore> {
-  const name = `unnati-${userId}`;
+  const name = PREFIX + userId;
   const memory = new Map<TableName, Map<string, AnyRecord>>(TABLES.map((t) => [t, new Map()]));
   const lists = new Map<TableName, AnyRecord[]>();
   const listeners = new Set<() => void>();

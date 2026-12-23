@@ -180,6 +180,15 @@ test("starts cleanly when the device knows other time zones than the build machi
   await expect(page.getByLabel("Time zone").locator("option")).not.toHaveCount(1);
 });
 
+test("entries left behind by a tab that was just opening are cleared", async ({ page }) => {
+  await page.goto("/today");
+  await started(page);
+  await page.evaluate(() => localStorage.removeItem("unnati:user")); // signed out elsewhere, a moment too early
+  await page.reload();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  expect(await databases(page)).toEqual([]);
+});
+
 test("signing out in one tab signs out the other", async ({ page, context }) => {
   await page.goto("/me");
   const other = await context.newPage();

@@ -123,14 +123,12 @@ test("unsafe words open help even when this device can't save them", async ({ pa
     }, on);
   await full(true);
   await startEvening(page);
-  await expect(title(page)).toHaveText("How was today?");
   await sheet(page).getByRole("textbox").fill("I want to end my life");
   await tap(page, "Tough");
   await expect(title(page)).toHaveText(HELP);
   await tap(page, "Done");
   // His words are still in the box, and a box that is no entry does the same.
   await startEvening(page);
-  await expect(title(page)).toHaveText("How was today?");
   await expect(sheet(page).getByRole("textbox")).toHaveValue("I want to end my life");
   await tap(page, "Skip");
   await sheet(page).getByRole("textbox").fill("I want to end my life");

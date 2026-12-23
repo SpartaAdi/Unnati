@@ -17,7 +17,7 @@ import type { RecordOf, TableName } from "./records";
 import { keepDevice, turnOff } from "./reminders/device";
 import { slotTimes } from "./reminders/slots";
 import { draftNames } from "./store/drafts";
-import { dayId, openStore, type LocalStore } from "./store/local-store";
+import { clearLeftovers, dayId, openStore, type LocalStore } from "./store/local-store";
 import { atMost } from "./at-most";
 import { createSync, type Sync, type SyncState } from "./sync/sync";
 
@@ -85,7 +85,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       if (left) return;
       const user = storable ? lastUser() : null;
       if (user) await enter(user);
-      else setStatus(storable ? "signed_out" : "no_storage");
+      else {
+        // Before the form, so that it never runs while he signs in.
+        if (storable) await atMost(PATIENCE_MS, clearLeftovers().catch(() => {}));
+        setStatus(storable ? "signed_out" : "no_storage");
+      }
       if (left) leave();
     })();
     function leave() {

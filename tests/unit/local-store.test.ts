@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CONTENT_FIELDS, type RecordOf } from "@/lib/records";
-import { dayId, openStore, StorageUnavailable, type LocalStore } from "@/lib/store/local-store";
+import { clearLeftovers, dayId, openStore, StorageUnavailable, type LocalStore } from "@/lib/store/local-store";
 
 const NOON = Date.parse("2026-12-22T06:30:00.000Z");
 let clock = NOON;
@@ -277,6 +277,18 @@ describe("the database", () => {
     await store.destroy();
     await expect(otherTab.put("good_things", { note: "late" })).rejects.toThrow();
     expect((await indexedDB.databases()).map((d) => d.name)).not.toContain(`unnati-${user}`);
+  });
+
+  it("clears what a tab left behind that was just opening, but nothing that was never sent", async () => {
+    const [ids, note] = [[crypto.randomUUID(), crypto.randomUUID()], { note: "offline" }];
+    const [left, unsent] = [await open(ids[0]), await open(ids[1])];
+    await left.applyRemote("good_things", [remote({})]);
+    await unsent.put("good_things", note);
+    [left, unsent].forEach((store) => store.close());
+    await clearLeftovers();
+    const names = (await indexedDB.databases()).map((d) => d.name);
+    expect(names).not.toContain(`unnati-${ids[0]}`);
+    expect((await open(ids[1])).all("good_things")).toMatchObject([note]);
   });
 
   it("says so when the browser has no storage", async () => {

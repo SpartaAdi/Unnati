@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import { type BrowserContext, expect, type Page } from "@playwright/test";
 import { dayId } from "../../src/lib/store/local-store";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
@@ -37,6 +37,8 @@ export const region = (page: Page, name: string) => page.getByRole("region", { n
 export async function startEvening(page: Page) {
   await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
   if ((await title(page).textContent()) === "Let Gemini read my words?") await tap(page, "No, keep them here");
+  // That question has a box of its own, for names. A test is quick enough to type into it.
+  await expect(title(page)).toHaveText("How was today?");
 }
 
 interface Wrote {
