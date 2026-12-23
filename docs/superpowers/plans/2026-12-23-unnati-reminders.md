@@ -44,8 +44,8 @@
 
 | File | Job |
 |---|---|
-| `supabase/migrations/20261223100000_reminders.sql` | Two tables, two settings columns, eight functions |
-| `supabase/migrations/20261223100100_reminders_timer.sql` | Extensions and timer. Not run in tests |
+| `supabase/migrations/20261223073529_reminders.sql` | Two tables, two settings columns, eight functions |
+| `supabase/migrations/20261223073704_reminders_timer.sql` | Extensions and timer. Not run in tests |
 | `src/lib/reminders/slots.ts` | The four times, and the question for each |
 | `src/lib/reminders/due.ts` | What is due now, if anything |
 | `src/lib/reminders/message.ts` | What the banner says |

@@ -131,9 +131,11 @@ test("a tap opens the box even if the open page can't answer yet", async ({ page
 
 test("a message it can't read still shows something calm", async ({ page, context }) => {
   const { push, shown } = await phone(page, context);
-  await push("not json");
-  expect(await shown()).toEqual(["Unnati: "]);
-  await push("null");
+  for (const unreadable of ["not json", "null"]) {
+    await push(unreadable);
+    expect(await shown()).toEqual(["Unnati: "]);
+    await push(CHECK);
+  }
   await push({ title: "Mood Check", body: "x", open: "https://example.com/elsewhere" });
   expect(await shown()).toEqual(["Mood Check: x"]);
 });
