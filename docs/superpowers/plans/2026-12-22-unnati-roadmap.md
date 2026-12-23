@@ -7,9 +7,9 @@ Each plan ends in working, tested software. A plan is written just before it is 
 | Plan | Spec steps | You can then | Needs from the owner |
 |---|---|---|---|
 | **1. Foundation** (built) | 2, 3 | Sign in, switch tabs instantly, save "One good thing" offline, see it on the other device | Private repo, go-ahead for the first database change |
-| **2. Daily loop** ([plan](2026-12-23-unnati-daily-loop.md), written) | 4 | Onboarding, Morning Read, Mood Check, Clear it, Evening Check-In, safety path | Paid Gemini key confirmed, go-ahead for `ai_calls` table |
+| **2. One box** ([plan](2026-12-23-unnati-one-box.md)) | 4 | Say anything in one box, clear what stays with you, set up tomorrow, see what helps you. Works without Gemini; Gemini adds one evening note | Nothing |
 | **3. Reminders** | 5 | Get reminders on iPhone and Mac together | Go-ahead for `push_devices`, `reminder_prefs`, a send log and the scheduler |
-| **4. Progress and launch** | 6 | XP, streak, EQ score, Trends, Wins Vault, Tough Moment Prime, Ask Unnati, glossary, page guide, privacy blur, export; live on the real address | Go-ahead for `xp_events` if still needed, archiving old tables, and launch |
+| **4. Progress and launch** | 6 | XP, grace days, EQ score, Tough Moment Prime, Ask Unnati, glossary, page guide, privacy blur, export; live on the real address | Go-ahead for `xp_events` if still needed, archiving old tables, and launch |
 | *Seven days of real use* | | | |
 | **5. Deep tools** | 7 | Morning Question, Solo Calm, Confidence Transfer, Weekly Calibration, Day-30 | Go-ahead for `weekly_calibrations` |
 

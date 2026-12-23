@@ -1,5 +1,7 @@
 # Unnati Daily Loop Implementation Plan
 
+> **Replaced on 2026-12-23** by [One box](2026-12-23-unnati-one-box.md). Kept for its facts table and phrase lists. Never built.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The full day works on iPhone and Mac: Morning Read, Mood Check, Clear it, Evening Check-In and onboarding, with Gemini learning from it and a safety path that never depends on Gemini.
