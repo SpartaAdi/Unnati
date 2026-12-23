@@ -5,10 +5,44 @@ type FakeSupabase = Awaited<ReturnType<typeof startFakeSupabase>>;
 /** The address built into the app by `npm run build:e2e`. Each worker answers it with its own server. */
 const BUILT_IN = "http://127.0.0.1:54329";
 
-const connect = (context: BrowserContext, supabase: FakeSupabase) =>
-  context.route(`${BUILT_IN}/**`, (route) =>
+async function connect(context: BrowserContext, supabase: FakeSupabase) {
+  context.on("page", patient);
+  await context.route(`${BUILT_IN}/**`, (route) =>
     route.continue({ url: route.request().url().replace(BUILT_IN, supabase.url) }),
   );
+}
+
+/**
+ * A person is never quick enough to tap between the first picture and the moment React answers. A test is, and the
+ * tap is lost. So every load waits for that, unless the test asks for an earlier moment itself.
+ */
+function patient(page: Page) {
+  const [goto, reload] = [page.goto.bind(page), page.reload.bind(page)];
+  const early = (options?: { waitUntil?: string }) => /commit|domcontentloaded/.test(options?.waitUntil ?? "");
+  page.goto = async (url, options) => {
+    const response = await goto(url, options);
+    if (!early(options)) await answers(page);
+    return response;
+  };
+  page.reload = async (options) => {
+    const response = await reload(options);
+    if (!early(options)) await answers(page);
+    return response;
+  };
+}
+/** Some tests break the start on purpose. They go on after a moment. */
+const answers = (page: Page) =>
+  page
+    .waitForFunction(
+      () => {
+        const alive = (el: Element | null) => !!el && Object.keys(el).some((k) => k.startsWith("__reactProps"));
+        const place = document.querySelector("section[data-tab]");
+        return place ? alive(place) && !!place.closest("main[data-ready]") : [...document.querySelectorAll("body *")].some(alive);
+      },
+      undefined,
+      { timeout: 3_000 },
+    )
+    .catch(() => {});
 
 /** What the browser logs by itself when a request fails. For tests that make requests fail. */
 export const FAILED_REQUEST = /Failed to load resource/;
