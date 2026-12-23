@@ -3,14 +3,16 @@
 import { useCallback } from "react";
 import { type Feeling, isPattern, type Pattern, PLAYBOOK, type Side } from "@/lib/coach/playbook";
 import { type Past, read, type Reading } from "@/lib/coach/read";
+import type { Answers } from "@/lib/coach/asks";
+import { BLANK, withoutDanger, withReply } from "@/lib/coach/replies";
 import { coachingPaused, soundsUnsafe } from "@/lib/coach/safety";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
+import { localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
 import { EntryDeleted } from "@/lib/store/local-store";
 
 type Check = RecordOf<"mood_checks">;
-export type Review = NonNullable<Check["review"]>;
-const BLANK: Review = { pattern: null, place: null, strength: 1, step: null, lighter: null };
+type Review = NonNullable<Check["review"]>;
 
 /** What makes an evening entry different: it belongs to the evening's day, even after midnight. */
 export type As = Partial<Pick<Check, "source" | "local_date">>;
@@ -25,6 +27,13 @@ export interface Saved {
   pattern: Pattern | null;
   maybe: Pattern[];
   strong: boolean;
+}
+
+/** What Gemini said was about the old words. */
+function wordless(review: Review | null | undefined): Partial<Review> {
+  const rest = { ...review };
+  delete rest.reply;
+  return rest;
 }
 
 let turn: Promise<unknown> = Promise.resolve();
@@ -62,13 +71,35 @@ export function useCoach() {
     );
   }
 
-  async function store(note: string, side: Side, opened?: Check, as: As = {}): Promise<Saved> {
+  /** The entry may no longer be shared, or is gone. So is everything that Gemini made after reading it. */
+  async function forget(id: string): Promise<void> {
+    for (const { id: card, coach, practice, practice_done } of all("daily_cards")) {
+      if (!coach?.read.includes(id)) continue;
+      await put("daily_cards", { id: card, coach: null, ...(practice === coach.practice && !practice_done && { practice: null }) });
+    }
+    for (const { id: profile, week } of all("profiles")) {
+      if (week?.read.includes(id)) await put("profiles", { id: profile, week: null });
+    }
+  }
+
+  /** What follows when an entry turns out to be private: nothing stays open about it, and no advice is left standing. */
+  async function hush(id: string): Promise<void> {
+    for (const s of about(id)) if (s.status === "open") await remove("situations", s.id);
+    await forget(id);
+    const today = localDate(new Date(), timeZone);
+    const card = all("daily_cards").find((c) => c.local_date === today);
+    // A reminder would otherwise go on asking about it.
+    if (card?.practice && !card.practice_done) await put("daily_cards", { id: card.id, practice: null });
+  }
+
+  async function store(note: string, side: Side, opened?: Check, as: As = {}, kept = false): Promise<Saved> {
     const entry = opened && (all("mood_checks").find((c) => c.id === opened.id) ?? opened);
-    const unsafe = soundsUnsafe(note);
+    const had = entry?.review;
+    // What Gemini saw stays true, whatever he edits. He can say himself that it was a false alarm.
+    const unsafe = soundsUnsafe(note) || had?.danger === "yes";
     const paused = coachingPaused(new Date(), timeZone, all("mood_checks"));
     const seen = understand(note, side, entry?.id);
     // Editing the words never undoes what is already there. It only fills in what is missing.
-    const had = entry?.review;
     const pattern = had?.pattern || had?.told ? had.pattern : seen.pattern;
     const fields = {
       side,
@@ -77,7 +108,11 @@ export function useCoach() {
       source: entry?.source ?? ("check" as const),
       ...as,
       is_private: unsafe,
-      review: unsafe ? null : { ...BLANK, ...had, pattern, place: seen.place, strength: seen.strength },
+      review: unsafe
+        ? had?.danger
+          ? { ...BLANK, danger: had.danger }
+          : null
+        : { ...BLANK, ...(note === entry?.note ? had : wordless(had)), pattern, place: seen.place, strength: seen.strength, ...(kept && { kept }) },
     };
     const record = await put("mood_checks", { ...fields, id: entry?.id }).catch((error) => {
       if (!(error instanceof EntryDeleted)) throw error;
@@ -88,23 +123,59 @@ export function useCoach() {
     const done = (what: Heard): Saved => ({ id, record, what, pattern, maybe: seen.maybe, strong: seen.strength === 3 });
 
     const linked = about(id);
-    const kept = all("wins").filter((w) => w.situation_id === id);
+    const won = all("wins").filter((w) => w.situation_id === id);
     if (unsafe) {
-      for (const s of linked) if (s.status === "open") await remove("situations", s.id);
+      await hush(id);
       return done("help");
     }
     // Copies of the old words follow the new ones.
     for (const s of linked) if (s.note === entry?.note) await put("situations", { id: s.id, note });
-    for (const w of kept) if (w.note === entry?.note) await put("wins", { id: w.id, note });
+    for (const w of won) if (w.note === entry?.note) await put("wins", { id: w.id, note });
     if (paused) return done("paused");
-    if (linked.length || kept.length) return done("kept");
+    if (linked.length || won.length) return done("kept");
     if (side === "good") return done(seen.handled && pattern ? "win" : "good");
     await keepOpen(id, note);
     return done("tough");
   }
 
-  const save = (note: string, side: Side, entry?: Check, as?: As): Promise<Saved> =>
-    inTurn(() => store(note, side, entry, as));
+  const save = (note: string, side: Side, entry?: Check, as?: As, kept?: boolean): Promise<Saved> =>
+    inTurn(() => store(note, side, entry, as, kept));
+
+  /** Puts Gemini's answer on the entry it is about. False when it came too late. */
+  const attach = (
+    id: string,
+    { note, answer, dangerOnly }: { note: string; answer: Answers["tough"] | Answers["good"]; dangerOnly?: boolean },
+  ): Promise<boolean> =>
+    inTurn(async () => {
+      const entry = all("mood_checks").find((c) => c.id === id);
+      const fields = withReply(entry, {
+        note,
+        answer,
+        dangerOnly,
+        since: all("app_settings")[0]?.gemini_since ?? null,
+        guess: understand(note, entry?.side ?? null, id).feeling,
+      });
+      if (!fields) return false;
+      await put("mood_checks", { id, ...fields });
+      if (fields.is_private) await hush(id);
+      return true;
+    });
+
+  /** "Keep this one here", on or off, for an entry that is already saved. */
+  const keepHere = (id: string, kept: boolean): Promise<void> =>
+    inTurn(async () => {
+      const entry = all("mood_checks").find((c) => c.id === id);
+      if (!entry) return;
+      await put("mood_checks", { id, review: { ...BLANK, ...entry.review, kept } });
+      if (kept) await forget(id);
+    });
+
+  /** "This is not about danger." */
+  const falseAlarm = (id: string): Promise<void> =>
+    inTurn(async () => {
+      const entry = all("mood_checks").find((c) => c.id === id);
+      if (entry) await put("mood_checks", { id, ...withoutDanger(entry, understand(entry.note ?? "", entry.side, id)) });
+    });
 
   /** Three taps and no words. */
   async function tap(side: Side, feeling: Feeling, as: As = {}): Promise<Check> {
@@ -157,5 +228,5 @@ export function useCoach() {
 
   const change = ({ id }: Pick<Check, "id">, next: Change): Promise<void> => inTurn(() => apply(id, next));
 
-  return { save, tap, change, keepOpen, understand };
+  return { save, tap, change, keepOpen, understand, attach, keepHere, falseAlarm, forget };
 }

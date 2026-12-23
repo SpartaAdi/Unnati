@@ -16,7 +16,7 @@ export function ToughLines({ reply }: { reply: ToughReply }) {
       <Line name="Under it">{under}</Line>
       <Line name="What happened">{fact}</Line>
       <Line name="The story">{story}</Line>
-      <Line name="Now">{STEPS[now].how}</Line>
+      <Line name="Now">{`${STEPS[now].name}. ${STEPS[now].how}`}</Line>
       {way !== "let_go" && <Line name={way === "say" ? "You could say" : "You could do"}>{words}</Line>}
     </dl>
   );

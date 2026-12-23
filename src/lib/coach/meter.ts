@@ -16,7 +16,20 @@ interface Saved {
   connected?: boolean;
   /** Which invented examples felt right, by their place in the list. */
   judged?: Record<number, boolean>;
+  /** Entries of this device whose reply has not come yet. */
+  waiting?: Record<string, Waiting>;
+  /** Gemini saw danger, and he has not seen the help page yet. */
+  owed?: boolean;
 }
+export interface Waiting {
+  /** When it was written. */
+  at: string;
+  tries: number;
+  /** Asked only whether someone is in danger. */
+  dangerOnly?: true;
+}
+const MOST_ASKS = 3;
+const LATEST_MS = 12 * 60 * 60_000;
 const load = (): Saved => {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? "{}") as Saved;
@@ -67,6 +80,32 @@ export function judge(example: number, right: boolean): void {
 }
 export function judgeAgain(): void {
   store({ ...load(), judged: {} });
+}
+
+/** The ones worth asking about: at most three times in all, and within 12 hours. */
+export function waitingReplies(now = new Date()): Record<string, Waiting> {
+  return Object.fromEntries(
+    Object.entries(load().waiting ?? {}).filter(([, w]) => w.tries < MOST_ASKS && now.getTime() - Date.parse(w.at) <= LATEST_MS),
+  );
+}
+export function addWaiting(id: string, { now = new Date(), dangerOnly = false } = {}): void {
+  const waiting = { ...waitingReplies(now), [id]: { at: now.toISOString(), tries: 0, ...(dangerOnly && { dangerOnly }) } };
+  store({ ...load(), waiting: waiting as Record<string, Waiting> });
+}
+export function tried(id: string): void {
+  const saved = load();
+  const one = saved.waiting?.[id];
+  if (one) store({ ...saved, waiting: { ...saved.waiting, [id]: { ...one, tries: one.tries + 1 } } });
+}
+export function dropWaiting(id: string): void {
+  const saved = load();
+  if (!saved.waiting?.[id]) return;
+  store({ ...saved, waiting: Object.fromEntries(Object.entries(saved.waiting).filter(([key]) => key !== id)) });
+}
+
+export const helpOwed = (): boolean => !!load().owed;
+export function oweHelp(owed: boolean): void {
+  store({ ...load(), owed });
 }
 
 export function clearMeter(): void {

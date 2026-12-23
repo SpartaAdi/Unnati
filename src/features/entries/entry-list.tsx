@@ -1,10 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { NoteForm } from "@/features/notes/note-form";
 import { useWrite } from "@/features/write/write-provider";
-import { useRecords, useSettings } from "@/lib/data-provider";
+import { goodReply, toughReply } from "@/lib/coach/replies";
+import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { type LocalDate, timeLabel } from "@/lib/day";
 
 /**
@@ -17,12 +19,24 @@ export function EntryList({ date, title, titled = true }: { date: LocalDate; tit
   const { open } = useWrite();
   const checks = useRecords("mood_checks");
   const goodThings = useRecords("good_things");
+  const wins = useRecords("wins");
+  const { put } = useStore();
   const [editing, setEditing] = useState<string | null>(null);
   const good = goodThings.find((g) => g.id === editing);
 
   const list = [
-    ...checks.map((c) => ({ ...c, label: c.emotion ?? (c.side === "good" ? "Good" : "Tough"), good: false })),
-    ...goodThings.map((g) => ({ ...g, side: "good" as const, label: "One good thing", good: true })),
+    ...checks.map((c) => {
+      const worked = goodReply(c);
+      const under = toughReply(c)?.under;
+      return {
+        ...c,
+        label: c.emotion ?? (c.side === "good" ? "Good" : "Tough"),
+        good: false,
+        line: worked?.worked ?? (under && `Under it: ${under}`),
+        win: !!worked?.win && !wins.some((w) => w.situation_id === c.id),
+      };
+    }),
+    ...goodThings.map((g) => ({ ...g, side: "good" as const, label: "One good thing", good: true, line: null, win: false })),
   ]
     .filter((e) => e.local_date === date)
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
@@ -58,8 +72,18 @@ export function EntryList({ date, title, titled = true }: { date: LocalDate; tit
                         {entry.note}
                       </span>
                     )}
+                    {entry.line && <span className="mt-1 block break-words text-[15px] text-muted">{entry.line}</span>}
                   </span>
                 </button>
+                {entry.win && (
+                  <Button
+                    variant="quiet"
+                    className="mb-3 ml-6 min-h-11 px-5"
+                    onClick={() => put("wins", { note: entry.note, situation_id: entry.id, source: "suggested" })}
+                  >
+                    Keep it as a win
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

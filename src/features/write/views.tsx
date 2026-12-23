@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Chips, Picks } from "@/components/ui/chips";
 import { LongText } from "@/components/ui/long-text";
 import { SideButtons } from "@/components/ui/side-buttons";
+import { Tick } from "@/components/ui/tick";
+import { useGemini } from "@/features/coach/coach-provider";
+import { GoodLines, ToughLines } from "@/features/coach/reply-lines";
 import {
   type Choice,
   CHOICES,
@@ -18,6 +21,7 @@ import {
   type Side,
   STEPS,
 } from "@/lib/coach/playbook";
+import { goodReply, toughReply } from "@/lib/coach/replies";
 import { choiceOrder, stepOrder } from "@/lib/coach/tally";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { addDays, localDate } from "@/lib/day";
@@ -31,6 +35,9 @@ type Situation = RecordOf<"situations">;
 export const feelingOptions = (side: Side) => FEELINGS[side].map((f) => [f, f] as const);
 const patternOptions = (keys: readonly Pattern[]) => keys.map((key) => [key, PLAYBOOK[key].name] as const);
 export const aside = "min-h-11 font-semibold text-muted underline-offset-4 hover:underline";
+
+/** For one entry that Gemini should not read. */
+const KEEP = "Keep this one here";
 
 /** The one box. The button that saves also says how it felt. */
 export function Write({
@@ -47,6 +54,8 @@ export function Write({
   as?: As;
 }) {
   const { save, understand } = useCoach();
+  const { state } = useGemini();
+  const [kept, setKept] = useState(false);
   return (
     <LongText
       ownCheck
@@ -58,10 +67,19 @@ export function Write({
         document.querySelector<HTMLButtonElement>(`dialog[open] [data-side=${side}]`)?.focus();
       }}
       buttons={({ submit, empty, tooLong }) => (
-        <SideButtons
-          disabled={tooLong}
-          onPick={(side) => (empty ? onFeel(side) : submit(async (text) => onSaved(await save(text, side, undefined, as))))}
-        />
+        <>
+          <SideButtons
+            disabled={tooLong}
+            onPick={(side) =>
+              empty ? onFeel(side) : submit(async (text) => onSaved(await save(text, side, undefined, as, kept)))
+            }
+          />
+          {state === "yes" && (
+            <div className="mt-3">
+              <Tick label={KEEP} checked={kept} onChange={setKept} />
+            </div>
+          )}
+        </>
       )}
     />
   );
@@ -175,14 +193,48 @@ const useToday = () => {
   return () => localDate(new Date(), timeZone);
 };
 
+export function Ways({ order, onChoose }: { order: Choice[]; onChoose(choice: Choice): void }) {
+  return (
+    <div role="group" aria-label="Ways out" className="mt-6 flex flex-col gap-3">
+      {order.map((choice, i) => (
+        <Button key={choice} variant={i ? "quiet" : "primary"} onClick={() => onChoose(choice)}>
+          {CHOICES[choice]}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/** Not now, or nothing to do about it at all. */
+export function Leave({ check, onClose, children }: { check: Check; onClose(): void; children?: React.ReactNode }) {
+  const { put } = useStore();
+  const open = useRecords("situations").find((s) => s.mood_check_id === check.id && s.status === "open");
+  return (
+    <div className="mt-4 flex flex-wrap gap-x-8">
+      <button type="button" onClick={onClose} className={aside}>
+        Later
+      </button>
+      <button
+        type="button"
+        onClick={async () => {
+          if (open) await put("situations", { id: open.id, status: "closed", closed_at: new Date().toISOString() });
+          onClose();
+        }}
+        className={aside}
+      >
+        Nothing to do
+      </button>
+      {children}
+    </div>
+  );
+}
+
 /** One question, then three ways out. The one that has worked for him comes first. */
 export function WaysOut({ check, onChoose, onClose }: { check: Check; onChoose(choice: Choice): void; onClose(): void }) {
   const checks = useRecords("mood_checks");
   const situations = useRecords("situations");
-  const { put } = useStore();
   const [changing, setChanging] = useState(false);
   const pattern = isPattern(check.review?.pattern) ? check.review.pattern : null;
-  const open = situations.find((s) => s.mood_check_id === check.id && s.status === "open");
   return (
     <>
       <p className="flex flex-wrap items-center gap-x-3 text-muted">
@@ -199,28 +251,8 @@ export function WaysOut({ check, onChoose, onClose }: { check: Check; onChoose(c
       <p className="mt-2 text-xl font-semibold leading-snug">
         {pattern ? PLAYBOOK[pattern].ask : "What is the one thing that bothers you?"}
       </p>
-      <div role="group" aria-label="Ways out" className="mt-6 flex flex-col gap-3">
-        {choiceOrder(pattern, situations, checks).map((choice, i) => (
-          <Button key={choice} variant={i ? "quiet" : "primary"} onClick={() => onChoose(choice)}>
-            {CHOICES[choice]}
-          </Button>
-        ))}
-      </div>
-      <div className="mt-4 flex flex-wrap gap-x-8">
-        <button type="button" onClick={onClose} className={aside}>
-          Later
-        </button>
-        <button
-          type="button"
-          onClick={async () => {
-            if (open) await put("situations", { id: open.id, status: "closed", closed_at: new Date().toISOString() });
-            onClose();
-          }}
-          className={aside}
-        >
-          Nothing to do
-        </button>
-      </div>
+      <Ways order={choiceOrder(pattern, situations, checks)} onChoose={onChoose} />
+      <Leave check={check} onClose={onClose} />
     </>
   );
 }
@@ -235,11 +267,14 @@ const WHEN: [When, string][] = [
 export function Plan({
   situation,
   pattern,
+  idea = "",
   choice,
   onSaved,
 }: {
   situation: Situation;
   pattern: Pattern | null;
+  /** Words from Gemini, already in the box. His own come first. */
+  idea?: string;
   choice: "say" | "do";
   onSaved(): void;
 }) {
@@ -251,7 +286,7 @@ export function Plan({
   return (
     <LongText
       draftKey={`${choice}:${situation.id}`}
-      initialText={situation.choice === choice ? (situation.words ?? "") : ""}
+      initialText={(situation.choice === choice && situation.words) || idea}
       label={choice === "say" ? "Your words" : "Your one thing"}
       suggestions={ready}
       max={500}
@@ -409,8 +444,11 @@ export function Entry({
   onWays(): void;
   onClose(): void;
 }) {
-  const { save } = useCoach();
+  const { save, keepHere, falseAlarm, forget } = useCoach();
   const { remove } = useStore();
+  const { state } = useGemini();
+  const tough = toughReply(check);
+  const good = goodReply(check);
   const situations = useRecords("situations");
   const wins = useRecords("wins");
   const linked = linkedTo(opened.id, { situations, wins });
@@ -433,6 +471,25 @@ export function Entry({
           onSaved(await save(note, (check ?? opened).side ?? "tough", check ?? opened));
         }}
       />
+      {(tough || good) && (
+        <div className="mt-8 border-t border-soft pt-6">
+          {tough && <ToughLines reply={tough} />}
+          {good && <GoodLines reply={good} />}
+        </div>
+      )}
+      {check?.is_private && (
+        <div className="mt-8">
+          <p className="text-muted">Kept private, and never sent to Google. No advice on a day like this.</p>
+          <Button variant="quiet" className="mt-3" onClick={() => falseAlarm(check.id)}>
+            This is not about danger
+          </Button>
+        </div>
+      )}
+      {check && !check.is_private && state === "yes" && check.note && (
+        <div className="mt-6">
+          <Tick label={KEEP} checked={!!check.review?.kept} onChange={(on) => keepHere(check.id, on)} />
+        </div>
+      )}
       {check && !check.is_private && (
         <div className="mt-8">
           <Correct check={check} withSide />
@@ -457,6 +514,7 @@ export function Entry({
             if (!sure) return setSure(true);
             for (const { table, id } of linked) await remove(table, id);
             await remove("mood_checks", opened.id);
+            await forget(opened.id);
             onClose();
           }}
         >

@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
+import { useReplies } from "@/features/coach/replies";
 import { Paused, TalkToSomeone } from "@/features/help/help-provider";
 import { type Choice, isPattern, PLAYBOOK, type Side } from "@/lib/coach/playbook";
+import { timesToday, toughReply } from "@/lib/coach/replies";
 import { coachingPaused } from "@/lib/coach/safety";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
 import { useHelp } from "@/lib/help-context";
 import type { RecordOf } from "@/lib/records";
 import { useNow } from "@/lib/use-now";
+import { Again, Moment, ReplyPage } from "./reply";
 import { type Saved, useCoach } from "./use-coach";
 import { About, Entry, Feel, LetGo, Outcome, Plan, Planned, Step, WaysOut, Win, Write } from "./views";
 import type { Start } from "./write-provider";
@@ -18,7 +21,11 @@ type Check = RecordOf<"mood_checks">;
 type View =
   | { at: "write" }
   | { at: "feel"; side: Side }
-  | { at: "step"; id: string; then: "ways" | "close" }
+  /** `next` is what comes after the 30 seconds. Nothing, after a tap without words. */
+  | { at: "step"; id: string; next: View | null }
+  /** Gemini's reply, or a few seconds of waiting for it. */
+  | { at: "reply"; id: string; maybe: Saved["maybe"]; until: number }
+  | { at: "again"; id: string; times: number }
   | { at: "about"; id: string; maybe: Saved["maybe"] }
   | { at: "ways"; id: string }
   | { at: "plan"; id: string; choice: "say" | "do" }
@@ -30,9 +37,11 @@ type View =
   | { at: "outcome"; id: string };
 
 /** Advice. None of it on a day with a private entry. */
-const ADVICE: View["at"][] = ["step", "about", "ways", "plan", "win"];
+const ADVICE: View["at"][] = ["step", "reply", "again", "about", "ways", "plan", "win"];
 /** Where he may need a person more than a playbook. */
-const HARD: View["at"][] = ["step", "about", "ways"];
+const HARD: View["at"][] = ["step", "reply", "again", "about", "ways"];
+/** How long he waits for a reply, from the moment his words are saved. */
+const WAIT_MS = 8_000;
 
 const first = (start: Start, checks: Check[], situations: RecordOf<"situations">[]): View | null => {
   if (start.kind === "write") return { at: "write" };
@@ -42,15 +51,17 @@ const first = (start: Start, checks: Check[], situations: RecordOf<"situations">
     return opened ? { at: "entry", id: start.id, opened } : null;
   }
   if (start.kind === "outcome") return { at: "outcome", id: start.id };
-  return { at: "ways", id: situations.find((s) => s.id === start.id)?.mood_check_id ?? "" };
+  const id = situations.find((s) => s.id === start.id)?.mood_check_id ?? "";
+  return toughReply(checks.find((c) => c.id === id)) ? { at: "reply", id, maybe: [], until: 0 } : { at: "ways", id };
 };
 
 export function WriteDialog({ start, onClose }: { start: Start | null; onClose(): void }) {
   const situations = useRecords("situations");
   const checks = useRecords("mood_checks");
-  const { put } = useStore();
+  const { all, put } = useStore();
   const { timeZone } = useSettings();
   const { change, keepOpen } = useCoach();
+  const replies = useReplies();
   const help = useHelp();
   const now = useNow();
   const paused = !!now && coachingPaused(now, timeZone, checks);
@@ -70,14 +81,35 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
         : undefined;
   const pattern = isPattern(check?.review?.pattern) ? check.review.pattern : null;
 
-  function saved({ id, what, pattern, maybe, strong }: Saved) {
+  /** Gemini's page if it is here or may come in time, else the app's own. */
+  function reply(id: string, maybe: Saved["maybe"], until: number): View {
+    const now = all("mood_checks").find((c) => c.id === id);
+    if (toughReply(now) || replies.waiting(id)) return { at: "reply", id, maybe, until };
+    return own(id, maybe);
+  }
+  /** The app's own page. It asks what the entry is about only when nobody knows. */
+  function own(id: string, maybe: Saved["maybe"]): View {
+    const about = all("mood_checks").find((c) => c.id === id)?.review;
+    return about?.pattern || about?.told ? { at: "ways", id } : { at: "about", id, maybe };
+  }
+
+  function saved({ id, record, what, pattern, maybe, strong }: Saved) {
+    const times = what === "tough" ? timesToday(all("mood_checks"), record) : 0;
+    const comes = replies.start(record, { dangerOnly: times >= 3 });
     if (what === "good" || what === "kept") return onClose();
     if (what === "help") return help.show();
     if (what === "paused") return setView({ at: "paused" });
     if (what === "win") return setView({ at: "win", id });
-    if (!pattern) return setView({ at: "about", id, maybe });
+    const next: View =
+      times >= 3
+        ? { at: "again", id, times }
+        : comes
+          ? { at: "reply", id, maybe, until: Date.now() + WAIT_MS }
+          : pattern
+            ? { at: "ways", id }
+            : { at: "about", id, maybe };
     // Shaken? Steady the body first.
-    setView(strong ? { at: "step", id, then: "ways" } : { at: "ways", id });
+    setView(strong && next.at !== "about" ? { at: "step", id, next } : next);
   }
 
   async function choose(choice: Choice, entry: Check) {
@@ -105,7 +137,7 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
             <Feel
               side={view.side}
               onWrite={() => setView({ at: "write" })}
-              onPicked={({ id }) => (view.side === "good" ? onClose() : setView({ at: "step", id, then: "close" }))}
+              onPicked={({ id }) => (view.side === "good" ? onClose() : setView({ at: "step", id, next: null }))}
             />
           ),
         };
@@ -142,7 +174,36 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
       case "step":
         return {
           title: "Try this for 30 seconds",
-          body: <Step check={check} onDone={() => (view.then === "close" ? onClose() : setView({ at: "ways", id }))} />,
+          body: (
+            <Step
+              check={check}
+              onDone={() => {
+                const { next } = view;
+                if (!next) onClose();
+                else setView(next.at === "reply" ? reply(id, next.maybe, next.until) : next);
+              }}
+            />
+          ),
+        };
+      case "reply": {
+        const here = toughReply(check);
+        const giveUp = () => setView(own(id, view.maybe));
+        if (!here)
+          return {
+            title: "One moment",
+            body: <Moment waiting={replies.waiting(id)} until={view.until} onGiveUp={giveUp} />,
+          };
+        return {
+          title: check.emotion ?? here.feeling,
+          body: (
+            <ReplyPage check={check} reply={here} onChoose={(c) => choose(c, check)} onMissed={giveUp} onClose={onClose} />
+          ),
+        };
+      }
+      case "again":
+        return {
+          title: heard,
+          body: <Again check={check} times={view.times} onChoose={(c) => choose(c, check)} onClose={onClose} />,
         };
       case "ways":
         return { title: heard, body: <WaysOut check={check} onChoose={(c) => choose(c, check)} onClose={onClose} /> };
@@ -155,6 +216,7 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
                 key={view.choice}
                 situation={situation}
                 pattern={pattern}
+                idea={toughReply(check)?.way === view.choice ? toughReply(check)!.words : undefined}
                 choice={view.choice}
                 onSaved={() => setView({ at: "planned", id })}
               />

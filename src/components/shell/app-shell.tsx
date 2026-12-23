@@ -1,6 +1,7 @@
 "use client";
 
 import { CoachProvider } from "@/features/coach/coach-provider";
+import { RepliesProvider } from "@/features/coach/replies";
 import { GrowthScreen } from "@/features/growth/growth-screen";
 import { MeScreen } from "@/features/me/me-screen";
 import { TodayScreen } from "@/features/today/today-screen";
@@ -49,15 +50,17 @@ function Frame({ initialTab }: { initialTab: Tab }) {
     <TabProvider initialTab={initialTab}>
       <HelpProvider>
         <CoachProvider>
-          <WriteProvider>
-            <div className="lg:flex">
-              <Sidebar />
-              <main className="min-w-0 flex-1 pb-[calc(124px+env(safe-area-inset-bottom))] lg:pb-16">
-                <Screens />
-              </main>
-            </div>
-            <Dock />
-          </WriteProvider>
+          <RepliesProvider>
+            <WriteProvider>
+              <div className="lg:flex">
+                <Sidebar />
+                <main className="min-w-0 flex-1 pb-[calc(124px+env(safe-area-inset-bottom))] lg:pb-16">
+                  <Screens />
+                </main>
+              </div>
+              <Dock />
+            </WriteProvider>
+          </RepliesProvider>
         </CoachProvider>
       </HelpProvider>
     </TabProvider>

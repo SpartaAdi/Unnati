@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { LongText } from "@/components/ui/long-text";
 import { useGemini } from "@/features/coach/coach-provider";
+import { useReplies } from "@/features/coach/replies";
 import type { As } from "@/features/write/use-coach";
 import { Paused } from "@/features/help/help-provider";
 import { aside, Feel, Write } from "@/features/write/views";
@@ -54,6 +55,7 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
   const { timeZone } = useSettings();
   const help = useHelp();
   const gemini = useGemini();
+  const replies = useReplies();
   const now = useNow();
   const paused = !!now && coachingPaused(now, timeZone, all);
   const { put } = useStore();
@@ -101,7 +103,12 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
             draftKey="evening"
             label="Anything left to say about it?"
             as={as}
-            onSaved={({ what, record }) => (what === "help" ? help.show() : toGood(record))}
+            onSaved={({ what, record }) => {
+              // The evening goes on. The reply is under the entry when it comes.
+              replies.start(record);
+              if (what === "help") help.show();
+              else toGood(record);
+            }}
             onFeel={(side) => setStep({ at: "feel", side })}
           />
           <Skip onSkip={() => toGood()} />
