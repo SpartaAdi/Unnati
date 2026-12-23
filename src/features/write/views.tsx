@@ -23,22 +23,34 @@ import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { addDays, localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
 import { linkedTo } from "@/lib/situations";
-import { type Saved, useCoach } from "./use-coach";
+import { type As, type Saved, useCoach } from "./use-coach";
 
 type Check = RecordOf<"mood_checks">;
 type Situation = RecordOf<"situations">;
 
 export const feelingOptions = (side: Side) => FEELINGS[side].map((f) => [f, f] as const);
 const patternOptions = (keys: readonly Pattern[]) => keys.map((key) => [key, PLAYBOOK[key].name] as const);
-const aside = "min-h-11 font-semibold text-muted underline-offset-4 hover:underline";
+export const aside = "min-h-11 font-semibold text-muted underline-offset-4 hover:underline";
 
 /** The one box. The button that saves also says how it felt. */
-export function Write({ onSaved, onFeel }: { onSaved(saved: Saved): void; onFeel(side: Side): void }) {
+export function Write({
+  onSaved,
+  onFeel,
+  draftKey = "write",
+  label = "Say it your way, or just tap how it feels.",
+  as,
+}: {
+  onSaved(saved: Saved): void;
+  onFeel(side: Side): void;
+  draftKey?: string;
+  label?: string;
+  as?: As;
+}) {
   const { save, understand } = useCoach();
   return (
     <LongText
-      draftKey="write"
-      label="Say it your way, or just tap how it feels."
+      draftKey={draftKey}
+      label={label}
       onReturn={(text) => {
         // Return again confirms, so the keyboard alone never decides how it felt.
         const side = understand(text, null).side ?? "good";
@@ -47,21 +59,31 @@ export function Write({ onSaved, onFeel }: { onSaved(saved: Saved): void; onFeel
       buttons={({ submit, empty, tooLong }) => (
         <SideButtons
           disabled={tooLong}
-          onPick={(side) => (empty ? onFeel(side) : submit(async (text) => onSaved(await save(text, side))))}
+          onPick={(side) => (empty ? onFeel(side) : submit(async (text) => onSaved(await save(text, side, undefined, as))))}
         />
       )}
     />
   );
 }
 
-export function Feel({ side, onPicked, onWrite }: { side: Side; onPicked(id: string): void; onWrite(): void }) {
+export function Feel({
+  side,
+  onPicked,
+  onWrite,
+  as,
+}: {
+  side: Side;
+  onPicked(id: string): void;
+  onWrite(): void;
+  as?: As;
+}) {
   const { tap } = useCoach();
   return (
     <>
       <Picks
         label="Feeling"
         options={feelingOptions(side)}
-        onPick={async (feeling) => onPicked(await tap(side, feeling))}
+        onPick={async (feeling) => onPicked(await tap(side, feeling, as))}
       />
       <button type="button" onClick={onWrite} className={`mt-6 ${aside}`}>
         Write about it

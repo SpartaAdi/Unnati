@@ -19,6 +19,8 @@ it("offers the morning card as soon as he is up, until it is read", () => {
   expect(plan("07:10", { card: "new" }).open).toBe("morning");
   expect(plan("10:05", { card: "new" }).open).toBe("morning");
   expect(plan("10:05", { card: "done" }).open).toBe("check");
+  // Unread by noon: the day has moved on.
+  expect(plan("12:00", { card: "new" }).open).toBe("check");
 });
 it("is quiet after a check-in, until the next time", () => {
   expect(plan("12:00", { checks: ["10:10"] })).toEqual({ open: null, next: "2 pm" });

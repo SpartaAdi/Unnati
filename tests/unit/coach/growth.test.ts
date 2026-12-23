@@ -1,0 +1,60 @@
+import { expect, it } from "vitest";
+import { carried, daySummary } from "@/lib/coach/tally";
+import { bandLine, firstPillar, startSprint } from "@/lib/coach/sprint";
+import { check, situation } from "./make";
+
+const TODAY = "2026-12-21";
+const closed = (day: string, hours: number) =>
+  situation({
+    local_date: day,
+    created_at: `${day}T06:00:00Z`,
+    status: "closed",
+    choice: "say",
+    closed_at: new Date(Date.parse(`${day}T06:00:00Z`) + hours * 3_600_000).toISOString(),
+  });
+
+it("measures how long things stay with him, against the two weeks before", () => {
+  const now = [closed("2026-12-20", 2), closed("2026-12-19", 30), closed("2026-12-15", 4)];
+  const before = [closed("2026-12-02", 20), closed("2026-12-03", 26), closed("2026-12-01", 50)];
+  expect(carried([...now, ...before], TODAY)).toEqual({ hours: 4, before: 26 });
+  expect(carried(now, TODAY)).toEqual({ hours: 4, before: null });
+  expect(carried(now.slice(1), TODAY)).toBeNull(); // two are too few to say anything
+  // Private ones, and ones marked "nothing to do", do not count.
+  expect(carried([...now.slice(1), { ...now[0], choice: null }], TODAY)).toBeNull();
+  expect(carried([...now.slice(1), { ...now[0], is_private: true }], TODAY)).toBeNull();
+});
+
+it("sums up a day in one line", () => {
+  expect(daySummary([])).toBe("Nothing written today, and that's fine.");
+  expect(daySummary([check({ side: "good" })])).toBe("1 good.");
+  expect(daySummary([check({ side: "good" }), check({}, { pattern: "unheard" }), check({}, { pattern: "unheard" })])).toBe(
+    "1 good, 2 tough. Not heard came up twice.",
+  );
+  expect(daySummary([check({}, { pattern: "unfair" }), check({ is_private: true })])).toBe("2 tough.");
+});
+
+it("starts with health, unless health is steady", () => {
+  expect(firstPillar({ health: 5, relationships: 2, career: 8, money: 9 })).toBe("health");
+  expect(firstPillar({ health: 8, relationships: 6, career: 4, money: 9 })).toBe("career");
+});
+
+it("has a line for every point on every slider", () => {
+  for (const pillar of ["health", "relationships", "career", "money"] as const) {
+    const lines = Array.from({ length: 11 }, (_, n) => bandLine(pillar, n));
+    expect(new Set(lines).size).toBe(4);
+    expect(lines[3]).toBe(lines[0]);
+    expect(lines[4]).not.toBe(lines[3]);
+    expect(lines[7]).not.toBe(lines[6]);
+    expect(lines[9]).toBe(lines[10]);
+  }
+});
+
+it("writes a 30-day plan from three taps", () => {
+  const plan = startSprint({ pillar: "career", patterns: ["unheard", "replaying"], result: "Calm in every review", today: TODAY, number: 2 });
+  expect(plan).toMatchObject({ number: 2, pillar: "career", starts_on: TODAY, ends_on: "2027-01-19", status: "active" });
+  expect(plan.feeling_shifts).toEqual([
+    { from: "unheard", to: "Grounded", how: "If someone cuts me off or won't agree, I pause, and say: let me finish this point." },
+    expect.objectContaining({ from: "replaying" }),
+  ]);
+  expect(plan.belief_shifts?.[0]).toEqual({ from: "If they don't agree, I failed.", to: "My job is to be clear. They can decide." });
+});

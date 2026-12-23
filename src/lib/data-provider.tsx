@@ -11,7 +11,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { canStore, forgetSession, getClient, lastUser, signInWith, USER_KEY } from "./auth/session";
-import { DEFAULT_TIME_ZONE, isTimeZone } from "./day";
+import { DEFAULT_TIME_ZONE, isTimeZone, type LocalDate } from "./day";
 import type { RecordOf, TableName } from "./records";
 import { draftNames } from "./store/drafts";
 import { dayId, openStore, type LocalStore } from "./store/local-store";
@@ -177,6 +177,19 @@ export function useStore(): Pick<LocalStore, "put" | "remove" | "isDeleted"> {
       isDeleted: (table, id) => open?.store.isDeleted(table, id) ?? false,
     };
   }, [open]);
+}
+
+/** Saves the one row of a day. Two devices offline on the same day still end up with one. */
+export function usePutDay() {
+  const userId = useContext(OpenContext)?.userId;
+  const { put } = useStore();
+  return useCallback(
+    async <T extends "daily_cards" | "evenings">(table: T, date: LocalDate, fields: Partial<RecordOf<T>>) => {
+      if (!userId) throw new Error("Not signed in");
+      return put(table, { ...fields, id: await dayId(userId, table, date), local_date: date } as Partial<RecordOf<T>>);
+    },
+    [userId, put],
+  );
 }
 
 /** The one row of settings, the same on every device. */

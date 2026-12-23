@@ -66,3 +66,9 @@ export function timeLabel(at: Date, timeZone: string): string {
   const [hour, half] = hourLabel(minutes).split(" ");
   return `${hour}:${String(minutes % 60).padStart(2, "0")} ${half}`;
 }
+
+/** "Sunday 20 December" */
+export function dateLabel(date: LocalDate): string {
+  const at = new Date(`${date}T00:00:00Z`);
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(at);
+}

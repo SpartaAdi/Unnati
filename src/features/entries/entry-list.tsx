@@ -2,13 +2,16 @@
 
 import { useId, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
-import { GoodThingForm } from "@/features/good-thing/good-thing-form";
+import { NoteForm } from "@/features/notes/note-form";
 import { useWrite } from "@/features/write/write-provider";
 import { useRecords, useSettings } from "@/lib/data-provider";
 import { type LocalDate, timeLabel } from "@/lib/day";
 
-/** Everything he wrote on a day, newest first. A tap opens it. Shows nothing on a day without any. */
-export function EntryList({ date, title }: { date: LocalDate; title: string }) {
+/**
+ * Everything he wrote on a day, newest first. A tap opens it. Shows nothing on a day without any.
+ * `titled` is off where a button above already names the day.
+ */
+export function EntryList({ date, title, titled = true }: { date: LocalDate; title: string; titled?: boolean }) {
   const titleId = useId();
   const { timeZone } = useSettings();
   const { open } = useWrite();
@@ -28,7 +31,7 @@ export function EntryList({ date, title }: { date: LocalDate; title: string }) {
     <>
       {list.length > 0 && (
         <section aria-labelledby={titleId}>
-          <h2 id={titleId} className="text-xl font-semibold">
+          <h2 id={titleId} className={titled ? "text-xl font-semibold" : "sr-only"}>
             {title}
           </h2>
           <ul aria-labelledby={titleId} className="mt-2">
@@ -63,7 +66,7 @@ export function EntryList({ date, title }: { date: LocalDate; title: string }) {
         </section>
       )}
       <Dialog page open={!!good} onClose={() => setEditing(null)} title="One good thing">
-        {good && <GoodThingForm key={good.id} entry={good} onDone={() => setEditing(null)} />}
+        {good && <NoteForm key={good.id} table="good_things" entry={good} onDone={() => setEditing(null)} />}
       </Dialog>
     </>
   );

@@ -12,6 +12,9 @@ type Check = RecordOf<"mood_checks">;
 export type Review = NonNullable<Check["review"]>;
 const BLANK: Review = { pattern: null, place: null, strength: 1, step: null, lighter: null };
 
+/** What makes an evening entry different: it belongs to the evening's day, even after midnight. */
+export type As = Partial<Pick<Check, "source" | "local_date">>;
+
 export type Heard = "help" | "paused" | "good" | "win" | "tough";
 export interface Saved {
   id: string;
@@ -51,7 +54,7 @@ export function useCoach() {
     );
   }
 
-  async function save(note: string, side: Side, entry?: Check): Promise<Saved> {
+  async function save(note: string, side: Side, entry?: Check, as: As = {}): Promise<Saved> {
     const unsafe = soundsUnsafe(note);
     const paused = coachingPaused(new Date(), timeZone, checks);
     const seen = understand(note, side, entry?.id);
@@ -60,6 +63,7 @@ export function useCoach() {
       note,
       emotion: unsafe ? null : seen.feeling,
       source: entry?.source ?? ("check" as const),
+      ...as,
       is_private: unsafe,
       review: unsafe ? null : { ...BLANK, pattern: seen.pattern, place: seen.place, strength: seen.strength },
     };
@@ -85,8 +89,15 @@ export function useCoach() {
   }
 
   /** Three taps and no words. */
-  async function tap(side: Side, feeling: Feeling): Promise<string> {
-    const { id } = await put("mood_checks", { side, emotion: feeling, source: "check", is_private: false, review: BLANK });
+  async function tap(side: Side, feeling: Feeling, as: As = {}): Promise<string> {
+    const { id } = await put("mood_checks", {
+      side,
+      emotion: feeling,
+      source: "check",
+      is_private: false,
+      review: BLANK,
+      ...as,
+    });
     return id;
   }
 

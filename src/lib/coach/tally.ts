@@ -136,3 +136,36 @@ export function tomorrow(input: {
     focus: pattern ? planFor(pattern, sprint) : "If something bothers me, I say one calm sentence the same day.",
   };
 }
+
+const ENOUGH_TO_SAY = 3;
+
+/**
+ * How many hours something hard usually stays with him before it is closed, in the last two weeks
+ * and in the two weeks before. The one number this app is for.
+ */
+export function carried(situations: Situation[], today: LocalDate): { hours: number; before: number | null } | null {
+  const middle = (from: LocalDate, to: LocalDate) => {
+    const hours = situations
+      .filter((s) => s.choice && s.closed_at && !s.is_private && s.local_date > from && s.local_date <= to)
+      .map((s) => (Date.parse(s.closed_at!) - Date.parse(s.created_at)) / 3_600_000)
+      .sort((a, b) => a - b);
+    return hours.length < ENOUGH_TO_SAY ? null : hours[Math.floor(hours.length / 2)];
+  };
+  const start = addDays(today, -WINDOW);
+  const hours = middle(start, today);
+  return hours === null ? null : { hours, before: middle(addDays(start, -WINDOW), start) };
+}
+
+/** "2 good, 1 tough. Not heard came up twice." */
+export function daySummary(checks: Check[]): string {
+  if (!checks.length) return "Nothing written today, and that's fine.";
+  const count = (side: Check["side"]) => checks.filter((c) => c.side === side).length;
+  const sides = [count("good") && `${count("good")} good`, count("tough") && `${count("tough")} tough`].filter(Boolean);
+  const times = new Map<Pattern, number>();
+  for (const { review, is_private } of checks) {
+    if (!is_private && isPattern(review?.pattern)) times.set(review.pattern, (times.get(review.pattern) ?? 0) + 1);
+  }
+  const [most] = [...times].sort((a, b) => b[1] - a[1]);
+  const again = most && most[1] > 1 ? ` ${PLAYBOOK[most[0]].name} came up ${most[1] === 2 ? "twice" : `${most[1]} times`}.` : "";
+  return `${sides.join(", ")}.${again}`;
+}
