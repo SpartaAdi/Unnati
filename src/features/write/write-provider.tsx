@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Side } from "@/lib/coach/playbook";
+import { useTab } from "@/components/shell/tab-context";
 import { CleanDrafts } from "./clean-drafts";
 import { WriteDialog } from "./write-dialog";
 
@@ -25,6 +26,7 @@ const typing = (target: EventTarget | null) =>
 export function WriteProvider({ children }: { children: React.ReactNode }) {
   const [start, setStart] = useState<Start | null>(null);
   const open = useCallback((next: Start) => setStart(next), []);
+  const { go } = useTab();
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -45,6 +47,18 @@ export function WriteProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the page is static, so only the browser knows the address
     setStart({ kind: "write" });
   }, []);
+
+  // A tap on a reminder while the app is already open. If he is in the middle of something, that comes first.
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = ({ data }: MessageEvent<{ open?: string } | null>) => {
+      if ((data?.open !== "/pulse" && data?.open !== "/today") || document.querySelector("dialog[open]")) return;
+      go("today");
+      if (data.open === "/pulse") setStart({ kind: "write" });
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [go]);
 
   const value = useMemo(() => ({ open }), [open]);
   return (

@@ -1,5 +1,5 @@
 /**
- * Lets the app open without waiting for the network.
+ * Lets the app open without waiting for the network, and shows the reminders.
  * One cache per version, each complete: all five addresses and every file they need.
  */
 const PREFIX = "unnati-v2-";
@@ -24,6 +24,48 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate" && PAGES.includes(url.pathname)) event.respondWith(page(event, url.pathname));
   else if (url.pathname.startsWith(FILES)) event.respondWith(file(request));
 });
+
+self.addEventListener("push", (event) => event.waitUntil(remind(event.data)));
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(openApp(event.notification.data?.path ?? "/today"));
+});
+
+/** The address a reminder may open. */
+const DOORS = ["/pulse", "/today"];
+
+async function remind(data) {
+  const { title = "Unnati", body = "", navigate } = read(data);
+  // iPhone would keep the older banner next to the new one.
+  for (const old of await self.registration.getNotifications()) old.close();
+  await self.registration.showNotification(title, {
+    body,
+    lang: "en",
+    tag: "unnati",
+    renotify: true,
+    icon: "/icons/icon-192.png",
+    data: { path: DOORS.find((path) => navigate?.endsWith(path)) ?? "/today" },
+  });
+}
+
+/** A message that can't be read must still show something, or the phone stops delivering them. */
+function read(data) {
+  try {
+    return data.json().notification ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** An open window is asked to show the right place, so nothing in it is loaded again. */
+async function openApp(path) {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const app = windows.find((w) => w.focused) ?? windows.find((w) => w.visibilityState === "visible") ?? windows[0];
+  if (!app) return self.clients.openWindow(path);
+  await app.focus().catch(() => {});
+  app.postMessage({ open: path });
+}
 
 /** The network if it is quick, otherwise the saved copy. A late reply still brings in a new version. */
 async function page(event, path) {
