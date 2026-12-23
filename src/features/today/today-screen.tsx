@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Corner, UnderCover } from "@/components/shell/corner";
 import { Skyline } from "@/components/skyline";
 import { Button } from "@/components/ui/button";
 import { SideButtons } from "@/components/ui/side-buttons";
@@ -8,6 +9,7 @@ import { EntryList } from "@/features/entries/entry-list";
 import { TalkToSomeone } from "@/features/help/help-provider";
 import { useWrite } from "@/features/write/write-provider";
 import { coachingPaused } from "@/lib/coach/safety";
+import { useCovered } from "@/lib/cover";
 import { useRecords, useSettings } from "@/lib/data-provider";
 import { addDays, dayAndHour, eveningDate, type LocalDate, localDate, localMinutes } from "@/lib/day";
 import type { Mark } from "@/lib/ridge";
@@ -56,6 +58,7 @@ export function TodayScreen() {
   const now = useNow();
   const { timeZone } = useSettings();
   const checks = useRecords("mood_checks");
+  const covered = useCovered();
   const today = now && localDate(now, timeZone);
 
   const marks = (day: string): Mark[] =>
@@ -65,12 +68,13 @@ export function TodayScreen() {
 
   return (
     <>
-      <Skyline days={today ? [0, 1, 2].map((back) => marks(addDays(today, -back))) : []}>
+      <Skyline covered={covered} days={today && !covered ? [0, 1, 2].map((back) => marks(addDays(today, -back))) : []}>
         <h1 className="min-h-[1.25em] px-6 pt-[calc(env(safe-area-inset-top)+40px)] text-[34px] font-bold leading-tight lg:px-14 lg:pt-12 lg:text-5xl">
           {now && dayAndHour(now, timeZone)}
         </h1>
+        <Corner tab="today" />
       </Skyline>
-      {now && today && <Day now={now} today={today} />}
+      <UnderCover className="mx-auto max-w-6xl px-6 lg:px-14 lg:pt-6">{now && today && <Day now={now} today={today} />}</UnderCover>
     </>
   );
 }
@@ -99,7 +103,7 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
   // From the first day until he closes it. After midnight the new day has not begun yet.
   const forToday = open !== "morning" && !restful && evening === today && !paused;
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-6 lg:grid-cols-[65fr_35fr] lg:gap-14 lg:px-14 lg:pt-6">
+    <div className="grid gap-10 lg:grid-cols-[65fr_35fr] lg:gap-14">
       <div className="flex min-w-0 flex-col gap-8">
         <WelcomeBack today={today} />
         {/* First, so that Done is in reach without scrolling. */}

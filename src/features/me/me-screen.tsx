@@ -9,7 +9,7 @@ import { TimeZone } from "./time-zone";
 
 export function MeScreen() {
   return (
-    <Page title="Me">
+    <Page tab="me">
       <div className="flex flex-col items-start gap-10">
         <MyProgress />
         <Reminders />

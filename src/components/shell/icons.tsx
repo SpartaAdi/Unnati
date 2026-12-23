@@ -1,6 +1,6 @@
 import type { Tab } from "@/lib/tabs";
 
-const PATHS: Record<Tab | "plus" | "close", React.ReactNode> = {
+const PATHS: Record<Tab | "plus" | "close" | "help" | "eye" | "covered", React.ReactNode> = {
   today: (
     <>
       <circle cx="12" cy="12" r="4" />
@@ -15,6 +15,21 @@ const PATHS: Record<Tab | "plus" | "close", React.ReactNode> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.6a2.5 2.5 0 1 1 3.7 2.2c-.8.5-1.3 1-1.3 2M12 16.9v.1" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  covered: (
+    <path d="M4 4l16 16M9.9 5.7A9 9 0 0 1 12 5.5c6 0 9.500 6.500 9.500 6.500a16 16 0 0 1-3 3.700M6.500 7.200A16 16 0 0 0 2.500 12S6 18.500 12 18.500a9 9 0 0 0 4.400-1.200M10 10a3 3 0 0 0 4 4" />
+  ),
   close: <path d="m6 6 12 12M18 6 6 18" />,
 };
 

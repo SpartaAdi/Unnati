@@ -30,7 +30,7 @@ function describe(marks: Mark[]) {
 }
 
 /** `days` is newest first. Today is the front line; the two days before stand behind it. */
-export function Skyline({ days, children }: { days: Mark[][]; children?: React.ReactNode }) {
+export function Skyline({ days, covered, children }: { days: Mark[][]; covered?: boolean; children?: React.ReactNode }) {
   const today = days[0] ?? [];
   const reduced = useReducedMotion();
   const path = useRef<SVGPathElement>(null);
@@ -69,7 +69,7 @@ export function Skyline({ days, children }: { days: Mark[][]; children?: React.R
         </svg>
       ))}
       <div className="absolute inset-x-0 bottom-[10%] h-[16%] bg-mid" />
-      <div role="img" aria-label={describe(today)} className="absolute inset-x-0 -bottom-[7%] h-[55%]">
+      <div role="img" aria-label={covered ? "Covered" : describe(today)} className="absolute inset-x-0 -bottom-[7%] h-[55%]">
         <svg
           aria-hidden="true"
           viewBox={`0 0 ${BOX.width} ${BOX.height}`}

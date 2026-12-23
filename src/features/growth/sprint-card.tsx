@@ -81,7 +81,7 @@ function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: nu
           </li>
         ))}
       </ul>
-      {scores && (
+      {scores && !over && (
         <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-soft pt-5 sm:grid-cols-4">
           {PILLAR_KEYS.map((key) => (
             <div key={key}>

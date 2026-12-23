@@ -22,7 +22,7 @@ export function GrowthScreen() {
   const { timeZone } = useSettings();
   const today = now && localDate(now, timeZone);
   return (
-    <Page title="Growth">
+    <Page tab="growth">
       {today && (
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
           <div className="flex min-w-0 flex-col gap-10">

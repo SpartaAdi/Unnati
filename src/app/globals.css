@@ -73,6 +73,16 @@
   }
 }
 
+/* The eye. Unlayered, so no utility can bring anything back. */
+[data-cover-note],
+[data-covered] [data-under-cover] {
+  display: none;
+}
+
+[data-covered] [data-cover-note] {
+  display: block;
+}
+
 /* About two fifths of the screen. On iPhone it makes room while you write. */
 .skyline {
   height: 40svh;
