@@ -20,6 +20,7 @@ import { OpenList } from "./open-list";
 import { StartHere } from "./start-here";
 import { useCard, useCardDone } from "./use-card";
 import { LevelLine, WeekLine, WelcomeBack } from "./lines";
+import { TakeAMoment } from "./take-a-moment";
 
 const CARD = "rounded-[28px] border border-ink/10 p-6";
 
@@ -108,6 +109,7 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
         {forToday && <ForToday date={today} />}
         {open === "check" && <CheckCard minutes={localMinutes(now, timeZone)} times={times} />}
         {!open && <p className="text-muted">{night ? "Day closed. Rest well." : `Next check-in at ${next}`}</p>}
+        <TakeAMoment date={evening} bare={paused} />
         <WeekLine />
         {!paused && <LevelLine />}
         <OpenList now={now} today={today} quiet={paused} />
