@@ -89,7 +89,7 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
             <Feel
               side={view.side}
               onWrite={() => setView({ at: "write" })}
-              onPicked={(id) => (view.side === "good" ? onClose() : setView({ at: "step", id, then: "close" }))}
+              onPicked={({ id }) => (view.side === "good" ? onClose() : setView({ at: "step", id, then: "close" }))}
             />
           ),
         };

@@ -73,7 +73,7 @@ export function Feel({
   as,
 }: {
   side: Side;
-  onPicked(id: string): void;
+  onPicked(entry: Check): void;
   onWrite(): void;
   as?: As;
 }) {

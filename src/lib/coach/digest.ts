@@ -1,0 +1,137 @@
+/**
+ * What Gemini gets: counts, and labels from this app's own lists. Never a word he wrote.
+ * The free tier may use what it is sent, and people may read it. So the shape is closed on both ends:
+ * `digest` can only make this, and the server refuses anything else.
+ */
+import { addDays, type LocalDate } from "../day";
+import type { Pillar, RecordOf } from "../records";
+import { FEELINGS, isPattern, isStep, type Pattern, type Place, PLAYBOOK, type Step, STEPS } from "./playbook";
+import { PILLAR_KEYS, PILLARS, sprintDay } from "./sprint";
+import { carried, topPatterns, whatHelps, WINDOW } from "./tally";
+
+export interface Digest {
+  good: number;
+  tough: number;
+  today: { good: number; tough: number };
+  came_up: { pattern: Pattern; times: number; handled: number; place: Place | null }[];
+  feelings: string[];
+  lighter: Step[];
+  open: number;
+  /** Hours from writing something down to closing it, lately and in the two weeks before. */
+  hours: number | null;
+  hours_before: number | null;
+  pillar: Pillar | null;
+  day: number | null;
+}
+
+const MOST = 3;
+const BIG = 9_999;
+const LABELS: readonly string[] = [...FEELINGS.good, ...FEELINGS.tough];
+
+export function digest(input: {
+  checks: RecordOf<"mood_checks">[];
+  situations: RecordOf<"situations">[];
+  sprint: Pick<RecordOf<"sprints">, "pillar" | "starts_on"> | null;
+  date: LocalDate;
+}): Digest {
+  const { sprint, date } = input;
+  const from = addDays(date, 1 - WINDOW);
+  const checks = input.checks.filter((c) => !c.is_private && c.local_date >= from && c.local_date <= date);
+  const count = (side: "good" | "tough", day?: LocalDate) =>
+    checks.filter((c) => c.side === side && (!day || c.local_date === day)).length;
+  const felt = new Map<string, number>();
+  for (const { emotion } of checks) {
+    if (emotion && LABELS.includes(emotion)) felt.set(emotion, (felt.get(emotion) ?? 0) + 1);
+  }
+  const stay = carried(input.situations, date);
+  const whole = (n: number | null | undefined) => (n == null ? null : Math.min(BIG, Math.max(1, Math.round(n))));
+  return {
+    good: count("good"),
+    tough: count("tough"),
+    today: { good: count("good", date), tough: count("tough", date) },
+    came_up: topPatterns(checks, date)
+      .slice(0, MOST)
+      .map(({ pattern, count: times, handled, place }) => ({ pattern, times, handled, place })),
+    feelings: [...felt].sort((a, b) => b[1] - a[1]).slice(0, MOST).map(([label]) => label),
+    lighter: whatHelps(checks).filter((s) => s.helped * 2 > s.tried).slice(0, 2).map((s) => s.step),
+    open: input.situations.filter((s) => s.status === "open" && !s.is_private).length,
+    hours: whole(stay?.hours),
+    hours_before: whole(stay?.before),
+    pillar: sprint?.pillar ?? null,
+    day: sprint?.starts_on ? Math.min(BIG, Math.max(1, sprintDay(sprint.starts_on, date))) : null,
+  };
+}
+
+/** The exact text Gemini reads. "What Gemini gets" shows him the same lines. */
+export function digestLines(d: Digest): string[] {
+  const times = (n: number) => (n === 1 ? "once" : `${n} times`);
+  const hours = (n: number) => `${n} ${n === 1 ? "hour" : "hours"}`;
+  return [
+    `Last ${WINDOW} days: ${d.good} good, ${d.tough} tough.`,
+    `Today: ${d.today.good} good, ${d.today.tough} tough.`,
+    ...d.came_up.map(
+      (c) =>
+        `${PLAYBOOK[c.pattern].name}: ${times(c.times)}${c.place ? `, mostly at ${c.place}` : ""}${c.handled ? `, handled well ${times(c.handled)}` : ""}.`,
+    ),
+    d.feelings.length > 0 && `Felt most: ${d.feelings.join(", ")}.`,
+    d.lighter.length > 0 && `What makes it lighter: ${d.lighter.map((s) => STEPS[s].name.toLowerCase()).join(", ")}.`,
+    `Still open: ${d.open}.`,
+    d.hours !== null &&
+      `Hard things stay open for about ${hours(d.hours)}.${d.hours_before === null ? "" : ` Before, it was ${hours(d.hours_before)}.`}`,
+    d.pillar && `Working on: ${PILLARS[d.pillar].name}${d.day ? `, day ${d.day} of 30` : ""}.`,
+  ].filter((line): line is string => !!line);
+}
+
+type Row = Record<string, unknown>;
+const isRow = (v: unknown): v is Row => typeof v === "object" && v !== null && !Array.isArray(v);
+const hasOnly = (row: Row, keys: string[]) =>
+  Object.keys(row).length === keys.length && keys.every((k) => Object.hasOwn(row, k));
+const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= BIG;
+const isCountOrNull = (v: unknown) => v === null || isCount(v);
+const isList = (v: unknown, max: number, ok: (item: unknown) => boolean) =>
+  Array.isArray(v) && v.length <= max && v.every(ok);
+
+/** For the server: a digest, or nothing. One unknown word or field and all of it is refused. */
+export function readDigest(value: unknown): Digest | null {
+  const ok =
+    isRow(value) &&
+    hasOnly(value, [
+      "good",
+      "tough",
+      "today",
+      "came_up",
+      "feelings",
+      "lighter",
+      "open",
+      "hours",
+      "hours_before",
+      "pillar",
+      "day",
+    ]) &&
+    [value.good, value.tough, value.open].every(isCount) &&
+    isRow(value.today) &&
+    hasOnly(value.today, ["good", "tough"]) &&
+    [value.today.good, value.today.tough].every(isCount) &&
+    isList(
+      value.came_up,
+      MOST,
+      (c) =>
+        isRow(c) &&
+        hasOnly(c, ["pattern", "times", "handled", "place"]) &&
+        isPattern(c.pattern) &&
+        isCount(c.times) &&
+        isCount(c.handled) &&
+        [null, "work", "home"].includes(c.place as string | null),
+    ) &&
+    isList(value.feelings, MOST, (f) => LABELS.includes(f as string)) &&
+    isList(value.lighter, 2, isStep) &&
+    [value.hours, value.hours_before, value.day].every(isCountOrNull) &&
+    (value.pillar === null || PILLAR_KEYS.includes(value.pillar as Pillar));
+  return ok ? (value as unknown as Digest) : null;
+}
+
+export interface Note {
+  /** A suggestion for tomorrow's one focus. */
+  focus: string;
+  note: string;
+}

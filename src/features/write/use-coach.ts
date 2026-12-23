@@ -18,6 +18,7 @@ export type As = Partial<Pick<Check, "source" | "local_date">>;
 export type Heard = "help" | "paused" | "good" | "win" | "tough";
 export interface Saved {
   id: string;
+  record: Check;
   what: Heard;
   /** Null when it could not tell. Then `maybe` has the patterns to choose from, the likeliest first. */
   pattern: Pattern | null;
@@ -75,6 +76,7 @@ export function useCoach() {
     const was = openFor(record.id);
     const done = (what: Heard): Saved => ({
       id: record.id,
+      record,
       what,
       pattern: seen.pattern,
       maybe: seen.maybe,
@@ -89,8 +91,8 @@ export function useCoach() {
   }
 
   /** Three taps and no words. */
-  async function tap(side: Side, feeling: Feeling, as: As = {}): Promise<string> {
-    const { id } = await put("mood_checks", {
+  async function tap(side: Side, feeling: Feeling, as: As = {}): Promise<Check> {
+    return put("mood_checks", {
       side,
       emotion: feeling,
       source: "check",
@@ -98,7 +100,6 @@ export function useCoach() {
       review: BLANK,
       ...as,
     });
-    return id;
   }
 
   async function change(entry: Check, next: { side?: Side; emotion?: string; review?: Partial<Review> }) {
