@@ -290,6 +290,24 @@ describe("volume and timing", () => {
     }
   });
 
+  it("syncs at once when he comes back just as a failing run ends", async () => {
+    const phone = await device();
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible" }));
+    vi.stubGlobal("window", new EventTarget());
+    try {
+      server.setMode("down");
+      phone.stop = phone.sync.start();
+      window.dispatchEvent(new Event("focus"));
+      await vi.waitFor(() => expect(phone.state()).toEqual(["offline", 0]), { interval: 1 });
+      server.setMode("ok");
+      await vi.waitFor(() => expect(phone.state()).toEqual(["synced", 0]), 2000);
+    } finally {
+      phone.stop();
+      phone.stop = () => {};
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("does not wait for the next retry when something new is written", async () => {
     const phone = await device();
     server.setMode("down");

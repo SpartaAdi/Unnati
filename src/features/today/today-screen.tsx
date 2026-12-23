@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { SideButtons } from "@/components/ui/side-buttons";
 import { EntryList } from "@/features/entries/entry-list";
 import { useWrite } from "@/features/write/write-provider";
+import { coachingPaused } from "@/lib/coach/safety";
 import { useRecords, useSettings } from "@/lib/data-provider";
 import { addDays, dayAndHour, eveningDate, hourLabel, type LocalDate, localDate, localMinutes } from "@/lib/day";
 import type { Mark } from "@/lib/ridge";
@@ -15,7 +16,7 @@ import { useNow } from "@/lib/use-now";
 import { EveningDialog } from "./evening";
 import { Focus, MorningCard } from "./morning";
 import { OpenList } from "./open-list";
-import { useCard } from "./use-card";
+import { useCard, useCardDone } from "./use-card";
 
 const CARD = "rounded-[28px] border border-ink/10 p-6";
 
@@ -95,14 +96,15 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
   const { timeZone } = useSettings();
   const checks = useRecords("mood_checks");
   const evenings = useRecords("evenings");
-  const { saved, worthShowing } = useCard(today);
+  const { worthShowing } = useCard(today);
+  const [cardDone, finishCard] = useCardDone(today);
   const evening = eveningDate(now, timeZone);
   const [closing, setClosing] = useState<LocalDate | null>(null);
   const { open, next } = todayPlan({
     now,
     timeZone,
     hasCard: worthShowing,
-    cardDone: !!saved?.done_at,
+    cardDone,
     checks: checks.filter((c) => c.local_date === today).map((c) => c.created_at),
     eveningDone: evenings.some((e) => e.local_date === evening),
   });
@@ -110,12 +112,12 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
   return (
     <div className="mx-auto grid max-w-6xl gap-10 px-6 lg:grid-cols-[65fr_35fr] lg:gap-14 lg:px-14 lg:pt-6">
       <div className="flex min-w-0 flex-col gap-8">
-        {open === "morning" && <MorningCard date={today} />}
+        {open === "morning" && <MorningCard date={today} onDone={finishCard} />}
         {open === "check" && <CheckCard minutes={localMinutes(now, timeZone)} />}
         {open === "evening" && <EveningCard onStart={() => setClosing(evening)} />}
         {!open && <p className="text-muted">{night ? "Day closed. Rest well." : `Next check-in at ${next}`}</p>}
         {open !== "morning" && !night && worthShowing && <Focus date={today} />}
-        <OpenList now={now} today={today} />
+        <OpenList now={now} today={today} quiet={coachingPaused(now, timeZone, checks)} />
         <OfferPlan />
       </div>
       <div className="min-w-0">

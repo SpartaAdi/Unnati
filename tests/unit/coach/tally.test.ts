@@ -66,6 +66,29 @@ describe("what keeps coming up", () => {
 });
 
 describe("tomorrow's card", () => {
+  it("goes by the evening before, whatever is written on its own day", () => {
+    const before = [check({ local_date: "2026-12-20" }, { pattern: "replaying" })];
+    const later = [1, 2, 3].map(() => check({ local_date: "2026-12-21" }, { pattern: "too_much", strength: 3 }));
+    const input = { ...none, today: "2026-12-20" };
+    const card = tomorrow({ ...input, checks: before });
+    expect(
+      tomorrow({
+        ...input,
+        checks: [...before, ...later],
+        goodThings: [good({ local_date: "2026-12-21", note: "Lunch today" })],
+        wins: [win({ local_date: "2026-12-21", note: "A win today" })],
+      }),
+    ).toEqual(card);
+  });
+
+  it("never brings back words that sound unsafe", () => {
+    const unsafe = "Nothing. I want to kill myself.";
+    expect(tomorrow({ ...none, goodThings: [good({ note: "Tea with my wife" }), good({ note: unsafe })] }).remember).toBe(
+      "Tea with my wife",
+    );
+    expect(JSON.stringify(tomorrow({ ...none, goodThings: [good({ note: unsafe })] }))).not.toContain("kill");
+  });
+
   const none = { checks: [], situations: [], wins: [], goodThings: [], sprint: null, today: TODAY };
 
   it("comes from the pattern that weighs most", () => {

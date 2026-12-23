@@ -51,7 +51,8 @@ export interface Phrase {
 
 /**
  * "cut _ off=3, frustrat~" and so on. `~` ends a word early, `_` is up to two words of any kind,
- * `=3` is the weight (2 if not given).
+ * `=3` is the weight (2 if not given). At the end, `!up/off` means not followed by one of these words,
+ * and `.` means the sentence ends here.
  */
 export function phrases(list: string): Phrase[] {
   return oneSpelling(list)
@@ -66,10 +67,12 @@ export function phrases(list: string): Phrase[] {
         .filter((word) => !FILLERS.has(word))
         .map((word) => {
           if (word === "_") return "(?:[^ |]+ ){0,2}";
+          if (word === ".") return "(?=\\||$)";
+          if (word.startsWith("!")) return `(?!(?:${word.slice(1).split("/").join("|")}) )`;
           const either = word.split("/").map((w) => (w.endsWith("~") ? `${w.slice(0, -1)}[^ ]*` : w));
           return `(?:${either.join("|")}) `;
         })
         .join("");
-      return { find: new RegExp(`(?<= )${source.replace(/ $/, "")}(?= )`, "gu"), weight: Number(weight ?? 2) };
+      return { find: new RegExp(`(?<= )${source}`, "gu"), weight: Number(weight ?? 2) };
     });
 }

@@ -49,6 +49,7 @@ export function Write({
   const { save, understand } = useCoach();
   return (
     <LongText
+      ownCheck
       draftKey={draftKey}
       label={label}
       onReturn={(text) => {
@@ -321,51 +322,10 @@ export function LetGo({ onClose }: { onClose(): void }) {
   );
 }
 
-/** Real help from people, on every day it is needed. Works offline. */
-export function Help({ onClose }: { onClose(): void }) {
-  const call = "flex min-h-14 items-center justify-center rounded-[28px] px-6 text-lg font-semibold";
-  return (
-    <>
-      <p className="text-lg">Please talk to someone now. Tele-MANAS is free, day and night, in many languages.</p>
-      <div className="mt-6 flex flex-col gap-3">
-        <a href="tel:14416" className={`${call} bg-action text-on-action`}>
-          Call Tele-MANAS: 14416
-        </a>
-        <a href="tel:18008914416" className={`${call} bg-soft`}>
-          1-800-891-4416
-        </a>
-      </div>
-      <p className="mt-6">
-        In danger right now?{" "}
-        <a href="tel:112" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-          Call 112
-        </a>
-      </p>
-      <p className="mt-2">You can also call someone you trust, and tell them what you wrote here.</p>
-      <Button variant="quiet" className="mt-6" onClick={onClose}>
-        Done
-      </Button>
-    </>
-  );
-}
-
-export function Paused() {
-  return (
-    <>
-      <p className="text-lg">No advice today. If it gets heavy, talk to someone.</p>
-      <a
-        href="tel:14416"
-        className="mt-6 flex min-h-14 items-center justify-center rounded-[28px] bg-action px-6 text-lg font-semibold text-on-action"
-      >
-        Call Tele-MANAS: 14416
-      </a>
-    </>
-  );
-}
-
 /** Same situation, new behaviour. Proof for the next hard day. */
 export function Win({ note, from, onClose }: { note: string; from: string; onClose(): void }) {
   const { put } = useStore();
+  const { change } = useCoach();
   return (
     <>
       <p className="whitespace-pre-wrap break-words rounded-[20px] bg-soft px-5 py-4 text-lg">{note}</p>
@@ -378,7 +338,13 @@ export function Win({ note, from, onClose }: { note: string; from: string; onClo
         >
           Keep it as a win
         </Button>
-        <Button variant="quiet" onClick={onClose}>
+        <Button
+          variant="quiet"
+          onClick={async () => {
+            await change({ id: from }, { review: { pattern: null } });
+            onClose();
+          }}
+        >
           Not this one
         </Button>
       </div>
@@ -457,6 +423,7 @@ export function Entry({
   return (
     <>
       <LongText
+        ownCheck
         draftKey={`entry:${opened.id}`}
         initialText={opened.note ?? ""}
         label="Your words"

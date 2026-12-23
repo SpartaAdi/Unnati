@@ -15,7 +15,8 @@ const BLANK: Review = { pattern: null, place: null, strength: 1, step: null, lig
 /** What makes an evening entry different: it belongs to the evening's day, even after midnight. */
 export type As = Partial<Pick<Check, "source" | "local_date">>;
 
-export type Heard = "help" | "paused" | "good" | "win" | "tough";
+/** kept: an entry he only edited, with nothing new to ask. */
+export type Heard = "help" | "paused" | "good" | "win" | "tough" | "kept";
 export interface Saved {
   id: string;
   record: Check;
@@ -26,8 +27,13 @@ export interface Saved {
   strong: boolean;
 }
 
-/** Corrections are saved one after the other, each on top of the last, however quickly he taps. */
 let turn: Promise<unknown> = Promise.resolve();
+/** Changes are saved one after the other, each on top of the last, however quickly he taps. */
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const mine = turn.catch(() => {}).then(work);
+  turn = mine;
+  return mine;
+}
 
 /** Everything that changes an entry and what hangs on it. The words are always saved before anything is asked. */
 export function useCoach() {
@@ -35,62 +41,70 @@ export function useCoach() {
   const { all, put, remove } = useStore();
   const { timeZone } = useSettings();
 
-  /** His earlier entries and what they were about, so names and meetings start to mean something. */
+  /** With what he said earlier entries were about, so names and meetings start to mean something. */
   const understand = useCallback(
     (note: string, felt: Side | null, except?: string): Reading => {
-      const past: Past[] = checks
-        .filter((c) => c.side === "tough" && c.note && !c.is_private && c.id !== except)
-        .slice(-200)
-        .map((c) => ({ note: c.note, pattern: isPattern(c.review?.pattern) ? c.review.pattern : null }));
-      return read(note, { felt, past });
+      const past = checks
+        .filter((c) => c.side === "tough" && c.note && !c.is_private && c.id !== except && c.review?.told)
+        .flatMap(({ note, review }): Past[] => (isPattern(review?.pattern) ? [{ note, pattern: review.pattern }] : []));
+      return read(note, { felt, past: past.slice(-200) });
     },
     [checks],
   );
 
-  const openFor = (checkId: string) => all("situations").find((s) => s.mood_check_id === checkId && s.status === "open");
+  const about = (checkId: string) => all("situations").filter((s) => s.mood_check_id === checkId);
 
   /** A hard one stays open until he does something about it, or says there is nothing to do. */
   async function keepOpen(checkId: string, note: string | null): Promise<RecordOf<"situations">> {
     return (
-      openFor(checkId) ??
+      about(checkId).find((s) => s.status === "open") ??
       put("situations", { mood_check_id: checkId, note, status: "open", is_private: false })
     );
   }
 
-  async function save(note: string, side: Side, entry?: Check, as: As = {}): Promise<Saved> {
+  async function store(note: string, side: Side, opened?: Check, as: As = {}): Promise<Saved> {
+    const entry = opened && (all("mood_checks").find((c) => c.id === opened.id) ?? opened);
     const unsafe = soundsUnsafe(note);
-    const paused = coachingPaused(new Date(), timeZone, checks);
+    const paused = coachingPaused(new Date(), timeZone, all("mood_checks"));
     const seen = understand(note, side, entry?.id);
+    // Editing the words never undoes what is already there. It only fills in what is missing.
+    const had = entry?.review;
+    const pattern = had?.pattern || had?.told ? had.pattern : seen.pattern;
     const fields = {
       side,
       note,
-      emotion: unsafe ? null : seen.feeling,
+      emotion: unsafe ? null : (entry?.emotion ?? seen.feeling),
       source: entry?.source ?? ("check" as const),
       ...as,
       is_private: unsafe,
-      review: unsafe ? null : { ...BLANK, pattern: seen.pattern, place: seen.place, strength: seen.strength },
+      review: unsafe ? null : { ...BLANK, ...had, pattern, place: seen.place, strength: seen.strength },
     };
     const record = await put("mood_checks", { ...fields, id: entry?.id }).catch((error) => {
       if (!(error instanceof EntryDeleted)) throw error;
       // Deleted on another device while being edited here: the new words are kept as a new entry.
       return put("mood_checks", fields);
     });
-    const was = openFor(record.id);
-    const done = (what: Heard): Saved => ({
-      id: record.id,
-      record,
-      what,
-      pattern: seen.pattern,
-      maybe: seen.maybe,
-      strong: seen.strength === 3,
-    });
-    if ((unsafe || side === "good") && was) await remove("situations", was.id);
-    if (unsafe) return done("help");
+    const { id } = record;
+    const done = (what: Heard): Saved => ({ id, record, what, pattern, maybe: seen.maybe, strong: seen.strength === 3 });
+
+    const linked = about(id);
+    const kept = all("wins").filter((w) => w.situation_id === id);
+    if (unsafe) {
+      for (const s of linked) if (s.status === "open") await remove("situations", s.id);
+      return done("help");
+    }
+    // Copies of the old words follow the new ones.
+    for (const s of linked) if (s.note === entry?.note) await put("situations", { id: s.id, note });
+    for (const w of kept) if (w.note === entry?.note) await put("wins", { id: w.id, note });
     if (paused) return done("paused");
-    if (side === "good") return done(seen.handled ? "win" : "good");
-    if (seen.pattern) await keepOpen(record.id, note);
+    if (linked.length || kept.length) return done("kept");
+    if (side === "good") return done(seen.handled && pattern ? "win" : "good");
+    await keepOpen(id, note);
     return done("tough");
   }
+
+  const save = (note: string, side: Side, entry?: Check, as?: As): Promise<Saved> =>
+    inTurn(() => store(note, side, entry, as));
 
   /** Three taps and no words. */
   async function tap(side: Side, feeling: Feeling, as: As = {}): Promise<Check> {
@@ -109,22 +123,39 @@ export function useCoach() {
   async function apply(id: string, next: Change) {
     const entry = all("mood_checks").find((c) => c.id === id);
     if (!entry) return; // deleted meanwhile
+    const was = { ...BLANK, ...entry.review };
     const side = next.side ?? entry.side ?? "tough";
-    const review = { ...BLANK, ...entry.review, ...(side !== entry.side && { pattern: null }), ...next.review };
-    // Tough and about something: suggest the feeling that usually comes with it, until he picks one.
+    const switched = !!entry.side && side !== entry.side;
+    const back = switched ? was.other : undefined;
+    const review: Review = {
+      ...was,
+      ...(switched && {
+        pattern: back ? back.pattern : side === "tough" && entry.note ? understand(entry.note, side, id).pattern : null,
+        told: back?.told ?? false,
+        other: { pattern: was.pattern, told: was.told ?? false, emotion: entry.emotion },
+      }),
+      ...next.review,
+      ...(next.review && "pattern" in next.review && { told: true }),
+    };
     const usual = side === "tough" && isPattern(review.pattern) ? PLAYBOOK[review.pattern].feeling : null;
-    const emotion = next.emotion ?? (side === entry.side && entry.emotion ? entry.emotion : usual);
+    const before = switched ? (back?.emotion ?? null) : entry.emotion;
+    // The feeling that only came with the old pattern makes room for the one that comes with the new.
+    const came = !switched && isPattern(was.pattern) && before === PLAYBOOK[was.pattern].feeling;
+    const emotion = next.emotion ?? (came ? (usual ?? before) : (before ?? usual));
     await put("mood_checks", { id, side, emotion, review });
-    const was = openFor(id);
-    if (side === "good" && was) await remove("situations", was.id);
-    if (side === "tough" && next.review?.pattern) await keepOpen(id, entry.note);
+
+    const linked = about(id);
+    if (side === "good") {
+      // Put aside, not closed by him: `closed_at` stays empty, and Tough brings it back.
+      for (const s of linked) if (s.status === "open") await put("situations", { id: s.id, status: "closed", closed_at: null });
+      return;
+    }
+    const aside = switched && linked.find((s) => s.status === "closed" && !s.closed_at);
+    if (aside) await put("situations", { id: aside.id, status: "open" });
+    else if (!linked.length && ((switched && entry.note) || next.review?.pattern)) await keepOpen(id, entry.note);
   }
 
-  function change({ id }: Pick<Check, "id">, next: Change): Promise<void> {
-    const mine = turn.catch(() => {}).then(() => apply(id, next));
-    turn = mine;
-    return mine;
-  }
+  const change = ({ id }: Pick<Check, "id">, next: Change): Promise<void> => inTurn(() => apply(id, next));
 
   return { save, tap, change, keepOpen, understand };
 }

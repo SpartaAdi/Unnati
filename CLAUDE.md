@@ -39,7 +39,10 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 **Understanding his words**
 - His words are read on the device and never sent to Google. Its free tier may use them and let people read them. `src/lib/coach/digest.ts` holds counts and labels only, and the server refuses anything else.
 - Gemini is asked once an evening. No billing account, ever, without the owner's yes. Tomorrow's card never waits for it.
-- The safety check runs before anything else. Private entries are never counted, asked about or coached.
+- The safety check runs before anything else, in every text box: `LongText` does it unless `ownCheck` is set, which only entries do. Unsafe words become one private entry and are saved nowhere else. Private entries are never counted, asked about or coached.
+- The word list always misses some, so "Talk to someone" stays in the tough flow and in Me. Add missed phrases to `tests/unit/coach/safety.test.ts` first, with an everyday look-alike.
+- Never copy his words into another table to show them later (`daily_cards` holds only his focus, Gemini's note and Done). Look them up, so a deleted entry is gone everywhere.
+- The reader learns only from what he corrected (`review.told`), never from its own guesses.
 - He says whether it was good or tough. The app only guesses what it was about, and one tap corrects it.
 - `npm run reader` makes `weights.data.ts` from `tools/reader/examples.jsonl`. Never move a line from `exam.jsonl` into the examples.
 - Corrections go through `useCoach().change`, which saves them one after the other.

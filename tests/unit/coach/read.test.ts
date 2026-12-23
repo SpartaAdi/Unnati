@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { isPattern } from "@/lib/coach/playbook";
 import { read, type Past } from "@/lib/coach/read";
 
 describe("what happened", () => {
@@ -105,7 +107,7 @@ it("learns from what he said earlier entries were", () => {
   const past: Past[] = [
     { note: "Forecast session with Vikram, lost the thread", pattern: "criticised" },
     { note: "Vikram again. That forecast tone.", pattern: "criticised" },
-    { note: "Lunch near the office", pattern: null },
+    { note: "Lunch near the office", pattern: "tension" },
   ];
   expect(read(text, { past }).pattern).toBe("criticised");
 });
@@ -117,4 +119,42 @@ it("takes his word for how it felt", () => {
   expect(read("He interrupted me again", { felt: "tough" })).toMatchObject({ side: "tough", pattern: "unheard" });
   expect(read("Tea with my wife", { felt: "tough" }).side).toBe("tough");
   expect(read("Tea with my wife", { felt: "good" })).toMatchObject({ pattern: null, handled: false });
+});
+
+const rows = (file: string): { text: string; side: string; pattern: string | null; also?: string[] }[] =>
+  readFileSync(`tools/reader/${file}.jsonl`, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+const exam = rows("exam").filter((r) => r.side === "tough" && isPattern(r.pattern));
+const guess = (text: string, past: Past[] = []) => read(text, { felt: "tough", past }).pattern;
+const fits = (row: (typeof exam)[number], found: string | null) => [row.pattern, ...(row.also ?? [])].includes(found);
+
+it("one correction is enough for the same words", () => {
+  const missed = exam.filter((row) => !fits(row, guess(row.text)));
+  expect(missed.length).toBeGreaterThan(15);
+  for (const row of missed) {
+    const pattern = row.pattern as Past["pattern"];
+    expect(guess(row.text, [{ note: row.text, pattern }]), row.text).toBe(pattern);
+    // Nearly the same words, the next day.
+    expect(guess(`Again today. ${row.text}`, [{ note: row.text, pattern }]), row.text).toBe(pattern);
+  }
+});
+
+it("goes by his latest answer for the same words", () => {
+  const note = "Vikram and the forecast session";
+  expect(guess(note, [{ note, pattern: "unheard" }, { note, pattern: "criticised" }])).toBe("criticised");
+});
+
+it("does not read worse the more he has written", () => {
+  const wrong = (past: Past[]) => exam.filter((row) => { const p = guess(row.text, past); return p && !fits(row, p); }).length;
+  const hard = rows("examples").filter((r) => r.side === "tough" && isPattern(r.pattern));
+  const unheard = hard.filter((r) => r.pattern === "unheard");
+  const others = hard.filter((r) => r.pattern !== "unheard");
+  const nth = <T,>(list: T[], i: number) => list[(i * 37) % list.length];
+  // A life in which half of what goes wrong is not being heard.
+  const history = Array.from({ length: 200 }, (_, i) => (i % 2 ? nth(unheard, i) : nth(others, i))).map(
+    ({ text, pattern }) => ({ note: text, pattern }) as Past,
+  );
+  const fresh = wrong([]);
+  const counts = [40, 100, 200].map((n) => wrong(history.slice(0, n)));
+  console.log("wrong of", exam.length, { fresh, counts });
+  for (const count of counts) expect(count).toBeLessThanOrEqual(fresh + 3);
 });

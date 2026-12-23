@@ -24,7 +24,7 @@ his words -> safety check -> reader (scores) -> playbook (what to do) -> saved
 | Step | How | Cost |
 |---|---|---|
 | **Reader** | English, Hinglish and Hindi phrase lists, plus word weights learned from 2,272 invented sentences (56 KB). "Very" adds, "not" flips, words after "but" count more. If nothing is clear the app asks. | 0 |
-| **Learns his words** | Words from his own past entries add to the pattern he gave them. A correction teaches it. | 0 |
+| **Learns his words** | His own corrections only, never the app's guesses. One correction is enough for nearly the same words. A name needs two. | 0 |
 | **Playbook** | Each pattern has one question, two calm sentences, one action, and one "if this, then that" plan. | 0 |
 | **What helps him** | Each step and choice is ranked by (times it helped + 1) / (times tried + 2). Untried ones start at a half, so they still get a turn. | 0 |
 | **Tomorrow** | The pattern with the most weight in 14 days, where weight fades 15% a day, picks tomorrow's focus. | 0 |
@@ -50,7 +50,7 @@ Unfair, Not heard, Off plan, Kept it in, Replaying, A comment stung, Self-doubt,
 - **Hard:** a 30-second body step when it is strong; then Say it, Do one thing or Let it go, with the one that works best for him first.
 - **Unclear:** "What was it about?" with the three likeliest patterns.
 - **In a hurry:** Good or Tough, one feeling, done. Three taps, no typing.
-- **Danger:** human help, no coaching, as before.
+- **Danger:** human help, no coaching, as before. Checked in every text box, not only this one. "Talk to someone" is always there in the tough flow and in Me, because a word list misses some.
 
 Mood Check, Clear it and One good thing are no longer separate tools. The three check-in times stay.
 

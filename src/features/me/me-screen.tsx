@@ -1,4 +1,5 @@
 import { Page } from "@/components/shell/page";
+import { TalkToSomeone } from "@/features/help/help-provider";
 import { SignOut } from "./sign-out";
 import { ThemeChoice } from "./theme-choice";
 import { TimeZone } from "./time-zone";
@@ -11,6 +12,7 @@ export function MeScreen() {
         <ThemeChoice />
         <TimeZone />
         <WhatGeminiGets />
+        <TalkToSomeone />
         <SignOut />
       </div>
     </Page>

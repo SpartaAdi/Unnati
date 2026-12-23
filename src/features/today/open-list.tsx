@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useWrite } from "@/features/write/write-provider";
 import { isPattern, PLAYBOOK } from "@/lib/coach/playbook";
@@ -17,18 +17,23 @@ const QUESTION: Record<Exclude<Ask, "finish">, string> = {
   week: "This has been open for a week. Let it go?",
 };
 
-/** What he is still carrying, oldest first. It asks about one at a time. */
-export function OpenList({ now, today }: { now: Date; today: LocalDate }) {
+/**
+ * What he is still carrying, oldest first. It asks about one at a time, and never hides the one it asks about.
+ * `quiet`: on a day with a private entry it asks nothing.
+ */
+export function OpenList({ now, today, quiet }: { now: Date; today: LocalDate; quiet: boolean }) {
   const titleId = useId();
   const situations = useRecords("situations");
   const checks = useRecords("mood_checks");
   const { put } = useStore();
   const { open } = useWrite();
+  const [all, setAll] = useState(false);
   const list = openSituations(situations);
   if (!list.length) return null;
 
-  const shown = list.slice(0, AT_MOST);
-  const asked = shown.find((s) => (askAbout(s, today, now) ?? "finish") !== "finish");
+  const asked = quiet ? undefined : list.find((s) => (askAbout(s, today, now) ?? "finish") !== "finish");
+  const few = list.slice(0, AT_MOST);
+  const shown = all ? list : asked && !few.includes(asked) ? [asked, ...few.slice(0, -1)] : few;
   const close = (s: RecordOf<"situations">) =>
     put("situations", { id: s.id, status: "closed", closed_at: new Date().toISOString() });
   const wait = (s: RecordOf<"situations">, days: number) => put("situations", { id: s.id, due_on: addDays(today, days) });
@@ -78,7 +83,11 @@ export function OpenList({ now, today }: { now: Date; today: LocalDate }) {
           );
         })}
       </ul>
-      {list.length > AT_MOST && <p className="mt-3 text-muted">{`and ${list.length - AT_MOST} more`}</p>}
+      {list.length > shown.length && (
+        <button type="button" onClick={() => setAll(true)} className="mt-1 min-h-11 font-semibold text-muted">
+          {`and ${list.length - shown.length} more`}
+        </button>
+      )}
     </section>
   );
 }

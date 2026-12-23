@@ -73,12 +73,23 @@ test("a week later it asks once whether to let go", async ({ page, supabase }) =
     .toEqual([{ d: "2027-01-20" }]);
 });
 
-test("shows three open ones at most", async ({ page, supabase }) => {
+test("shows three open ones, and the rest with one tap", async ({ page, supabase }) => {
   for (const n of [1, 2, 3, 4]) await yesterday(supabase.db, n);
   await page.clock.install({ time: at("10:30") });
   await page.goto("/today");
   await expect(openOnes(page)).toHaveCount(3);
-  await expect(page.getByText("and 1 more")).toBeVisible();
+  await page.getByRole("button", { name: "and 1 more" }).click();
+  await expect(openOnes(page)).toHaveCount(4);
+});
+
+test("three unfinished ones never hide the one he promised to do", async ({ page, supabase }) => {
+  for (const n of [1, 2, 3]) await yesterday(supabase.db, n, { choice: null, due: null });
+  await yesterday(supabase.db, 4);
+  await page.clock.install({ time: at("10:30") });
+  await page.goto("/today");
+  await expect(openOnes(page)).toHaveCount(3);
+  await expect(openOnes(page).first()).toContainText("Words 4");
+  await expect(openOnes(page).first()).toContainText("Did you say it?");
 });
 
 test("deleting an entry says what goes with it, and removes it everywhere", async ({ page, supabase, otherDevice }) => {

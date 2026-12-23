@@ -14,6 +14,7 @@ import {
   STEP_KEYS,
   STEPS,
 } from "./playbook";
+import { soundsUnsafe } from "./safety";
 
 type Check = RecordOf<"mood_checks">;
 type Situation = RecordOf<"situations">;
@@ -111,7 +112,7 @@ const short = (text: string) => ([...text].length > 140 ? `${[...text].slice(0, 
 export const planFor = (pattern: Pattern, sprint: Plan | null): string =>
   sprint?.feeling_shifts?.find((s) => s.from === pattern)?.how?.trim() || nextTime(pattern);
 
-/** The next morning's card, without asking anyone. */
+/** The next morning's card, without asking anyone. `today` is the day before it. */
 export function tomorrow(input: {
   checks: Check[];
   situations: Situation[];
@@ -120,21 +121,26 @@ export function tomorrow(input: {
   sprint: Plan | null;
   today: LocalDate;
 }): CardText {
-  const { checks, situations, wins, goodThings, sprint, today } = input;
+  const { situations, sprint, today } = input;
+  // Only what was there the evening before, so the card does not change while its day goes on.
+  const until = <T extends { local_date: LocalDate }>(list: T[]) => list.filter((e) => e.local_date <= today);
+  const [checks, wins, goodThings] = [until(input.checks), until(input.wins), until(input.goodThings)];
   const planned = sprint?.feeling_shifts?.map((s) => s.from).find(isPattern) ?? null;
   const pattern = topPatterns(checks, today).find((p) => p.weight > 0)?.pattern ?? planned;
 
-  const recent = goodThings.filter((g) => g.note && g.local_date >= addDays(today, 1 - WINDOW)).at(-1)?.note;
+  const recent = goodThings.findLast(
+    (g) => g.note && g.local_date >= addDays(today, 1 - WINDOW) && !soundsUnsafe(g.note),
+  )?.note;
   const about = new Map(checks.map((c) => [c.id, c.review?.pattern ?? null]));
   const linked = new Map(situations.map((s) => [s.id, about.get(s.mood_check_id ?? "") ?? null]));
-  const same = wins.filter((w) => {
+  const same = wins.findLast((w) => {
     const from = w.situation_id ?? "";
-    return w.note && pattern && (linked.get(from) ?? about.get(from)) === pattern;
+    return w.note && pattern && (linked.get(from) ?? about.get(from)) === pattern && !soundsUnsafe(w.note);
   });
   const play = pattern && PLAYBOOK[pattern];
   return {
     feel: play ? play.shift.to : "Calm",
-    remember: short(same.at(-1)?.note ?? recent ?? (play ? play.belief.to : "One calm sentence is enough.")),
+    remember: short(same?.note ?? recent ?? (play ? play.belief.to : "One calm sentence is enough.")),
     watch_emotion: play ? play.shift.from : "Tense",
     watch_how: STEPS[stepOrder(checks)[0]].how,
     focus: pattern ? planFor(pattern, sprint) : "If something bothers me, I say one calm sentence the same day.",

@@ -9,7 +9,7 @@ import type { AnyRecord, LocalStore, OutboxItem } from "../store/local-store";
 export type SyncState = "synced" | "waiting" | "offline" | "signed_out" | "error";
 
 export interface Sync {
-  now(): Promise<void>;
+  now(): Promise<SyncState>;
   /** Syncs now, after each entry, and whenever the app comes back. Returns stop. */
   start(): () => void;
 }
@@ -48,7 +48,7 @@ export function createSync({
   onState(state: SyncState, waiting: number): void;
 }): Sync {
   let state: SyncState = "waiting";
-  let running: Promise<void> | null = null;
+  let running: Promise<SyncState> | null = null;
   let changedWhileRunning = false;
   /** Versions the server refused. Not sent again until edited or retried. */
   let refused = new Set<string>();
@@ -156,6 +156,7 @@ export function createSync({
     now() {
       running ??= run()
         .catch(() => report("error", 0)) // the store itself failed or was closed
+        .then(() => state)
         .finally(() => {
           running = null;
         });
@@ -165,15 +166,24 @@ export function createSync({
     start() {
       let stopped = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let due = 0;
       let retry = FIRST_RETRY_MS;
       let goingAgain = false;
 
+      /** The soonest wins: a retry in five seconds must not push back "he is here again, look now". */
       const later = (ms: number) => {
+        const at = performance.now() + ms;
+        if (timer !== undefined && at >= due) return;
         clearTimeout(timer);
+        due = at;
         timer = setTimeout(go, ms);
       };
-      async function go() {
+      const forget = () => {
         clearTimeout(timer);
+        timer = undefined;
+      };
+      async function go() {
+        forget();
         if (stopped) return;
         if (running) {
           // It may have read already, so what changed elsewhere since then needs one more run.
@@ -181,7 +191,7 @@ export function createSync({
           goingAgain = true;
           await running;
           goingAgain = false;
-          clearTimeout(timer);
+          forget();
           if (stopped) return;
         }
         changedWhileRunning = false;
@@ -219,7 +229,7 @@ export function createSync({
       void go();
       return () => {
         stopped = true;
-        clearTimeout(timer);
+        forget();
         unsubscribe();
         if (inBrowser) {
           window.removeEventListener("online", back);

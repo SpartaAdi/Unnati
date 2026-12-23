@@ -21,33 +21,48 @@ export interface Reading {
   /** Every pattern, the likeliest first, to choose from when `pattern` is null or wrong. */
   maybe: Pattern[];
 }
-/** An earlier entry and what it was about in the end. */
+/** An earlier entry, and what he himself said it was about. The app's own guesses never count as proof. */
 export interface Past {
   note: string | null;
-  pattern: Pattern | null;
+  pattern: Pattern;
 }
 
 /** Below these odds it asks instead of guessing. */
 const SURE_SIDE = 0.6;
 const SURE_PATTERN = 0.35;
-/** What a word from his own past entries adds. */
+/** What a name or a word only he uses adds, and the most that such words add together. */
 const PER_WORD = 2.5;
+const MOST_LEARNED = 5;
+/** His own answer for the same words. More than any word weight can outvote. */
+const HIS_ANSWER = 50;
 
 const wordsIn = (note: string) => new Set(plain(note).split(" ").filter((w) => [...w].length >= 4));
 
-/** Words that keep coming with one pattern in his own entries, such as a name or a weekly meeting. */
+/** What he taught it: his latest answer for nearly the same words, and names that keep coming with one pattern. */
 function learned(text: string, past: Past[]): Map<Pattern, number> {
   const scores = new Map<Pattern, number>();
   const mine = wordsIn(text);
   if (!mine.size || !past.length) return scores;
-  const seen = past.map((p) => ({ pattern: p.pattern, words: wordsIn(p.note ?? "") }));
+  const told = past.map(({ note, pattern }) => ({ pattern, words: wordsIn(note ?? "") }));
+  const same = told.findLast(({ words }) => {
+    const shared = [...words].filter((w) => mine.has(w)).length;
+    return shared >= 0.8 * words.size && shared >= 0.6 * mine.size;
+  });
+  if (same) return scores.set(same.pattern, HIS_ANSWER);
+  const total = new Map<Pattern, number>();
+  for (const { pattern } of told) total.set(pattern, (total.get(pattern) ?? 0) + 1);
+  /** How often this many in a row would be about `pattern` by chance. Low only for a word that means something. */
+  const chance = (pattern: Pattern, count: number) =>
+    ((total.get(pattern)! + 1) / (told.length + PATTERN_KEYS.length)) ** count;
   for (const word of mine) {
-    const times = seen.filter((s) => s.words.has(word));
-    if (times.length < 2) continue;
+    // Everyday words already have their weights. Counting them again would drown out everything else.
+    if (weights().index.has(word)) continue;
+    const times = told.filter((t) => t.words.has(word));
     const counts = new Map<Pattern, number>();
-    for (const { pattern } of times) if (pattern) counts.set(pattern, (counts.get(pattern) ?? 0) + 1);
+    for (const { pattern } of times) counts.set(pattern, (counts.get(pattern) ?? 0) + 1);
     for (const [pattern, count] of counts) {
-      if (count / times.length >= 0.6 && count >= 2) scores.set(pattern, (scores.get(pattern) ?? 0) + PER_WORD);
+      if (count >= 2 && count / times.length >= 0.6 && chance(pattern, count) < 0.1)
+        scores.set(pattern, Math.min(MOST_LEARNED, (scores.get(pattern) ?? 0) + PER_WORD));
     }
   }
   return scores;

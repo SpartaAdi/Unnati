@@ -87,22 +87,29 @@ test("letting go stays open until it is really gone", async ({ page, supabase })
     .toEqual([{ status: "closed", c: true }]);
 });
 
-test("asks when it can't tell, and learns the answer", async ({ page, supabase }) => {
-  for (const text of ["Vikram and the forecast session", "Forecast session, Vikram again"]) {
-    await say(page, text);
-    await expect(title(page)).toHaveText("What was it about?");
-    await tap(page, "Something else");
-    await tap(page, "A comment stung");
-    await expect(title(page)).toHaveText("A comment stung.");
-    await tap(page, "Nothing to do");
-    await expect(sheet(page)).toBeHidden();
-  }
+test("asks when it can't tell, and one answer is enough", async ({ page, supabase }) => {
+  await say(page, "Vikram and the forecast session");
+  await expect(title(page)).toHaveText("What was it about?");
+  await tap(page, "Something else");
+  await tap(page, "A comment stung");
+  await expect(title(page)).toHaveText("A comment stung.");
+  await tap(page, "Nothing to do");
+  await expect(sheet(page)).toBeHidden();
   await expect
     .poll(() => supabase.db.as(ANNA).query("select 1 from mood_checks where review->>'pattern' = 'criticised'"))
-    .toHaveLength(2);
+    .toHaveLength(1);
   await expect(openOnes(page)).toHaveCount(0);
   await say(page, "Another forecast session with Vikram");
   await expect(title(page)).toHaveText("A comment stung.");
+});
+
+test("an unclear one can be picked up from Today", async ({ page }) => {
+  await say(page, "Vikram and the forecast session");
+  await expect(title(page)).toHaveText("What was it about?");
+  await page.reload();
+  await expect(openOnes(page)).toHaveCount(1);
+  await openOnes(page).getByRole("button").click();
+  await expect(sheet(page).getByRole("group", { name: "Ways out" })).toBeVisible();
 });
 
 test("one tap corrects what it understood", async ({ page, supabase }) => {
@@ -265,4 +272,101 @@ test("a double tap saves once", async ({ page, supabase }) => {
   await expect.poll(() => supabase.db.as(ANNA).query("select 1 from wins")).toHaveLength(1);
   await page.waitForTimeout(700);
   expect(await supabase.db.as(ANNA).query("select 1 from wins")).toHaveLength(1);
+});
+
+/** The entry's own box, opened from Today. */
+const openEntry = async (page: Page) => {
+  await entries(page).getByRole("button").first().click();
+  return sheet(page).getByLabel("Your words");
+};
+const STATE = `select m.emotion, m.review->>'pattern' p, s.status, s.words, s.note
+  from mood_checks m left join situations s on s.mood_check_id = m.id and s.deleted_at is null`;
+
+test("fixing a typo keeps his corrections, and what is open follows the words", async ({ page, supabase }) => {
+  await say(page, "Vikram cut me off three times in the review.");
+  await tap(page, "Change");
+  await pick(page, "Drained");
+  await pick(page, "Too much");
+  await tap(page, "Later");
+  await (await openEntry(page)).fill("He cut me off three times in the review.");
+  await tap(page, "Save");
+  await expect(sheet(page)).toBeHidden();
+  await expect(openOnes(page)).toContainText(["He cut me off"]);
+  await expect
+    .poll(() => supabase.db.as(ANNA).query(STATE))
+    .toEqual([{ emotion: "Drained", p: "too_much", status: "open", words: null, note: "He cut me off three times in the review." }]);
+});
+
+test("words added to a tapped feeling keep the feeling and the step", async ({ page, supabase }) => {
+  await plus(page).click();
+  await tap(page, "Tough");
+  await tap(page, "Restless");
+  await tap(page, "Lighter");
+  await (await openEntry(page)).fill(CUT_OFF);
+  await tap(page, "Save");
+  await expect(title(page)).toHaveText("You weren't heard.");
+  await expect
+    .poll(() => supabase.db.as(ANNA).query("select emotion, review->>'pattern' p, review->>'step' s, review->>'lighter' l from mood_checks"))
+    .toEqual([{ emotion: "Restless", p: "unheard", s: "face", l: "true" }]);
+});
+
+test("Good by mistake, then Tough: his plan is still there", async ({ page, supabase }) => {
+  await say(page, CUT_OFF);
+  await tap(page, "Change");
+  await pick(page, "Drained");
+  await tap(page, "Say it");
+  await sheet(page).getByLabel("Your words").fill("Can we talk about the review?");
+  await tap(page, "Save");
+  await tap(page, "Done");
+  await openEntry(page);
+  await tap(page, "Good");
+  await expect(openOnes(page)).toHaveCount(0);
+  await tap(page, "Tough");
+  await tap(page, "Close");
+  await expect(openOnes(page)).toContainText(["Can we talk about the review?"]);
+  await expect
+    .poll(() => supabase.db.as(ANNA).query(STATE))
+    .toEqual([{ emotion: "Drained", p: "unheard", status: "open", words: "Can we talk about the review?", note: CUT_OFF }]);
+});
+
+test("editing an entry does not reopen what he closed", async ({ page, supabase }) => {
+  await say(page, CUT_OFF);
+  await tap(page, "Nothing to do");
+  await (await openEntry(page)).fill(`${CUT_OFF} Twice.`);
+  await tap(page, "Save");
+  await expect(sheet(page)).toBeHidden();
+  await expect(openOnes(page)).toHaveCount(0);
+  await expect
+    .poll(() => supabase.db.as(ANNA).query("select status, note from situations"))
+    .toEqual([{ status: "closed", note: `${CUT_OFF} Twice.` }]);
+});
+
+test("a win he turned down does not count as one", async ({ page, supabase }) => {
+  await say(page, "He interrupted me again but I stayed calm and finished my point", "Good");
+  await tap(page, "Not this one");
+  await expect(sheet(page)).toBeHidden();
+  await expect
+    .poll(() => supabase.db.as(ANNA).query("select side, review->>'pattern' p from mood_checks"))
+    .toEqual([{ side: "good", p: null }]);
+});
+
+test("a corrected pattern brings its own feeling, unless he picked one", async ({ page }) => {
+  await say(page, CUT_OFF);
+  await tap(page, "Change");
+  await pick(page, "Too much");
+  await expect(sheet(page).getByText("Overwhelmed", { exact: true }).first()).toBeVisible();
+  await expect(sheet(page).getByRole("radio", { name: "Overwhelmed" })).toBeChecked();
+});
+
+test("a second ready sentence does not lose his own words either", async ({ page }) => {
+  await say(page, CUT_OFF);
+  await tap(page, "Say it");
+  const words = sheet(page).getByLabel("Your words");
+  await words.fill("My own half sentence");
+  const ready = sheet(page).getByRole("listitem").getByRole("button");
+  await ready.nth(0).click();
+  await words.fill("A ready one, changed by me");
+  await ready.nth(1).click();
+  await expect(sheet(page)).toContainText("My own half sentence");
+  await expect(sheet(page)).toContainText("A ready one, changed by me");
 });

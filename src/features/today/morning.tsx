@@ -8,8 +8,8 @@ import type { LocalDate } from "@/lib/day";
 import { useCard } from "./use-card";
 
 /** Three things, read once: how to feel, what to remember, what to do. */
-export function MorningCard({ date }: { date: LocalDate }) {
-  const { card, save } = useCard(date);
+export function MorningCard({ date, onDone }: { date: LocalDate; onDone(): void }) {
+  const { card } = useCard(date);
   return (
     <section aria-labelledby="morning-card" className="rounded-[28px] border border-ink/10 px-6 py-5 lg:p-8">
       <h2 id="morning-card" className="text-2xl font-semibold leading-tight">
@@ -29,9 +29,9 @@ export function MorningCard({ date }: { date: LocalDate }) {
           <dd className="break-words font-semibold">{card.focus}</dd>
         </div>
       </dl>
-      <p className="mt-4 text-muted lg:mt-6">{`If it gets ${card.watch_emotion.toLowerCase()}: ${card.watch_how}`}</p>
+      <p className="mt-4 text-muted lg:mt-6">{`If you feel ${card.watch_emotion.toLowerCase()}: ${card.watch_how}`}</p>
       {card.note && <p className="mt-4 break-words rounded-[20px] bg-soft px-5 py-4">{card.note}</p>}
-      <Button className="mt-4 lg:mt-6" onClick={() => save({ done_at: new Date().toISOString() })}>
+      <Button className="mt-4 lg:mt-6" onClick={onDone}>
         Done
       </Button>
     </section>

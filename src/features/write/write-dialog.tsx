@@ -2,12 +2,16 @@
 
 import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
+import { Paused, TalkToSomeone } from "@/features/help/help-provider";
 import { type Choice, isPattern, PLAYBOOK, type Side } from "@/lib/coach/playbook";
+import { coachingPaused } from "@/lib/coach/safety";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
+import { useHelp } from "@/lib/help-context";
 import type { RecordOf } from "@/lib/records";
+import { useNow } from "@/lib/use-now";
 import { type Saved, useCoach } from "./use-coach";
-import { About, Entry, Feel, Help, LetGo, Outcome, Paused, Plan, Planned, Step, WaysOut, Win, Write } from "./views";
+import { About, Entry, Feel, LetGo, Outcome, Plan, Planned, Step, WaysOut, Win, Write } from "./views";
 import type { Start } from "./write-provider";
 
 type Check = RecordOf<"mood_checks">;
@@ -21,10 +25,14 @@ type View =
   | { at: "planned"; id: string }
   | { at: "let_go" }
   | { at: "win"; id: string }
-  | { at: "help" }
   | { at: "paused" }
   | { at: "entry"; id: string; opened: Check }
   | { at: "outcome"; id: string };
+
+/** Advice. None of it on a day with a private entry. */
+const ADVICE: View["at"][] = ["step", "about", "ways", "plan", "win"];
+/** Where he may need a person more than a playbook. */
+const HARD: View["at"][] = ["step", "about", "ways"];
 
 const first = (start: Start, checks: Check[], situations: RecordOf<"situations">[]): View | null => {
   if (start.kind === "write") return { at: "write" };
@@ -43,6 +51,9 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
   const { put } = useStore();
   const { timeZone } = useSettings();
   const { change, keepOpen } = useCoach();
+  const help = useHelp();
+  const now = useNow();
+  const paused = !!now && coachingPaused(now, timeZone, checks);
   const [opened, setOpened] = useState<Start | null>(null);
   const [view, setView] = useState<View>({ at: "write" });
   if (start !== opened) {
@@ -60,8 +71,9 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
   const pattern = isPattern(check?.review?.pattern) ? check.review.pattern : null;
 
   function saved({ id, what, pattern, maybe, strong }: Saved) {
-    if (what === "good") return onClose();
-    if (what === "help" || what === "paused") return setView({ at: what });
+    if (what === "good" || what === "kept") return onClose();
+    if (what === "help") return help.show();
+    if (what === "paused") return setView({ at: "paused" });
     if (what === "win") return setView({ at: "win", id });
     if (!pattern) return setView({ at: "about", id, maybe });
     // Shaken? Steady the body first.
@@ -76,6 +88,10 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
   }
 
   const content = (): { title: string; body: React.ReactNode } | null | undefined => {
+    if (paused && ADVICE.includes(view.at)) {
+      const fresh = start?.kind === "write" || start?.kind === "feel";
+      return { title: fresh ? "Saved." : "This can wait.", body: <Paused /> };
+    }
     switch (view.at) {
       case "write":
         return {
@@ -95,8 +111,6 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
         };
       case "let_go":
         return { title: "Let it go", body: <LetGo onClose={onClose} /> };
-      case "help":
-        return { title: "You don't have to handle this alone.", body: <Help onClose={onClose} /> };
       case "paused":
         return { title: "Saved.", body: <Paused /> };
       case "entry":
@@ -161,7 +175,7 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
             <About
               maybe={view.maybe}
               onPick={async (picked) => {
-                if (picked) await change(check, { review: { pattern: picked } });
+                await change(check, { review: { pattern: picked } });
                 setView({ at: "ways", id });
               }}
             />
@@ -169,10 +183,11 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
         };
     }
   };
-  const now = start ? content() : null;
+  const shown = start ? content() : null;
   return (
-    <Dialog page open={!!now} onClose={onClose} title={now?.title ?? ""}>
-      {now && <div key={view.at}>{now.body}</div>}
+    <Dialog page open={!!shown} onClose={onClose} title={shown?.title ?? ""}>
+      {shown && <div key={view.at}>{shown.body}</div>}
+      {shown && !paused && HARD.includes(view.at) && <TalkToSomeone className="mt-6" />}
     </Dialog>
   );
 }

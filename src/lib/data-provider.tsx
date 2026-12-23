@@ -34,6 +34,8 @@ interface Session {
   status: Status;
   sync: SyncState;
   needsSignIn: boolean;
+  /** Syncs now. True if this device then has everything the server has. */
+  refresh(): Promise<boolean>;
   /** Returns what went wrong, in plain words, or null. */
   signIn(email: string, password: string): Promise<string | null>;
   /** If something would be lost it does nothing and says what, unless forced. */
@@ -118,6 +120,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     [enter],
   );
 
+  const refresh = useCallback(async () => (await current.current?.sync.now()) === "synced", []);
+
   const signOut = useCallback(async (force = false) => {
     const here = current.current;
     if (!here) return NOTHING;
@@ -135,8 +139,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const session = useMemo(
-    () => ({ status, sync, needsSignIn: status === "ready" && sync === "signed_out", signIn, signOut }),
-    [status, sync, signIn, signOut],
+    () => ({ status, sync, needsSignIn: status === "ready" && sync === "signed_out", refresh, signIn, signOut }),
+    [status, sync, refresh, signIn, signOut],
   );
   return (
     <SessionContext value={session}>

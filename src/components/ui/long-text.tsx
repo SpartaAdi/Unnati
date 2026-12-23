@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
+import { soundsUnsafe } from "@/lib/coach/safety";
+import { HelpContext } from "@/lib/help-context";
 import { clearDraft, readDraft, writeDraft } from "@/lib/store/drafts";
 import { Button } from "./button";
 
@@ -18,6 +20,7 @@ interface Box {
  * A text box for dictation. The textarea is uncontrolled and has no maxLength:
  * React never rewrites it while text arrives, and the browser never cuts it.
  * Render it in the browser only, since it starts from the saved draft.
+ * Words that sound unsafe go to human help instead of where the box would have saved them.
  */
 export function LongText({
   draftKey,
@@ -30,6 +33,7 @@ export function LongText({
   submitLabel = "Save",
   buttons,
   onReturn,
+  ownCheck,
 }: {
   draftKey: string;
   /** The saved text. Shown unless there is unsaved text that started from it. */
@@ -45,7 +49,10 @@ export function LongText({
   buttons?(box: Box): React.ReactNode;
   /** Command-Return, instead of pressing the one button. */
   onReturn?(text: string): void;
+  /** Its own save looks for unsafe words. Only for entries. */
+  ownCheck?: boolean;
 }) {
+  const help = useContext(HelpContext);
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
   const saving = useRef(false);
@@ -95,8 +102,9 @@ export function LongText({
 
   function takeSuggestion(sentence: string) {
     const now = box.current!.value.trim();
-    // His own words are never lost to a tap.
-    fill(sentence, now && now !== initialText && !suggestions.includes(now) ? now : older);
+    // His own words are never lost to a tap, nor to a second one.
+    const own = now && now !== initialText && !suggestions.includes(now) ? now : "";
+    fill(sentence, [...new Set([older, own])].filter(Boolean).join("\n\n") || undefined);
   }
 
   async function submit(save: (text: string) => Promise<void> | void) {
@@ -105,7 +113,8 @@ export function LongText({
     setFailed(false);
     const sent = box.current!.value;
     try {
-      await save(sent.trim());
+      const words = sent.trim();
+      await (help && !ownCheck && soundsUnsafe(words) ? help.keep(words) : save(words));
       // Words added while saving stay in the box.
       if (box.current?.value === sent) {
         box.current.value = "";

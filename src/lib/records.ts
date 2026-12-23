@@ -55,6 +55,10 @@ interface Content {
       strength: 1 | 2 | 3;
       step: Step | null;
       lighter: boolean | null;
+      /** He said himself what it was about, or that it was none of these. */
+      told?: boolean;
+      /** How it was before he switched it between good and tough. Switching back brings it back. */
+      other?: { pattern: Pattern | null; told?: boolean; emotion: string | null };
     };
     is_private: boolean;
   };

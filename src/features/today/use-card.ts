@@ -1,11 +1,15 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { type CardText, tomorrow } from "@/lib/coach/tally";
-import { usePutDay, useRecords } from "@/lib/data-provider";
+import { usePutDay, useRecords, useSession } from "@/lib/data-provider";
 import { addDays, type LocalDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
 
-/** The card for a day: the saved one, or one worked out now from everything before it. */
+/**
+ * The card for a day, worked out from everything before it. Only his focus, Gemini's note and Done are saved.
+ * Words from his entries are looked up each time, so a deleted entry is gone from here too.
+ */
 export function useCard(date: LocalDate): {
   card: CardText & { note: string | null };
   saved: RecordOf<"daily_cards"> | undefined;
@@ -32,17 +36,50 @@ export function useCard(date: LocalDate): {
     sprint,
     today: addDays(date, -1),
   });
-  const card: CardText = {
-    feel: saved?.feel ?? text.feel,
-    remember: saved?.remember ?? text.remember,
-    watch_emotion: saved?.watch_emotion ?? text.watch_emotion,
-    watch_how: saved?.watch_how ?? text.watch_how,
-    focus: saved?.focus ?? text.focus,
-  };
   return {
-    card: { ...card, note: saved?.do_line ?? null },
+    card: { ...text, focus: saved?.focus ?? text.focus, note: saved?.do_line ?? null },
     saved,
     worthShowing: !!saved || !!sprint || [...checks, ...goodThings].some((e) => e.local_date < date),
-    save: (fields) => putDay("daily_cards", date, { ...card, ...fields }),
+    save: (fields) => putDay("daily_cards", date, fields),
   };
+}
+
+const READ_KEY = "unnati:card-read";
+const lastRead = () => {
+  try {
+    return localStorage.getItem(READ_KEY);
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Done, at once on this device. It is saved for the others only after a sync: a device that has not seen
+ * tonight's card yet would otherwise replace the focus he typed on another one.
+ */
+export function useCardDone(date: LocalDate): [done: boolean, finish: () => void] {
+  const { sync, refresh } = useSession();
+  const { saved, save } = useCard(date);
+  const [read, setRead] = useState(lastRead);
+  const doneHere = read === date;
+  const doneEverywhere = !!saved?.done_at;
+  useEffect(() => {
+    if (sync !== "synced" || !doneHere || doneEverywhere) return;
+    let still = true;
+    // "synced" can be hours old, so it looks once more before it writes.
+    void refresh().then((fresh) => fresh && still && save({ done_at: new Date().toISOString() }));
+    return () => {
+      still = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `save` is new on every render, and the rest decides
+  }, [sync, doneHere, doneEverywhere, date]);
+  const finish = () => {
+    setRead(date);
+    try {
+      localStorage.setItem(READ_KEY, date);
+    } catch {
+      // No storage: it is done until the app is reloaded.
+    }
+  };
+  return [doneHere || doneEverywhere, finish];
 }

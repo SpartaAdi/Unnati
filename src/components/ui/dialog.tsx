@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useContext, useEffect, useId, useRef } from "react";
 import { Icon } from "@/components/shell/icons";
+import { HelpContext } from "@/lib/help-context";
 
 const CARD =
   "mx-auto mt-[max(env(safe-area-inset-top),12px)] max-h-[calc(100dvh-24px)] w-[calc(100%-24px)] max-w-xl rounded-[20px] p-6";
@@ -14,6 +15,7 @@ export function Dialog({
   onClose,
   title,
   page,
+  stays,
   children,
 }: {
   open: boolean;
@@ -21,19 +23,22 @@ export function Dialog({
   title: string;
   /** For writing: fills the screen on iPhone. */
   page?: boolean;
+  /** For the help page: every other dialog closes when it opens. */
+  stays?: boolean;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const helping = useContext(HelpContext)?.open && !stays;
 
   useEffect(() => {
     const dialog = ref.current;
-    if (open && dialog && !dialog.open) {
+    if (open && !helping && dialog && !dialog.open) {
       dialog.showModal();
       dialog.querySelector("textarea")?.focus();
     }
-    if (!open && dialog?.open) dialog.close();
-  }, [open]);
+    if ((!open || helping) && dialog?.open) dialog.close();
+  }, [open, helping]);
 
   return (
     <dialog
