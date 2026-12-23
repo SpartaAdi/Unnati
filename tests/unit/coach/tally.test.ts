@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { bestFirst, choiceOrder, stepOrder, tomorrow, topPatterns, whatHelps } from "@/lib/coach/tally";
+import { check, good, situation, win } from "./make";
+
+const TODAY = "2026-12-21";
+
+describe("what helps", () => {
+  it("puts what worked first, untried next and what failed last", () => {
+    const tries = [
+      { option: "b", helped: false },
+      { option: "c", helped: true },
+    ];
+    expect(bestFirst(["a", "b", "c"], tries)).toEqual(["c", "a", "b"]);
+    expect(bestFirst(["a", "b"], [])).toEqual(["a", "b"]);
+  });
+
+  it("trusts four out of five over one out of one", () => {
+    const five = [1, 1, 1, 1, 0].map((n) => ({ option: "a", helped: !!n }));
+    expect(bestFirst(["b", "a"], [...five, { option: "b", helped: true }])).toEqual(["a", "b"]);
+  });
+
+  it("ranks steps by how they felt, and ignores ones without an answer", () => {
+    const checks = [check({}, { step: "face", lighter: false }), check({}, { step: "move", lighter: true }), check({}, { step: "breath" })];
+    expect(stepOrder(checks)).toEqual(["move", "breath", "name", "thanks", "face"]);
+    expect(whatHelps(checks)).toEqual([
+      { step: "move", helped: 1, tried: 1 },
+      { step: "face", helped: 0, tried: 1 },
+    ]);
+  });
+
+  it("starts with the playbook's way out, then follows what gets things closed", () => {
+    expect(choiceOrder("replaying", [], [])).toEqual(["let_go", "say", "do"]);
+    const mood = check({ id: "m" }, { pattern: "replaying" });
+    const closed = situation({ mood_check_id: "m", choice: "say", status: "closed", closed_at: `${TODAY}T10:00:00Z` });
+    const stuck = situation({ mood_check_id: "m", choice: "let_go", local_date: "2026-12-10" });
+    expect(choiceOrder("replaying", [closed, stuck], [mood])[0]).toBe("say");
+    // Another kind of situation does not count.
+    expect(choiceOrder("unfair", [closed, stuck], [mood])).toEqual(["say", "do", "let_go"]);
+  });
+});
+
+describe("what keeps coming up", () => {
+  it("weighs a strong entry today above two light ones from ten days ago", () => {
+    const old = () => check({ local_date: "2026-12-11" }, { pattern: "unfair", strength: 1 });
+    const top = topPatterns([old(), old(), check({}, { pattern: "unheard", strength: 3, place: "work" })], TODAY);
+    expect(top.map((t) => [t.pattern, t.count, t.place])).toEqual([
+      ["unheard", 1, "work"],
+      ["unfair", 2, null],
+    ]);
+  });
+
+  it("leaves out private entries and anything older than the window", () => {
+    expect(
+      topPatterns(
+        [check({ is_private: true }, { pattern: "unfair" }), check({ local_date: "2026-12-01" }, { pattern: "unfair" })],
+        TODAY,
+      ),
+    ).toEqual([]);
+  });
+
+  it("counts how often it was handled, without adding weight", () => {
+    const [first] = topPatterns([check({}, { pattern: "unfair" }), check({ side: "good" }, { pattern: "unfair" })], TODAY);
+    expect(first).toMatchObject({ count: 2, handled: 1 });
+    expect(first.weight).toBe(2);
+  });
+});
+
+describe("tomorrow's card", () => {
+  const none = { checks: [], situations: [], wins: [], goodThings: [], sprint: null, today: TODAY };
+
+  it("comes from the pattern that weighs most", () => {
+    const card = tomorrow({ ...none, checks: [check({}, { pattern: "unheard" })] });
+    expect(card).toEqual({
+      feel: "Grounded",
+      watch_emotion: "Frustrated",
+      watch_how: "Unclench your jaw. Drop your shoulders. Breathe out slowly.",
+      focus: "If someone cuts me off or won't agree, I pause, and say: let me finish this point.",
+      remember: "My job is to be clear. They can decide.",
+    });
+  });
+
+  it("reminds him of a win against the same thing, else of a good thing", () => {
+    const mood = check({ id: "m" }, { pattern: "unheard" });
+    const s = situation({ id: "s", mood_check_id: "m" });
+    const input = { ...none, checks: [mood], situations: [s], goodThings: [good()] };
+    expect(tomorrow(input).remember).toBe("Tea with my wife");
+    expect(tomorrow({ ...input, wins: [win({ situation_id: "s" }), win({ note: "Another" })] }).remember).toBe("I spoke up");
+  });
+
+  it("uses his own plan when he has written one", () => {
+    const sprint = { feeling_shifts: [{ from: "unheard", to: "Grounded", how: "If they cut in, I raise a hand and wait." }] };
+    const card = tomorrow({ ...none, checks: [check({}, { pattern: "unheard" })], sprint });
+    expect(card.focus).toBe("If they cut in, I raise a hand and wait.");
+  });
+
+  it("falls back to his plan, then to something light", () => {
+    const sprint = { feeling_shifts: [{ from: "worried", to: "Calm", how: "If I worry, I do one thing." }] };
+    expect(tomorrow({ ...none, sprint })).toMatchObject({ feel: "Calm", focus: "If I worry, I do one thing." });
+    expect(tomorrow(none)).toMatchObject({ feel: "Calm", focus: "If something bothers me, I say one calm sentence the same day." });
+  });
+
+  it("keeps a long good thing short", () => {
+    const card = tomorrow({ ...none, goodThings: [good({ note: "a ".repeat(400) })] });
+    expect(card.remember.length).toBeLessThanOrEqual(141);
+  });
+});

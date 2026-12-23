@@ -1,0 +1,35 @@
+import { expect, it } from "vitest";
+import { todayPlan } from "@/lib/today-plan";
+
+const at = (time: string, day = "2026-12-21") => new Date(`${day}T${time}:00+05:30`);
+const plan = (time: string, { card = null, checks = [], evening = false }: Partial<{ card: "new" | "done" | null; checks: string[]; evening: boolean }> = {}) =>
+  todayPlan({
+    now: at(time),
+    timeZone: "Asia/Kolkata",
+    hasCard: card !== null,
+    cardDone: card === "done",
+    checks: checks.map((c) => at(c).toISOString()),
+    eveningDone: evening,
+  });
+
+it("asks nothing before 10", () => {
+  expect(plan("08:00")).toEqual({ open: null, next: "10 am" });
+});
+it("offers the morning card as soon as he is up, until it is read", () => {
+  expect(plan("07:10", { card: "new" }).open).toBe("morning");
+  expect(plan("10:05", { card: "new" }).open).toBe("morning");
+  expect(plan("10:05", { card: "done" }).open).toBe("check");
+});
+it("is quiet after a check-in, until the next time", () => {
+  expect(plan("12:00", { checks: ["10:10"] })).toEqual({ open: null, next: "2 pm" });
+  expect(plan("14:01", { checks: ["10:10"] }).open).toBe("check");
+  expect(plan("14:10", { checks: ["13:15"] })).toEqual({ open: null, next: "6 pm" }); // just before counts
+});
+it("never lists the ones he missed", () => {
+  expect(plan("18:30").open).toBe("check");
+  expect(plan("21:00").open).toBe("evening");
+});
+it("keeps the evening open until 4 am", () => {
+  expect(todayPlan({ now: at("00:30", "2026-12-22"), timeZone: "Asia/Kolkata", hasCard: true, cardDone: false, checks: [], eveningDone: false }).open).toBe("evening");
+  expect(plan("21:30", { evening: true })).toEqual({ open: null, next: null });
+});

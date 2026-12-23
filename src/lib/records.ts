@@ -1,4 +1,5 @@
 /** The shape of everything that is saved. Matches supabase/migrations. */
+import type { Pattern, Place, Step } from "./coach/playbook";
 import type { LocalDate } from "./day";
 
 export type Pillar = "health" | "relationships" | "career" | "money";
@@ -34,6 +35,7 @@ interface Content {
     number: number;
     pillar: Pillar;
     result: string;
+    /** One per pattern: `from` is the pattern, `how` is his plan for next time. */
     feeling_shifts: { from: string; to: string; how: string }[];
     belief_shifts: { from: string; to: string }[];
     daily_actions: string[];
@@ -46,7 +48,14 @@ interface Content {
     emotion: string;
     note: string;
     source: "check" | "evening";
-    review: { pattern_or_win: string; management_audit: string; next_step: string };
+    /** What the entry was about, worked out on the device, and whether a 30-second step helped. */
+    review: {
+      pattern: Pattern | null;
+      place: Place | null;
+      strength: 1 | 2 | 3;
+      step: Step | null;
+      lighter: boolean | null;
+    };
     is_private: boolean;
   };
   situations: {

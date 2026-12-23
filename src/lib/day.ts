@@ -30,6 +30,12 @@ export function addDays(date: LocalDate, days: number): LocalDate {
   return localDate(new Date(Date.UTC(year, month - 1, day + days)), "UTC");
 }
 
+/** The day an evening belongs to: before 4 am it is still the day before. */
+export function eveningDate(at: Date, timeZone: string): LocalDate {
+  const today = localDate(at, timeZone);
+  return localMinutes(at, timeZone) < 4 * 60 ? addDays(today, -1) : today;
+}
+
 export function isTimeZone(value: string): boolean {
   if (!value) return false;
   try {

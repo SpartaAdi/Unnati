@@ -1,0 +1,138 @@
+/** Counting, on the device, from his own entries: what keeps coming up, what helps, and what tomorrow should be about. */
+import { addDays, type LocalDate } from "../day";
+import type { ContentOf, RecordOf } from "../records";
+import {
+  CHOICE_KEYS,
+  type Choice,
+  isPattern,
+  isStep,
+  nextTime,
+  type Pattern,
+  type Place,
+  PLAYBOOK,
+  type Step,
+  STEP_KEYS,
+  STEPS,
+} from "./playbook";
+
+type Check = RecordOf<"mood_checks">;
+type Situation = RecordOf<"situations">;
+interface Try<K> {
+  option: K;
+  helped: boolean;
+}
+
+/** A day later an entry weighs 15% less. */
+const FADE = 0.85;
+export const WINDOW = 14;
+const DAY_MS = 86_400_000;
+
+/** Best first. An option nobody tried counts as one in two, so it still gets its turn. */
+export function bestFirst<K extends string>(options: readonly K[], tries: Try<K>[]): K[] {
+  const score = (option: K) => {
+    const mine = tries.filter((t) => t.option === option);
+    return (mine.filter((t) => t.helped).length + 1) / (mine.length + 2);
+  };
+  return [...options].sort((a, b) => score(b) - score(a)); // a tie keeps the given order
+}
+
+const stepTries = (checks: Check[]): Try<Step>[] =>
+  checks.flatMap(({ review }) =>
+    review && isStep(review.step) && review.lighter !== null ? [{ option: review.step, helped: review.lighter }] : [],
+  );
+
+export const stepOrder = (checks: Check[]): Step[] => bestFirst(STEP_KEYS, stepTries(checks));
+
+export function whatHelps(checks: Check[]): { step: Step; helped: number; tried: number }[] {
+  const tries = stepTries(checks);
+  return stepOrder(checks)
+    .map((step) => {
+      const mine = tries.filter((t) => t.option === step);
+      return { step, helped: mine.filter((t) => t.helped).length, tried: mine.length };
+    })
+    .filter((s) => s.tried);
+}
+
+/** A way out "helped" when it closed the situation within a day. */
+export function choiceOrder(pattern: Pattern | null, situations: Situation[], checks: Check[]): Choice[] {
+  const first = pattern ? PLAYBOOK[pattern].first : "say";
+  const order = [first, ...CHOICE_KEYS.filter((c) => c !== first)];
+  const about = new Map(checks.map((c) => [c.id, c.review?.pattern]));
+  const tries = situations.flatMap((s): Try<Choice>[] => {
+    if (!s.choice || s.is_private || !pattern || about.get(s.mood_check_id ?? "") !== pattern) return [];
+    const took = s.closed_at ? Date.parse(s.closed_at) - Date.parse(s.created_at) : Infinity;
+    return [{ option: s.choice, helped: s.status === "closed" && took <= DAY_MS }];
+  });
+  return bestFirst(order, tries);
+}
+
+export interface Coming {
+  pattern: Pattern;
+  /** Only the hard ones weigh. Newer and stronger entries weigh more. */
+  weight: number;
+  count: number;
+  handled: number;
+  /** Where most of them happen, if it is clearly one place. */
+  place: Place | null;
+}
+
+export function topPatterns(checks: Check[], today: LocalDate, days = WINDOW): Coming[] {
+  const from = addDays(today, 1 - days);
+  const found = new Map<Pattern, Coming & Record<Place, number>>();
+  for (const { review, side, local_date, is_private } of checks) {
+    if (is_private || !review || !isPattern(review.pattern) || local_date < from) continue;
+    const { pattern, place, strength } = review;
+    const row = found.get(pattern) ?? { pattern, weight: 0, count: 0, handled: 0, place: null, work: 0, home: 0 };
+    const age = Math.max(0, (Date.parse(today) - Date.parse(local_date)) / DAY_MS);
+    row.count++;
+    if (side === "good") row.handled++;
+    else row.weight += (strength ?? 1) * FADE ** age;
+    if (place) row[place]++;
+    found.set(pattern, row);
+  }
+  return [...found.values()]
+    .map(({ work, home, ...row }) => ({
+      ...row,
+      place: work > row.count / 2 ? ("work" as const) : home > row.count / 2 ? ("home" as const) : null,
+    }))
+    .sort((a, b) => b.weight - a.weight || b.count - a.count);
+}
+
+export type CardText = { [K in "feel" | "remember" | "watch_emotion" | "watch_how" | "focus"]: string };
+type Plan = Pick<ContentOf<"sprints">, "feeling_shifts">;
+
+const short = (text: string) => ([...text].length > 140 ? `${[...text].slice(0, 140).join("").trimEnd()}…` : text);
+
+/** What he wrote for this pattern in his 30-day plan, or the playbook's words. */
+export const planFor = (pattern: Pattern, sprint: Plan | null): string =>
+  sprint?.feeling_shifts?.find((s) => s.from === pattern)?.how?.trim() || nextTime(pattern);
+
+/** The next morning's card, without asking anyone. */
+export function tomorrow(input: {
+  checks: Check[];
+  situations: Situation[];
+  wins: RecordOf<"wins">[];
+  goodThings: RecordOf<"good_things">[];
+  sprint: Plan | null;
+  today: LocalDate;
+}): CardText {
+  const { checks, situations, wins, goodThings, sprint, today } = input;
+  const planned = sprint?.feeling_shifts?.map((s) => s.from).find(isPattern) ?? null;
+  const pattern = topPatterns(checks, today).find((p) => p.weight > 0)?.pattern ?? planned;
+
+  const recent = goodThings.filter((g) => g.note && g.local_date >= addDays(today, 1 - WINDOW)).at(-1)?.note;
+  const about = new Map(checks.map((c) => [c.id, c.review?.pattern ?? null]));
+  const linked = new Map(situations.map((s) => [s.id, about.get(s.mood_check_id ?? "") ?? null]));
+  const same = wins.filter((w) => {
+    const from = w.situation_id ?? "";
+    return w.note && pattern && (linked.get(from) ?? about.get(from)) === pattern;
+  });
+  const play = pattern && PLAYBOOK[pattern];
+  return {
+    feel: play ? play.shift.to : "Calm",
+    remember: short(same.at(-1)?.note ?? recent ?? (play ? play.belief.to : "One calm sentence is enough.")),
+    watch_emotion: play ? play.shift.from : "Tense",
+    watch_how: STEPS[stepOrder(checks)[0]].how,
+    focus: pattern ? planFor(pattern, sprint) : "If something bothers me, I say one calm sentence the same day.",
+  };
+}
