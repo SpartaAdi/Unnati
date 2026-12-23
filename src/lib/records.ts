@@ -41,8 +41,13 @@ interface Content {
     beliefs: string[];
     blind_spots: string[];
     summary: string;
-    /** The weekly review, on the Sunday it is about. Gemini's part is empty without an answer. */
-    week: Partial<WeekAnswer> & Read & { used?: boolean; moved?: boolean };
+    /** The weekly review, on the Sunday it is about. `read` is there once Gemini has answered, and empty when that answer had to go. */
+    week: Partial<WeekAnswer & Read> & {
+      /** The change is in his plan. */
+      used?: boolean;
+      /** Whether the reminder should move. */
+      moved?: boolean;
+    };
   };
   sprints: {
     number: number;

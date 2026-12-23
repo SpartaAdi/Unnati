@@ -13,13 +13,14 @@ import type { Answers, AskOf, Danger, PlanAnswer } from "@/lib/coach/asks";
 import { isPattern, type Pattern, PATTERN_KEYS, PLAYBOOK } from "@/lib/coach/playbook";
 import { bandLine, ownPlan, PILLAR_KEYS, PILLARS, type Scores, startSprint } from "@/lib/coach/sprint";
 import { topPatterns } from "@/lib/coach/tally";
+import { newest } from "@/lib/coach/week";
 import { usePutDay, useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { eveningDate, type LocalDate } from "@/lib/day";
 import { clearSetup, readSetup, type SetupProgress, writeSetup } from "@/lib/store/setup";
 import { PlanPage } from "./plan-page";
 
 const MOST = 3;
-const MIDDLE: Scores = { health: 5, relationships: 5, career: 5, money: 5 };
+export const MIDDLE: Scores = { health: 5, relationships: 5, career: 5, money: 5 };
 /** The first is always this one. Gemini writes the others, or these are asked. */
 const QUESTIONS = [
   "What has been bothering you most lately?",
@@ -56,7 +57,7 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
     () =>
       readSetup(day) ?? {
         page: SLIDERS,
-        scores: { ...MIDDLE, ...profiles.at(-1)?.pillar_scores },
+        scores: { ...MIDDLE, ...newest(profiles, "pillar_scores") },
         questions: [QUESTIONS[0]],
         answers: [],
         since: [],
@@ -144,7 +145,7 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
   function likely(): Pattern[] {
     const said = now.answers.slice(0, 2).map((text) => understand(text, "tough").pattern);
     const lately = topPatterns(checks, today, 30).filter((p) => p.weight > 0).map((p) => p.pattern);
-    const before = lately.length ? lately : (profiles.at(-1)?.patterns ?? []);
+    const before = lately.length ? lately : (newest(profiles, "patterns") ?? []);
     return [...new Set([...said, ...before].filter(isPattern))].slice(0, MOST);
   }
 
@@ -202,7 +203,12 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
   );
 }
 
-function Sliders({ scores, onChange, onNext }: { scores: Scores; onChange(scores: Scores): void; onNext(): void }) {
+export function Sliders({ scores, action = "Next", onChange, onNext }: {
+  scores: Scores;
+  action?: string;
+  onChange(scores: Scores): void;
+  onNext(): void;
+}) {
   return (
     <>
       <div className="flex flex-col gap-7">
@@ -232,7 +238,7 @@ function Sliders({ scores, onChange, onNext }: { scores: Scores; onChange(scores
         ))}
       </div>
       <Button className="mt-8" onClick={onNext}>
-        Next
+        {action}
       </Button>
     </>
   );

@@ -18,6 +18,8 @@ interface Saved {
   judged?: Record<number, boolean>;
   /** Entries of this device whose reply has not come yet. */
   waiting?: Record<string, Waiting>;
+  /** The tries for the weekly review of one Sunday. */
+  week?: { sunday: LocalDate; tries: number; at: string };
   /** Gemini saw danger, and he has not seen the help page yet. */
   owed?: boolean;
 }
@@ -30,6 +32,7 @@ export interface Waiting {
 }
 const MOST_ASKS = 3;
 const LATEST_MS = 12 * 60 * 60_000;
+const HOUR_MS = 60 * 60_000;
 const load = (): Saved => {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? "{}") as Saved;
@@ -101,6 +104,14 @@ export function dropWaiting(id: string): void {
   const saved = load();
   if (!saved.waiting?.[id]) return;
   store({ ...saved, waiting: Object.fromEntries(Object.entries(saved.waiting).filter(([key]) => key !== id)) });
+}
+
+/** Notes a try for the weekly review, at most three for one Sunday and an hour apart. False means: not now. */
+export function mayAskWeek(sunday: LocalDate, now = new Date()): boolean {
+  const saved = load();
+  const before = saved.week?.sunday === sunday ? saved.week : null;
+  if (before && (before.tries >= MOST_ASKS || now.getTime() - Date.parse(before.at) < HOUR_MS)) return false;
+  return store({ ...saved, week: { sunday, tries: (before?.tries ?? 0) + 1, at: now.toISOString() } });
 }
 
 export const helpOwed = (): boolean => !!load().owed;

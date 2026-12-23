@@ -72,7 +72,8 @@ export function useCoach() {
       await put("daily_cards", { id: card, coach: null, ...(practice === coach.practice && !practice_done && { practice: null }) });
     }
     for (const { id: profile, week } of all("profiles")) {
-      if (week?.read.includes(id)) await put("profiles", { id: profile, week: null });
+      if (!week?.read?.includes(id)) continue;
+      await put("profiles", { id: profile, week: { read: [], ...(week.moved !== undefined && { moved: week.moved }) } });
     }
   }
 

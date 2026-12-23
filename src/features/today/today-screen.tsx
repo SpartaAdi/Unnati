@@ -19,6 +19,7 @@ import { ForToday, MorningCard } from "./for-today";
 import { OpenList } from "./open-list";
 import { StartHere } from "./start-here";
 import { useCard, useCardDone } from "./use-card";
+import { WeekLine } from "./week-line";
 
 const CARD = "rounded-[28px] border border-ink/10 p-6";
 
@@ -106,6 +107,7 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
         {forToday && <ForToday date={today} />}
         {open === "check" && <CheckCard minutes={localMinutes(now, timeZone)} times={times} />}
         {!open && <p className="text-muted">{night ? "Day closed. Rest well." : `Next check-in at ${next}`}</p>}
+        <WeekLine />
         <OpenList now={now} today={today} quiet={paused} />
         {paused && <TalkToSomeone className="self-start text-left" />}
       </div>

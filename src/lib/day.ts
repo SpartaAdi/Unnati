@@ -36,6 +36,9 @@ export function eveningDate(at: Date, timeZone: string): LocalDate {
   return localMinutes(at, timeZone) < 4 * 60 ? addDays(today, -1) : today;
 }
 
+/** 0 on a Sunday, 6 on a Saturday. */
+export const weekday = (date: LocalDate): number => new Date(`${date}T00:00:00Z`).getUTCDay();
+
 export function isTimeZone(value: string): boolean {
   if (!value) return false;
   try {

@@ -7,6 +7,7 @@ import { LongText } from "@/components/ui/long-text";
 import { useGemini } from "@/features/coach/coach-provider";
 import { isPattern, PLAYBOOK } from "@/lib/coach/playbook";
 import { PILLAR_KEYS, PILLARS, sprintDay } from "@/lib/coach/sprint";
+import { newest } from "@/lib/coach/week";
 import { useRecords, useStore } from "@/lib/data-provider";
 import type { LocalDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
@@ -45,7 +46,7 @@ export function SprintCard({ today }: { today: LocalDate }) {
 
 function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: number; onNext: (() => void) | null }) {
   const { put } = useStore();
-  const profile = useRecords("profiles").at(-1);
+  const scores = newest(useRecords("profiles"), "pillar_scores");
   const [editing, setEditing] = useState<number | null>(null);
   const plans = sprint.feeling_shifts ?? [];
   const beliefs = sprint.belief_shifts ?? [];
@@ -80,12 +81,12 @@ function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: nu
           </li>
         ))}
       </ul>
-      {profile?.pillar_scores && (
+      {scores && (
         <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-soft pt-5 sm:grid-cols-4">
           {PILLAR_KEYS.map((key) => (
             <div key={key}>
               <dt className="text-[15px] text-muted">{PILLARS[key].name}</dt>
-              <dd className="text-xl font-semibold tabular-nums">{profile.pillar_scores![key]}</dd>
+              <dd className="text-xl font-semibold tabular-nums">{scores[key]}</dd>
             </div>
           ))}
         </dl>

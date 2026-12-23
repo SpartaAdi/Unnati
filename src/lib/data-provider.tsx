@@ -209,12 +209,12 @@ export function useStore(): Pick<LocalStore, "all" | "put" | "remove" | "isDelet
   }, [open]);
 }
 
-/** Saves the one row of a day. Two devices offline on the same day still end up with one. */
+/** Saves the one row of a day, or of a Sunday. Two devices offline on the same day still end up with one. */
 export function usePutDay() {
   const userId = useContext(OpenContext)?.userId;
   const { put } = useStore();
   return useCallback(
-    async <T extends "daily_cards" | "evenings">(table: T, date: LocalDate, fields: Partial<RecordOf<T>>) => {
+    async <T extends "daily_cards" | "evenings" | "profiles">(table: T, date: LocalDate, fields: Partial<RecordOf<T>>) => {
       if (!userId) throw new Error("Not signed in");
       return put(table, { ...fields, id: await dayId(userId, table, date), local_date: date } as Partial<RecordOf<T>>);
     },

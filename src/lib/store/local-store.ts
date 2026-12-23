@@ -275,7 +275,7 @@ const NAMESPACE = "7f1c1d0e-52a5-4f0a-9c57-6a3b1f0f8d21";
  */
 export async function dayId(
   userId: string,
-  table: "daily_cards" | "evenings" | "app_settings",
+  table: "daily_cards" | "evenings" | "app_settings" | "profiles",
   key: string,
 ): Promise<string> {
   const namespace = Uint8Array.from(NAMESPACE.replaceAll("-", "").match(/../g)!, (h) => parseInt(h, 16));

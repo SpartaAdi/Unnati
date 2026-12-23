@@ -11,6 +11,7 @@ import { useRecords, useSettings } from "@/lib/data-provider";
 import { dateLabel, type LocalDate, localDate } from "@/lib/day";
 import { useNow } from "@/lib/use-now";
 import { SprintCard } from "./sprint-card";
+import { YourWeek } from "./your-week";
 
 export function GrowthScreen() {
   const now = useNow();
@@ -21,6 +22,7 @@ export function GrowthScreen() {
       {today && (
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
           <div className="flex min-w-0 flex-col gap-10">
+            <YourWeek today={today} />
             <SprintCard today={today} />
             <Wins />
           </div>
