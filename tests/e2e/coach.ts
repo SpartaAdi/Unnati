@@ -61,8 +61,8 @@ export async function wrote(supabase: Supabase, { day, time, note, side = "tough
 export async function plan(supabase: Supabase, patterns = ["unheard"]) {
   const shifts = patterns.map((from) => ({ from, to: "Steady", how: `My own line for ${from}` }));
   await supabase.db.as(ANNA).query(
-    `insert into sprints (id, local_date, number, pillar, result, feeling_shifts, belief_shifts, starts_on, ends_on, status)
-     values (gen_random_uuid(), '2026-12-14', 1, 'career', 'Calm in every meeting', $1, $2, '2026-12-14', '2027-01-12', 'active')`,
+    `insert into sprints (id, local_date, created_at, number, pillar, result, feeling_shifts, belief_shifts, starts_on, ends_on, status)
+     values (gen_random_uuid(), '2026-12-14', '2026-12-14T03:01:00Z', 1, 'career', 'Calm in every meeting', $1, $2, '2026-12-14', '2027-01-12', 'active')`,
     [JSON.stringify(shifts), JSON.stringify(patterns.map(() => ({ from: "The plan's thought", to: "The plan's truer one" })))],
   );
 }

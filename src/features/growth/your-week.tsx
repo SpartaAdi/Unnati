@@ -118,7 +118,7 @@ function Part({ title, children }: { title: string; children: React.ReactNode })
 }
 
 /** The four sliders, as a row of their own: a weekly row can be older than the last setup. */
-function Scoring({ onDone }: { onDone(): void }) {
+export function Scoring({ onDone }: { onDone(): void }) {
   const { put } = useStore();
   const profiles = useRecords("profiles");
   const [scores, setScores] = useState<Scores>(() => ({ ...MIDDLE, ...newest(profiles, "pillar_scores") }));

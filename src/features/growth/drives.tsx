@@ -72,7 +72,7 @@ export function Drives() {
       )}
       <Dialog page reading open={open} onClose={() => setOpen(false)} title="What drives me">
         <Page sunday={sunday} shown={shown} sprint={sprint} />
-        <ThenAndNow {...thenAndNow(situations, timeZone, sunday)} />
+        <ThenAndNow sunday={sunday} />
         <WeekQuestion sunday={sunday} />
       </Dialog>
     </section>
@@ -212,8 +212,11 @@ function One({
   );
 }
 
-function ThenAndNow({ hours, same }: Partial<NonNullable<ReturnType<typeof thenAndNow>>>) {
-  if (!hours && !same) return null;
+export function ThenAndNow({ sunday }: { sunday: LocalDate }) {
+  const { timeZone } = useSettings();
+  const found = thenAndNow(useRecords("situations"), timeZone, sunday);
+  if (!found) return null;
+  const { hours, same } = found;
   return (
     <section aria-labelledby="then-and-now" className="mt-8">
       <h3 id="then-and-now" className="text-xl font-semibold">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dayAndHour, isTimeZone, localDate, localMinutes } from "@/lib/day";
+import { addDays, dayAndHour, isTimeZone, localDate, localMinutes, endOf } from "@/lib/day";
 
 const INDIA = "Asia/Kolkata";
 
@@ -48,4 +48,14 @@ describe("dayAndHour", () => {
     expect(dayAndHour(new Date("2026-12-22T06:45:00Z"), INDIA)).toBe("Tuesday, 12 pm");
     expect(dayAndHour(new Date("2026-12-22T09:40:00Z"), INDIA)).toBe("Tuesday, 3 pm");
   });
+});
+
+it("knows the last moment of a day where he is, also when the clocks change", () => {
+  expect(endOf("2026-12-20", "Asia/Kolkata").toISOString()).toBe("2026-12-20T18:29:59.999Z");
+  expect(endOf("2026-12-20", "UTC").toISOString()).toBe("2026-12-20T23:59:59.999Z");
+  for (const zone of ["Asia/Kolkata", "America/New_York", "Pacific/Auckland"])
+    for (const day of ["2026-03-07", "2026-03-08", "2026-04-04", "2026-04-05", "2026-09-26", "2026-09-27", "2026-10-31", "2026-11-01"]) {
+      expect(localDate(endOf(day, zone), zone), `${zone} ${day}`).toBe(day);
+      expect(localDate(new Date(endOf(day, zone).getTime() + 1), zone), `${zone} ${day}`).toBe(addDays(day, 1));
+    }
 });

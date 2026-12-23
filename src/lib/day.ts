@@ -30,6 +30,17 @@ export function addDays(date: LocalDate, days: number): LocalDate {
   return localDate(new Date(Date.UTC(year, month - 1, day + days)), "UTC");
 }
 
+/** The last moment of a day, where he is. */
+export function endOf(date: LocalDate, timeZone: string): Date {
+  const midnight = Date.parse(addDays(date, 1));
+  // How far his clock is ahead of UTC. Asked twice, because the clocks may change that very day.
+  const ahead = (at: number) => {
+    const p = parts(new Date(at), timeZone);
+    return Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}Z`) - at;
+  };
+  return new Date(midnight - ahead(midnight - ahead(midnight) - 60_000) - 1);
+}
+
 /** The day an evening belongs to: before 4 am it is still the day before. */
 export function eveningDate(at: Date, timeZone: string): LocalDate {
   const today = localDate(at, timeZone);

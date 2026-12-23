@@ -11,6 +11,8 @@ import { newest } from "@/lib/coach/week";
 import { useRecords, useStore } from "@/lib/data-provider";
 import type { LocalDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
+import { BorrowConfidence } from "./confidence";
+import { EarlierPlans, Graduation } from "./graduation";
 import { Belief } from "./plan-page";
 import { Setup } from "./setup";
 
@@ -39,6 +41,7 @@ export function SprintCard({ today }: { today: LocalDate }) {
           )}
         </>
       )}
+      <EarlierPlans />
       {settingUp && <Setup today={today} onDone={() => setSettingUp(false)} />}
     </section>
   );
@@ -48,6 +51,7 @@ function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: nu
   const { put } = useStore();
   const scores = newest(useRecords("profiles"), "pillar_scores");
   const [editing, setEditing] = useState<number | null>(null);
+  const [borrowing, setBorrowing] = useState(false);
   const plans = sprint.feeling_shifts ?? [];
   const beliefs = sprint.belief_shifts ?? [];
   const over = day > DAYS;
@@ -58,11 +62,7 @@ function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: nu
         <div className="h-full rounded-full bg-good" style={{ width: `${(Math.min(Math.max(day, 1), DAYS) / DAYS) * 100}%` }} />
       </div>
       <p className="mt-5 break-words text-lg font-semibold">{sprint.result}</p>
-      {over && onNext && (
-        <Button className="mt-5" onClick={onNext}>
-          Plan the next 30 days
-        </Button>
-      )}
+      {over && onNext && <Graduation sprint={sprint} onNext={onNext} />}
       <ul aria-label="My plans" className="mt-5 flex flex-col gap-5">
         {plans.map((plan, i) => (
           <li key={plan.from}>
@@ -92,10 +92,18 @@ function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: nu
         </dl>
       )}
       {!over && onNext && (
-        <button type="button" onClick={onNext} className="mt-4 min-h-11 font-semibold text-muted">
-          Start again
-        </button>
+        <div className="mt-4 flex flex-wrap items-center gap-x-6">
+          {sprint.pillar && (
+            <Button variant="quiet" onClick={() => setBorrowing(true)}>
+              Borrow confidence
+            </Button>
+          )}
+          <button type="button" onClick={onNext} className="min-h-11 font-semibold text-muted">
+            Start again
+          </button>
+        </div>
       )}
+      {borrowing && sprint.pillar && <BorrowConfidence pillar={sprint.pillar} onDone={() => setBorrowing(false)} />}
       <Dialog page open={editing !== null} onClose={() => setEditing(null)} title="My plan for next time">
         {editing !== null && plans[editing] && (
           <LongText
