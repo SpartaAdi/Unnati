@@ -102,8 +102,8 @@ export interface Danger {
   danger: true;
 }
 export interface Answers {
-  question: { question: string };
-  plan: PlanAnswer;
+  question: { question: string } | Danger;
+  plan: PlanAnswer | Danger;
   tough: ToughReply | Danger;
   good: GoodReply | Danger;
   evening: EveningAnswer;
@@ -186,7 +186,9 @@ export function readAnswer<K extends Kind>(kind: K, value: unknown, sent: string
     const strangers = (line.match(new RegExp(PLACEHOLDER.source, "giu")) ?? []).some(
       (p) => !known.has(p.toLowerCase().replace(/[[\]]/g, "")),
     );
-    if (!line || [...line].length > most || NEVER.test(line) || CONTACT.test(line) || soundsUnsafe(line) || strangers) ok = false;
+    // "[Person A]" is nobody we know, and he must never see one.
+    const wrong = /[[\]]/.test(line.replace(new RegExp(PLACEHOLDER.source, "giu"), ""));
+    if (!line || wrong || [...line].length > most || NEVER.test(line) || CONTACT.test(line) || soundsUnsafe(line) || strangers) ok = false;
     return line;
   };
   const one = <T>(from: unknown, is: (v: unknown) => v is T): T => {
@@ -197,8 +199,9 @@ export function readAnswer<K extends Kind>(kind: K, value: unknown, sent: string
   const isPillar = (v: unknown): v is Pillar => PILLAR_KEYS.includes(v as Pillar);
 
   const read: { [T in Kind]: () => Answers[T] } = {
-    question: () => ({ question: text(value.question, 140) }),
+    question: () => (value.danger === true ? { danger: true } : { question: text(value.question, 140) }),
     plan: () => {
+      if (value.danger === true) return { danger: true };
       const plans = isList(value.plans, 1, 3, isRow) ? (value.plans as Row[]) : [];
       if (!plans.length || new Set(plans.map((p) => p.pattern)).size !== plans.length) ok = false;
       return {

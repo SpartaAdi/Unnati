@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Ask, KINDS, readAnswer, readAsk } from "@/lib/coach/asks";
+import { type Ask, KINDS, readAnswer, readAsk, type PlanAnswer } from "@/lib/coach/asks";
 import { PATTERN_KEYS } from "@/lib/coach/playbook";
 import { FITS, PRACTICE_KEYS } from "@/lib/coach/practices";
 import { ANSWERS, ASKS } from "./ask-samples";
@@ -53,6 +53,9 @@ describe("an answer", () => {
     expect(readAnswer("tough", { danger: true }, SENT)).toEqual({ danger: true });
     expect(readAnswer("good", { danger: true, worked: "" }, SENT)).toEqual({ danger: true });
     expect(readAnswer("tough", { ...ANSWERS.tough, danger: false }, SENT)).toEqual(ANSWERS.tough);
+    expect(readAnswer("question", { danger: true, question: "" }, SENT)).toEqual({ danger: true });
+    expect(readAnswer("plan", { danger: true }, SENT)).toEqual({ danger: true });
+    expect(readAnswer("plan", { ...ANSWERS.plan, danger: false }, SENT)).toEqual(ANSWERS.plan);
   });
   it("loses its Markdown and its line breaks", () =>
     expect(readAnswer("good", { worked: "**You** said\n`it`.", win: false }, SENT)).toEqual({ worked: "You said it.", win: false }));
@@ -62,7 +65,7 @@ describe("an answer", () => {
   });
 
   const tough = ANSWERS.tough as object;
-  const plan = ANSWERS.plan;
+  const plan = ANSWERS.plan as PlanAnswer;
   const wrong: [string, Parameters<typeof readAnswer>[0], unknown][] = [
     ["not an object", "tough", "no"],
     ["a step that is not in the app", "tough", { ...tough, now: "scream" }],
@@ -73,6 +76,9 @@ describe("an answer", () => {
     ["an empty line", "tough", { ...tough, fact: " " }],
     ["a missing line", "tough", { ...tough, words: undefined }],
     ["141 characters", "question", { question: "a".repeat(141) }],
+    ["a placeholder written wrong", "question", { question: "What did [Person1] say?" }],
+    ["a placeholder in words", "question", { question: "What did [person one] say?" }],
+    ["a placeholder of its own", "question", { question: "What did [Person A] say?" }],
     ["a link", "good", { worked: "Read https://x.example", win: true }],
     ["medicine", "good", { worked: "Ask about medication.", win: true }],
     ["harm", "evening", { ...ANSWERS.evening, note: "You could end your life." }],

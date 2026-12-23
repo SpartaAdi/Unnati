@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { type Feeling, isPattern, type Pattern, PLAYBOOK, type Side } from "@/lib/coach/playbook";
-import { type Past, read, type Reading } from "@/lib/coach/read";
+import { pastOf, read, type Reading } from "@/lib/coach/read";
 import type { Answers } from "@/lib/coach/asks";
 import { BLANK, withoutDanger, withReply } from "@/lib/coach/replies";
 import { coachingPaused, soundsUnsafe } from "@/lib/coach/safety";
@@ -50,14 +50,8 @@ export function useCoach() {
   const { all, put, remove } = useStore();
   const { timeZone } = useSettings();
 
-  /** With what he said earlier entries were about, so names and meetings start to mean something. */
   const understand = useCallback(
-    (note: string, felt: Side | null, except?: string): Reading => {
-      const past = checks
-        .filter((c) => c.side === "tough" && c.note && !c.is_private && c.id !== except && c.review?.told)
-        .flatMap(({ note, review }): Past[] => (isPattern(review?.pattern) ? [{ note, pattern: review.pattern }] : []));
-      return read(note, { felt, past: past.slice(-200) });
-    },
+    (note: string, felt: Side | null, except?: string): Reading => read(note, { felt, past: pastOf(checks, except) }),
     [checks],
   );
 
@@ -174,7 +168,24 @@ export function useCoach() {
   const falseAlarm = (id: string): Promise<void> =>
     inTurn(async () => {
       const entry = all("mood_checks").find((c) => c.id === id);
-      if (entry) await put("mood_checks", { id, ...withoutDanger(entry, understand(entry.note ?? "", entry.side, id)) });
+      if (!entry) return;
+      await put("mood_checks", { id, ...withoutDanger(entry, understand(entry.note ?? "", entry.side, id)) });
+      // It was put aside as private. Now it is as open as any other hard one.
+      if (entry.side === "tough" && entry.note && !about(id).length) await keepOpen(id, entry.note);
+    });
+
+  /** Gemini saw danger in words that were no entry yet, such as an answer in the setup. */
+  const keepDanger = (note: string): Promise<void> =>
+    inTurn(async () => {
+      const { id } = await put("mood_checks", {
+        side: "tough",
+        note,
+        emotion: null,
+        source: "check",
+        is_private: true,
+        review: { ...BLANK, danger: "yes" },
+      });
+      await hush(id);
     });
 
   /** Three taps and no words. */
@@ -228,5 +239,5 @@ export function useCoach() {
 
   const change = ({ id }: Pick<Check, "id">, next: Change): Promise<void> => inTurn(() => apply(id, next));
 
-  return { save, tap, change, keepOpen, understand, attach, keepHere, falseAlarm, forget };
+  return { save, tap, change, keepOpen, understand, attach, keepHere, falseAlarm, keepDanger, forget };
 }

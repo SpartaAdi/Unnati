@@ -41,7 +41,7 @@ describe("one entry", () => {
     feeling_shifts: [{ from: "unheard", to: "Grounded", how: "If I'm cut off, I finish." }],
   } as Material["sprint"];
   it("goes with what the app knows, and nothing that says who or when", () => {
-    const entry = check({ ...words, emotion: "Frustrated" }, { pattern: "unheard" });
+    const entry = check({ ...words, emotion: "Low" }, { pattern: "unheard" });
     const missed = check({ ...words, note: "Old words" }, {
       reply: {
         feeling: "Low", under: "a", fact: "b", story: "c", now: "breath", way: "let_go", words: "d", pattern: "unfair", missed: true,
@@ -57,7 +57,7 @@ describe("one entry", () => {
     expect(made.ask).toMatchObject({
       kind: "tough",
       text: "He cut me off",
-      feeling: "Frustrated",
+      feeling: "Low",
       pattern: "unheard",
       known: {
         plan: ["If I'm cut off, I finish."],
@@ -70,6 +70,8 @@ describe("one entry", () => {
     expect(sent).not.toContain(entry.id);
     expect(readAsk(JSON.parse(sent))).not.toBeNull();
   });
+  it("never says that he named a feeling which the app only guessed", () =>
+    expect(toughAsk(check({ ...words, emotion: "Frustrated" }, { pattern: "unheard" }), all(), DAY)!.ask.feeling).toBeNull());
   it("leaves out a feeling that is not one of the app's", () =>
     expect(goodAsk(check({ ...words, side: "good", emotion: "zebra" }), all(), DAY)!.ask).toMatchObject({ kind: "good", feeling: null }));
   it("is not made for one that may not be sent", () => {

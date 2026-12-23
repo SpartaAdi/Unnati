@@ -4,7 +4,8 @@
  * clear it says so, and the app asks. Nothing leaves the device.
  */
 import { featuresOf, startOf } from "./features";
-import { type Feeling, type Pattern, PATTERN_KEYS, type Place, PLAYBOOK, type Side } from "./playbook";
+import type { RecordOf } from "../records";
+import { type Feeling, isPattern, type Pattern, PATTERN_KEYS, type Place, PLAYBOOK, type Side } from "./playbook";
 import { placeOf, type Signals, signals, topOf } from "./signals";
 import { kindsOf, weights } from "./weights";
 import { plain } from "./words";
@@ -26,6 +27,13 @@ export interface Past {
   note: string | null;
   pattern: Pattern;
 }
+
+/** What he said his other entries were about, so names and meetings start to mean something. */
+export const pastOf = (checks: RecordOf<"mood_checks">[], except?: string): Past[] =>
+  checks
+    .filter((c) => c.side === "tough" && c.note && !c.is_private && c.id !== except && c.review?.told)
+    .flatMap(({ note, review }): Past[] => (isPattern(review?.pattern) ? [{ note, pattern: review.pattern }] : []))
+    .slice(-200);
 
 /** Below these odds it asks instead of guessing. */
 const SURE_SIDE = 0.6;

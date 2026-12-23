@@ -167,10 +167,15 @@ test("Did it stays after a reload, reaches the other device, and can be undone",
   await page.goto("/today");
   await started(page);
   const didIt = (p: typeof page) => region(p, "For today").getByRole("button", { name: "Did it" });
+  let sent = 0;
+  page.on("request", (r) => (sent += Number(r.method() === "POST" && r.url().includes("/daily_cards"))));
   await didIt(page).click();
   await expect(didIt(page)).toHaveAttribute("aria-pressed", "true");
   const saved = () => supabase.db.as(ANNA).query("select practice, practice_done d, focus from daily_cards");
   await expect.poll(saved).toEqual([{ practice: "breaths", d: true, focus: null }]);
+  await page.clock.runFor(3_000);
+  await page.waitForLoadState("networkidle");
+  expect(sent).toBe(1); // one tap is saved once
   await page.reload();
   await expect(didIt(page)).toHaveAttribute("aria-pressed", "true");
   const other = await otherDevice();
@@ -180,6 +185,31 @@ test("Did it stays after a reload, reaches the other device, and can be undone",
   await didIt(other).click();
   await expect(didIt(other)).toHaveAttribute("aria-pressed", "false");
   await expect.poll(saved).toEqual([{ practice: "breaths", d: null, focus: null }]);
+});
+
+test("Did it, tapped offline, never replaces the focus he typed on the other device", async ({ page, context, supabase, otherDevice }) => {
+  await page.clock.install({ time: at("14:20") });
+  await page.goto("/today");
+  await started(page);
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+  const other = await otherDevice();
+  await other.clock.install({ time: at("14:10") });
+  await other.goto("/today");
+  await started(other);
+  await region(other, "For today").getByRole("button", { name: "Edit focus" }).click();
+  await sheet(other).getByRole("textbox").fill("One calm line");
+  await tap(other, "Save");
+  const saved = () => supabase.db.as(ANNA).query("select focus, practice_done d from daily_cards");
+  await expect.poll(saved).toEqual([{ focus: "One calm line", d: null }]);
+
+  const didIt = region(page, "For today").getByRole("button", { name: "Did it" });
+  await didIt.click();
+  await expect(didIt).toHaveAttribute("aria-pressed", "true");
+  await page.waitForTimeout(300); // long enough to be saved, if it were
+  await context.setOffline(false);
+  await expect.poll(saved).toEqual([{ focus: "One calm line", d: true }]);
+  await expect(didIt).toHaveAttribute("aria-pressed", "true");
 });
 
 test("Not now hides the start until the next day, and the third time for good", async ({ page }) => {

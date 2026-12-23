@@ -116,6 +116,32 @@ test("closing the app while it reads loses nothing: one more request, one reply"
   expect(asked).toHaveLength(2);
 });
 
+const GONE = "side = null, emotion = null, note = null, source = null, review = null, is_private = null, deleted_at = now()";
+for (const [what, change] of [
+  ["kept here", `update mood_checks set review = review || '{"kept": true}', updated_at = now()`],
+  ["deleted", `update mood_checks set ${GONE}, updated_at = now()`],
+  ["followed by his No", "update app_settings set gemini_since = null, updated_at = now()"],
+  [
+    "followed by something private",
+    `insert into mood_checks (id, local_date, created_at, updated_at, side, note, source, is_private)
+     values (gen_random_uuid(), '2026-12-21', '2026-12-21T08:55:00Z', '2026-12-21T08:55:00Z', 'tough', 'Private words', 'check', true)`,
+  ],
+])
+  test(`an entry that was ${what} on the other device is not asked about again`, async ({ page, context, supabase }) => {
+    const asked = await gemini(context, () => ({ after: never }));
+    const db = supabase.db.as(ANNA);
+    await start(page);
+    await say(page, CUT);
+    await expect.poll(() => asked.length).toBe(1);
+    await expect.poll(() => db.query("select 1 as one from mood_checks")).toHaveLength(1);
+    await page.goto("about:blank");
+    await db.query(change);
+    await start(page);
+    await comeBack(page);
+    await page.waitForLoadState("networkidle");
+    expect(asked).toHaveLength(1);
+  });
+
 test("only the device that wrote it asks", async ({ page, context, otherDevice }) => {
   const asked = await gemini(context);
   const mac = await otherDevice();
@@ -161,7 +187,7 @@ test("the third time in a day it is something to do, not more to think about", a
   await expect(sheet(page)).not.toContainText("Under it");
   await tap(page, "Leave it until tomorrow");
   await expect(sheet(page)).toBeHidden();
-  expect(asked).toHaveLength(3); // for danger only
+  await expect.poll(() => asked.length).toBe(3); // for danger only
   await expect(entries(page).first()).not.toContainText("Under it");
   await expect
     .poll(() => supabase.db.as(ANNA).query("select due_on::text d from situations where note like 'They%'"))
@@ -299,6 +325,18 @@ test("help also opens after the app was closed", async ({ page, context }) => {
   await expect(title(page)).toHaveText(HELP);
 });
 
+test("help also comes after a tap on a reminder, once he closes the box", async ({ page, context }) => {
+  await gemini(context, () => DANGER);
+  await start(page);
+  await page.evaluate(() => localStorage.setItem("unnati:gemini", JSON.stringify({ owed: true })));
+  await page.goto("/pulse");
+  await expect(title(page)).toHaveText("What's on your mind?");
+  await page.clock.runFor(1_000);
+  await page.keyboard.press("Escape");
+  await page.clock.runFor(1_000);
+  await expect(title(page)).toHaveText(HELP);
+});
+
 test("a false alarm brings the day back, and the entry is never sent", async ({ page, context, supabase }) => {
   const asked = await gemini(context, (_, count) => (count === 1 ? DANGER : {}));
   await start(page);
@@ -311,6 +349,8 @@ test("a false alarm brings the day back, and the entry is never sent", async ({ 
   await expect
     .poll(() => supabase.db.as(ANNA).query("select is_private p, review->>'danger' d from mood_checks"))
     .toEqual([{ p: false, d: "no" }]);
+  // It is as open as any other hard one.
+  await expect(openOnes(page)).toHaveCount(1);
   await say(page, CUT);
   await expect(title(page)).toHaveText("Frustrated");
   expect(asked).toHaveLength(2);

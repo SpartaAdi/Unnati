@@ -81,6 +81,7 @@ export const ALSO_WORDS = list(`
 aakash aasha aashna aman anna ambar amrit anand bharat bhakti bill bob bobby bunty chanda chandan chandni chandra chetan crystal daisy darshan deep dev devi dhara diya drew
 durga ekta eva eve frank gene gopi grace guru guy hans harmony hari heather hina indira indu ira iris ivy jack jai jasmine jay jaya jeet jeevan jivan jo josh jyoti kali kamal kiran
 kirpa kripa krishna kumar lakshmi lata laxmi leela lily mani mannat maya meena megha melody miles mina mira mohini moti muskan neel neeti nisha niyati noor olive om pearl penny pinky pooja prerna
+barkha karan pawan prem rani samar sandy sunny
 pratibha raj raja ram rama ray ritu rob rohini roshan roshni ruby sachi sagar sahil sandhya sangam saras savera shakti sher shiv shobha shraddha shri siddhi sitara smriti sonu sue sundar suraj surya
 swapna sweety tara tej tejas tripti uma umang usha uttam vijay vikas vimal vinay vinod violet vivek wade yash zeal rose bella
 आकाश आनंद ज्योति विकास विजय किरण राज राजा रानी करण सागर संध्या स्मृति
@@ -88,8 +89,7 @@ swapna sweety tara tej tejas tripti uma umang usha uttam vijay vikas vimal vinay
 
 /** The same, but far more often a word than a name. At the start of a sentence they stay. */
 export const RATHER_WORDS = list(`
-angel art asha autumn baby barkha bela bina charity chase chand christian dawn daya don earl faith grant gyan happy honey hope joy karan khushi king lal lucky major mark max may melody neeti pat patience pawan prem
-pragati rani rich rusty samar sandy sapna sara shanti simple sona summer sunny unnati vishwas will jaan dua sukh man
+angel art asha autumn baby bela bina charity chase chand christian dawn daya don earl faith grant gyan happy honey hope joy khushi king lal lucky major mark max may melody neeti pat patience pragati rich rusty sapna sara shanti simple sona summer unnati vishwas will jaan dua sukh man
 आशा खुशी शांति प्रेम सपना रोशनी
 `);
 

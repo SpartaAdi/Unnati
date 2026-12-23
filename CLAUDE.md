@@ -46,7 +46,8 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 
 **Understanding his words**
 - His words reach Google only through `askCoach` (`src/lib/coach/ask.ts`), which hides names, contacts and amounts on the device first. Its free tier may use them and let people read them.
-- `maySend` (`src/lib/coach/material.ts`) decides: only after his Yes, only what he wrote since then, never a private entry or one he keeps here, and nothing at all until 4 am on a day with a private entry.
+- `maySend` (`src/lib/coach/material.ts`) decides: only after his Yes, only what he wrote since then, never a private entry or one he keeps here, and nothing at all until 4 am on a day with a private entry. Setup answers follow the same Yes (`since` in the setup's progress).
+- Every request syncs first and looks once more right before it sends (`useGemini().ask`, `lastLook`), because his No can come from the other device. Never add a wait after that last look.
 - Gemini gets the six fixed requests in `src/lib/coach/asks.ts` and nothing else, at most 40 a day. The server checks each one again and stores nothing. No billing account, ever, without the owner's yes.
 - Nothing waits for Gemini for more than a few seconds, and every place works without it. He never sees an error from it, nor a placeholder like `[Person 1]`.
 - What Gemini says never overwrites what he said himself. An answer that comes after he changed, kept or deleted the entry is dropped.

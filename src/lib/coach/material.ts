@@ -5,7 +5,7 @@ import type { AskOf, Known, Line } from "./asks";
 import { digest, staysHere } from "./digest";
 import { FEELINGS, isPattern, type Side } from "./playbook";
 import { isPractice } from "./practices";
-import { read } from "./read";
+import { pastOf, read } from "./read";
 import { soundsUnsafe } from "./safety";
 import { WINDOW } from "./tally";
 
@@ -61,10 +61,12 @@ function known(all: Material, date: LocalDate): Known {
 function entryAsk<K extends "tough" | "good">(kind: K, entry: Check, all: Material, date: LocalDate): Made<K> | null {
   if (!maySend(entry, all.since)) return null;
   const pattern = entry.review?.pattern;
+  const guess = read(entry.note, { felt: entry.side, past: pastOf(all.checks, entry.id) }).feeling;
   const ask = {
     kind,
     text: entry.note,
-    feeling: LABELS.includes(entry.emotion) ? entry.emotion : null,
+    // Only what he named himself. Gemini would keep to the app's guess as if it were his.
+    feeling: entry.emotion !== guess && LABELS.includes(entry.emotion) ? entry.emotion : null,
     pattern: isPattern(pattern) ? pattern : null,
     known: known(all, date),
   };

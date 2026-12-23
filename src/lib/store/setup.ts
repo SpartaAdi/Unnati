@@ -16,6 +16,8 @@ export interface SetupProgress {
   /** As they were asked, the first one included. */
   questions: string[];
   answers: string[];
+  /** The yes that counted when he gave each answer, or null. An answer from before his yes is never sent. */
+  since: (string | null)[];
   /** What he picked himself, when the plan was made without Gemini. */
   patterns: Pattern[] | null;
   plan: PlanAnswer | null;
@@ -34,8 +36,8 @@ const load = (): Saved | null => {
 export function readSetup(day: LocalDate): SetupProgress | null {
   const saved = load();
   if (saved?.day !== day) return null;
-  const { page, scores, questions, answers, patterns, plan } = saved;
-  return { page, scores, questions, answers, patterns, plan };
+  const { page, scores, questions, answers, since, patterns, plan } = saved;
+  return { page, scores, questions, answers, since, patterns, plan };
 }
 
 export function writeSetup(day: LocalDate, progress: SetupProgress): void {

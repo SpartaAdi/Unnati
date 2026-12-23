@@ -12,7 +12,13 @@ describe("people", () => {
     ["Vikram Mehta’s mail upset me", "[Person 1]’s mail upset me"],
     ["vikram ne meri baat kaat di", "[Person 1] ne meri baat kaat di"],
     ["asha hai ki sab theek hoga. I told Asha", "asha hai ki sab theek hoga. I told [Person 1]"],
-    ["Khushi hui aaj. Khushi ne phone kiya", "Khushi hui aaj. [Person 1] ne phone kiya"],
+    ["Khushi hui aaj. Bahut accha laga", "Khushi hui aaj. Bahut accha laga"],
+    // Once a word is a name in a text, it is one at the start of a sentence too.
+    ["Khushi hui aaj. Khushi ne phone kiya", "[Person 1] hui aaj. [Person 1] ne phone kiya"],
+    ["Hope keeps cutting me off. I told Hope twice. HOPE NEVER LISTENS", "[Person 1] keeps cutting me off. I told [Person 1] twice. [Person 1] NEVER LISTENS"],
+    ["Karan keeps cutting me off", "[Person 1] keeps cutting me off"],
+    ["[vikram] ne kaha", "[[Person 1]] ne kaha"],
+    ["Vikram Mehta [CEO, Brightwave] wrote", "[Person 1] [CEO, [Name 1]] wrote"],
     ["Mr. Zorvane was rude and Zorvane never said sorry", "Mr. [Person 1] was rude and [Person 1] never said sorry"],
     ["zorvane ji ne kaha ki kal aao, phir zorvane gayab", "[Person 1] ji ne kaha ki kal aao, phir [Person 1] gayab"],
     ["I will mark this as done and hope for the best", "I will mark this as done and hope for the best"],
@@ -30,6 +36,8 @@ describe("companies, clients and products", () => {
     ["The Zentrova deal slipped. Zentrova wants a new price", "The [Name 1] deal slipped. [Name 1] wants a new price"],
     ["We lost to Silver Oak Systems today", "We lost to [Name 1] today"],
     ["The demo of FlowPilot froze", "The demo of [Name 1] froze"],
+    ["Subject: [Brightwave] new price", "Subject: [[Name 1]] new price"],
+    ["I lost the Harbour deal. Harbour never called back", "I lost the [Name 1] deal. [Name 1] never called back"],
   ])("%s", (text, hidden) => expect(one(text)).toBe(hidden));
 });
 
@@ -42,6 +50,7 @@ describe("what the coach needs stays", () => {
     "Diwali with family in Pune, then a flight to Singapore in January",
     "Boss ne sabke saamne daanta, phir Client ne bhi",
     "He said “Why are you late?” and I froze",
+    "I walked 5 m with a 2 l bottle, and/or ran at 6.30am/pm",
     "Felt calm.\nWent to the gym at 7.\n- Slept early",
     "Main kal office gaya tha aur Papa se baat hui",
     "Unhone kaha theek hai. Accha laga",
@@ -60,6 +69,9 @@ describe("contacts, amounts and numbers", () => {
     ["My Singapore number is 9123 4567", "My Singapore number is [contact]"],
     ["A deal of Rs. 45,00,000 or USD 50k or 2.5 crore", "A deal of [amount] or [amount] or [amount]"],
     ["paanch lakh ka order gaya", "[amount] ka order gaya"],
+    ["They offered 12L, I wanted 18LPA or 1.5 Cr", "They offered [amount], I wanted [amount] or [amount]"],
+    ["It was $1.2M, not 3M dollars or 2m usd", "It was [amount], not [amount] or [amount]"],
+    ["brightwave.co sent bit.ly/3xY and youtu.be/abC, then zoom.us/j/12345", "[contact] sent [contact] and [contact], then [contact]"],
     ["Order 78452 is stuck since 2026", "Order [number] is stuck since 2026"],
     ["Meeting on 23-12-2026 at 6.30, 7.30 and 8.30", "Meeting on [number] at 6.30, 7.30 and 8.30"],
     ["Ran 5k this morning, 10k steps by noon", "Ran 5k this morning, 10k steps by noon"],
@@ -78,12 +90,19 @@ describe("his own list", () => {
     ["asha hai. asha phir aayi", ["Asha"], "[Person 1] hai. [Person 1] phir aayi"],
     ["annual planning with ann", ["Ann"], "annual planning with [Person 1]"],
     ["He said (maybe) c++ is hard", ["c++", "(", ""], "He said (maybe) [Name 1] is hard"],
+    ["mail se: [blue harbour] ka jawab", ["Blue Harbour"], "mail se: [[Name 1]] ka jawab"],
+    ["my contact is a@b.co", ["contact"], "my [Name 1] is [contact]"],
   ])("%s", (text, own, hidden) => expect(one(text, own)).toBe(hidden));
 });
 
 describe("several texts and the answer", () => {
   const two = hide(["Vikram and Neha argued", "Neha left"], []);
   it("numbers them together", () => expect(two.texts[1]).toBe("[Person 2] left"));
+  it("hides a name that Gemini's own question puts first", () =>
+    expect(hide(["Asha interrupts you a lot. Since when?", "asha ne phir kiya"], []).texts).toEqual([
+      "[Person 1] interrupts you a lot. Since when?",
+      "[Person 1] ne phir kiya",
+    ]));
   it("puts the names back", () =>
     expect(two.back("Tell person 2: thank you, [Person 1].")).toBe("Tell Neha: thank you, Vikram."));
   it("has no use for an answer about someone it does not know", () => expect(two.back("Ask [Person 7]")).toBeNull());

@@ -21,8 +21,6 @@ export function useCard(date: LocalDate): {
   save(fields: Partial<RecordOf<"daily_cards">>): Promise<unknown>;
   practice: Practice;
   practiceDone: boolean | null;
-  /** Did it, not today, or not said yet. */
-  mark(done: boolean | null): Promise<unknown>;
 } {
   const checks = useRecords("mood_checks");
   const situations = useRecords("situations");
@@ -55,11 +53,62 @@ export function useCard(date: LocalDate): {
     card: { ...text, ...watch, focus: saved?.focus ?? coach?.focus ?? text.focus, note: saved?.do_line ?? null },
     practice,
     practiceDone: saved?.practice_done ?? null,
-    mark: (done) => putDay("daily_cards", date, { practice, practice_done: done }),
     saved,
     worthShowing: !!saved || !!sprint || [...checks, ...goodThings].some((e) => e.local_date < date),
     save: (fields) => putDay("daily_cards", date, fields),
   };
+}
+
+const DID_KEY = "unnati:did-it";
+interface Tapped {
+  date: LocalDate;
+  practice: Practice;
+  done: boolean | null;
+}
+const lastTapped = (): Tapped | null => {
+  try {
+    return JSON.parse(localStorage.getItem(DID_KEY) ?? "null") as Tapped | null;
+  } catch {
+    return null;
+  }
+};
+function keepTapped(tapped: Tapped | null) {
+  try {
+    if (tapped) localStorage.setItem(DID_KEY, JSON.stringify(tapped));
+    else localStorage.removeItem(DID_KEY);
+  } catch {
+    // No storage: it waits for the sync until the app is reloaded.
+  }
+}
+
+/** "Did it", at once on this device, and for the others after a sync. The reason is the same as for Done, below. */
+export function useDidIt(date: LocalDate): [did: boolean, toggle: () => void] {
+  const { sync, refresh } = useSession();
+  const { save, practice, practiceDone } = useCard(date);
+  const [last, setLast] = useState(lastTapped);
+  const tapped = last?.date === date ? last : null;
+  const did = (tapped ? tapped.done : practiceDone) === true;
+  useEffect(() => {
+    if (sync !== "synced" || !tapped) return;
+    let still = true;
+    void refresh().then(async (fresh) => {
+      if (!fresh || !still) return;
+      await save({ practice: tapped.practice, practice_done: tapped.done });
+      // Unless he tapped again meanwhile. That is saved next. Not `still`: this save itself starts a sync.
+      if (JSON.stringify(lastTapped()) === JSON.stringify(tapped)) keepTapped(null);
+      setLast((now) => (now === tapped ? null : now));
+    });
+    return () => {
+      still = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `save` is new on every render, and the rest decides
+  }, [sync, tapped]);
+  const toggle = () => {
+    const next = { date, practice, done: did ? null : true };
+    keepTapped(next);
+    setLast(next);
+  };
+  return [did, toggle];
 }
 
 const READ_KEY = "unnati:card-read";

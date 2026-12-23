@@ -199,6 +199,63 @@ test("a question that takes too long is replaced, and he can skip the wait", asy
   await expect(title(page)).toHaveText("What stays with you most?");
 });
 
+test("answers from before his Yes are never sent", async ({ page, context }) => {
+  const asked = await gemini(context);
+  await page.clock.install({ time: NOW });
+  await page.goto("/growth");
+  await started(page);
+  await page.getByRole("button", { name: "Set up my 30 days" }).click();
+  await tap(page, "No, keep them here");
+  await tap(page, "Next");
+  await answers(page, ["Vikram cuts me off", "I go quiet"]);
+  await expect(title(page)).toHaveText("Question 3 of 3");
+  await page.goto("/me");
+  await started(page);
+  await region(page, "Gemini").getByRole("button", { name: "Let Gemini read my words" }).click();
+  await tap(page, "Yes");
+  await expect(region(page, "Gemini")).toContainText("Gemini reads what you write");
+  await page.goto("/growth");
+  await started(page);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Set up my 30 days" }).click();
+  await sheet(page).getByRole("textbox").fill("I speak up");
+  await tap(page, "Next");
+  await expect(title(page)).toHaveText("What stays with you most?");
+  expect(asked).toEqual([]);
+});
+
+for (const waits of [true, false])
+  test(`danger in an answer that the word list missed opens help, ${waits ? "at once" : "also when he did not wait"}`, async ({ page, context, supabase }) => {
+    await allow(supabase);
+    let answer = () => {};
+    const late = new Promise<void>((done) => (answer = done));
+    const asked = await gemini(context, () => ({ json: { danger: true }, ...(!waits && { after: late }) }));
+    await page.clock.install({ time: NOW });
+    await page.goto("/growth");
+    await started(page);
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Set up my 30 days" }).click();
+    await tap(page, "Next");
+    await sheet(page).getByRole("textbox").fill("I gave my watch away and wrote the letters");
+    await tap(page, "Next");
+    if (!waits) {
+      await tap(page, "Don't wait");
+      await expect(title(page)).toHaveText("Question 2 of 3");
+      answer();
+      await page.waitForLoadState("networkidle");
+      await page.clock.runFor(1_000);
+    }
+    await expect(title(page)).toHaveText("You don't have to handle this alone.");
+    await tap(page, "Done");
+    await expect(sheet(page)).toBeHidden();
+    await expect(page.getByRole("button", { name: "Set up my 30 days" })).toHaveCount(0);
+    await expect
+      .poll(() => supabase.db.as(ANNA).query("select note, is_private p, review->>'danger' d from mood_checks"))
+      .toEqual([{ note: "I gave my watch away and wrote the letters", p: true, d: "yes" }]);
+    expect(asked).toHaveLength(1);
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/watch/);
+  });
+
 test("unsafe words in an answer go to help, and the setup closes", async ({ page, context, supabase }) => {
   await allow(supabase);
   const asked = await gemini(context);

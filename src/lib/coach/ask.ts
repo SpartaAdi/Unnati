@@ -13,7 +13,7 @@ const PATIENCE_MS: Record<Kind, number> = {
   week: 28_000,
 };
 
-export type Got<K extends Kind> = { answer: Answers[K]; why?: undefined } | { answer: null; why: "no_key" | "failed" };
+export type Got<K extends Kind> = { answer: Answers[K]; why?: undefined } | { answer: null; why: "no_key" | "failed" | "stopped" };
 
 /** Every text of his in a request, in a fixed order, through `change`. Labels and counts stay as they are. */
 function eachText(ask: Ask, change: (text: string) => string): Ask {
@@ -43,20 +43,25 @@ function named<T>(value: T, change: (text: string) => string | null): T | null {
   return (Array.isArray(value) ? entries.map(([, now]) => now) : Object.fromEntries(entries.map(([key, now]) => [key, now]))) as T;
 }
 
-/** Hides the names, asks, checks the answer once more and puts the names back. Never throws, and nothing waits for it. */
-export async function askCoach<K extends Kind>(ask: AskOf<K>, own: readonly string[]): Promise<Got<K>> {
+/**
+ * Hides the names, asks, checks the answer once more and puts the names back. Never throws, and nothing waits for it.
+ * `lastLook` runs right before it sends: his list of names to hide, or null when it may not go any more.
+ */
+export async function askCoach<K extends Kind>(ask: AskOf<K>, lastLook: () => readonly string[] | null): Promise<Got<K>> {
   const failed: Got<K> = { answer: null, why: "failed" };
   try {
+    // Everything that can take a while comes first. After the last look nothing waits.
     const { hide } = await import("./hide");
+    const { data } = await getClient().auth.getSession();
+    if (!data.session) return failed;
+    const own = lastLook();
+    if (!own) return { answer: null, why: "stopped" };
     const texts: string[] = [];
     eachText(ask as Ask, (text) => (texts.push(text), text));
     const hidden = hide(texts, own);
     if (hidden.texts.some((text) => CONTACT.test(text))) return failed;
     let next = 0;
     const body = JSON.stringify(eachText(ask as Ask, () => hidden.texts[next++]));
-
-    const { data } = await getClient().auth.getSession();
-    if (!data.session) return failed;
     const response = await fetch("/api/coach", {
       method: "POST",
       signal: AbortSignal.timeout(PATIENCE_MS[ask.kind]),

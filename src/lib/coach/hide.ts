@@ -1,6 +1,6 @@
 import { ALSO_WORDS, EVERYDAY, FAMILIES, OPENERS, PEOPLE, RATHER_WORDS, STAY } from "./names";
 import { ENGLISH, FIRST_NAMES, HIS_KIND } from "./names.data";
-import { CONTACT, PLACEHOLDER } from "./placeholders";
+import { CONTACT, OWN_PLACEHOLDER, PLACEHOLDER } from "./placeholders";
 
 /*
  * Hides names, contacts and amounts on the device, before anything is sent, and puts them back in the answer.
@@ -62,19 +62,23 @@ const BEFORE_PERSON = new Set(split("mr mrs ms miss dr shri smt"));
 const DIGITS_AS_WORDS =
   "ek|do|teen|char|chaar|paanch|panch|chhe|che|saat|aath|nau|das|dus|gyarah|barah|pandrah|bees|pachees|tees|chalis|pachas|pachaas|saath|sau|hazaar|hazar|dhai|dedh|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|half|एक|दो|तीन|चार|पांच|पाँच|दस|बीस|पचास|सौ";
 const UNIT = "k|lakhs?|lacs?|crores?|cr|millions?|mn|billions?|bn|thousand|लाख|करोड़|करोड|हजार|हज़ार";
+/** After a coin, and in capitals, one letter is enough: "$1.2M", "12L", "18LPA". */
+const LETTER = "lpa|l|m|b";
 const COIN = String.raw`₹|€|£|(?:us|s|aed)?\$|(?:rs\.?|inr|usd|aed|sgd|eur|gbp)(?=\s?\d)`;
 const COIN_AFTER = "rupees?|rupaye|rupay|dollars?|dirhams?|rs|inr|usd|aed|sgd|रुपये|रुपए|रुपया|डॉलर";
 const NUMBER = String.raw`\d[\d,]*(?:\.\d+)?`;
 const NOT_SPORT = String.raw`(?!\s*(?:steps?|runs?|race|walk|jog|km|marathon|this morning|today|yesterday))`;
 const AMOUNT = new RegExp(
   [
-    `(?:${COIN})\\s?${NUMBER}(?:\\s?(?:${UNIT})${END})*`,
+    `(?:${COIN})\\s?${NUMBER}(?:\\s?(?:${UNIT}|${LETTER})${END})*`,
+    `${START}${NUMBER}\\s?(?:${LETTER})\\s(?:${COIN_AFTER})${END}`,
     `${START}${NUMBER}\\s?(?:${UNIT})${END}(?:\\s(?:${COIN_AFTER})${END})?${NOT_SPORT}`,
     `${START}${NUMBER}\\s?(?:${COIN_AFTER})${END}`,
     `${START}(?:(?:${DIGITS_AS_WORDS})\\s){1,3}(?:lakhs?|crores?|million|billion|लाख|करोड़|करोड)${END}`,
   ].join("|"),
   "giu",
 );
+const AMOUNT_IN_CAPITALS = new RegExp(`${START}${NUMBER}\\s?(?:${LETTER.toUpperCase()})${END}`, "gu");
 const DATE = /(?<!\d)\d{1,4}[-/.]\d{1,2}[-/.]\d{2,4}(?!\d)/g;
 const LONG = /(?<![\d.])\d(?:,?\d){4,}(?!\d)/g;
 
@@ -85,24 +89,31 @@ interface Word {
   end: number;
   low: string;
   capital: boolean;
+  /** Written with one, even where everything is. */
+  large: boolean;
   opens: boolean;
 }
 
-/** The words of a text outside "[…]", with a capital only where it means something. */
+/** The app's own placeholders, blanked out. What he puts between brackets himself is text like any other. */
+const masked = (text: string) => text.replace(OWN_PLACEHOLDER, (m) => "\u0001".repeat(m.length));
+
+/** The words of a text, with a capital only where it means something. */
 function wordsOf(text: string): Word[] {
   const found: Word[] = [];
-  const masked = text.replace(/\[[^\]]*\]/g, (m) => "\u0001".repeat(m.length));
+  const visible = masked(text);
   let from = 0;
   // Sentence by sentence, because one can be shouted, or have a capital on every word.
-  for (const piece of masked.split(/(?<=[.!?।\n])/)) {
+  for (const piece of visible.split(/(?<=[.!?।\n])/)) {
     const words = [...piece.matchAll(/\p{L}[\p{L}\p{M}\p{N}]*(?:['’][\p{L}\p{M}]+)*/gu)];
     const letters = piece.match(/\p{L}/gu)?.length ?? 0;
     const large = piece.match(/\p{Lu}/gu)?.length ?? 0;
-    const titled = words.filter((w) => /^\p{Lu}/u.test(w[0])).length;
-    const loud = words.length >= 3 && (large > letters * 0.7 || (words.length >= 5 && titled >= words.length * 0.8));
+    // Names have a capital anyway, so only the other words say whether every word got one.
+    const usual = words.filter((w) => isOrdinary(w[0]));
+    const titled = usual.filter((w) => /^\p{Lu}/u.test(w[0])).length;
+    const loud = words.length >= 3 && (large > letters * 0.7 || (words.length >= 5 && usual.length >= 3 && titled >= usual.length * 0.8));
     for (const w of words) {
       const at = from + w.index;
-      const before = masked.slice(0, at);
+      const before = visible.slice(0, at);
       const title = /(?:^|[^\p{L}])(?:mr|mrs|ms|dr|smt|st)\.\s*$/iu.test(before);
       const whole = w[0].replace(/['’]s$/i, "");
       found.push({
@@ -110,6 +121,7 @@ function wordsOf(text: string): Word[] {
         end: at + whole.length,
         low: low(w[0]),
         capital: !loud && /^\p{Lu}/u.test(w[0]),
+        large: /^\p{Lu}/u.test(w[0]),
         opens: !title && /(?:^|[.!?।:;\n…]["”’)]*|(?:^|\s)["“‘(]|\s[-–—•*]|[^\p{L}\p{M}\p{N}\s.,;:'"’”)\u0001&/-])\s*$/u.test(before),
       });
     }
@@ -126,7 +138,13 @@ interface Span {
   person: boolean;
 }
 
-function spansOf(text: string, known: ReadonlySet<string>): Span[] {
+/** `known` are names wherever they stand, `taken` only with a capital: "I told Hope", then "Hope never listens". */
+interface Names {
+  known: Set<string>;
+  taken: Set<string>;
+}
+
+function spansOf(text: string, { known, taken }: Names): Span[] {
   const all = wordsOf(text);
   const between = (a: Word, b: Word) => text.slice(a.end, b.at).replace(/^['’]s/i, "\u0001");
   const next = (i: number) => (all[i + 1] && /^\s+$/.test(between(all[i], all[i + 1])) ? all[i + 1] : undefined);
@@ -140,6 +158,7 @@ function spansOf(text: string, known: ReadonlySet<string>): Span[] {
     if (known.has(w.low) || people.has(w.low)) return true;
     const marked = AFTER_PERSON.has(next(i)?.low ?? "") || BEFORE_PERSON.has(previous(i)?.low ?? "");
     if (STAY.has(w.low)) return false;
+    if (w.large && taken.has(w.low)) return true;
     if (maybe.has(w.low)) return w.capital || marked;
     if (rather.has(w.low)) return marked || (w.capital && (!w.opens || PAST.test(next(i)?.low ?? "")));
     if (!w.capital) return marked && w.low.length > 2 && !isIn(words, w.low);
@@ -205,24 +224,28 @@ export function hide(texts: string[], own: readonly string[]) {
       .replace(new RegExp(CONTACT.source, "giu"), (found) => (/^\d{1,4}([-/.])\d{1,2}\1\d{2,4}$/.test(found) ? put("number") : put("contact"))(found))
       .replace(DATE, put("number"))
       .replace(AMOUNT, put("amount"))
+      .replace(AMOUNT_IN_CAPITALS, put("amount"))
       .replace(LONG, put("number")),
   );
 
   // First every name in every text, so that "zorvane" is known in the second text when the first said "Zorvane ji".
-  const known = new Set<string>();
+  const names: Names = { known: new Set(), taken: new Set() };
   for (const text of rough)
-    for (const { parts } of spansOf(text, known)) for (const part of parts) if (!isOrdinary(part)) known.add(part);
+    for (const { parts, person } of spansOf(text, names))
+      parts.forEach((part, i) => {
+        if (!isOrdinary(part)) names.known.add(part);
+        // Of a firm only the first word: "Silver Oak Systems" does not make every "Systems" a name.
+        else if (person || (i === 0 && !isIn(always, part))) names.taken.add(part);
+      });
 
   const hidden = rough.map((text) => {
     const cuts: { at: number; end: number; parts: string[]; person: boolean }[] = [];
     if (mineAt)
-      for (const m of text.matchAll(mineAt)) {
+      for (const m of masked(text).matchAll(mineAt)) {
         const parts = m[0].toLowerCase().split(/\s+/);
-        const inside = text.lastIndexOf("[", m.index) > text.lastIndexOf("]", m.index);
-        if (!inside)
-          cuts.push({ at: m.index, end: m.index + m[0].length, parts, person: [people, both, first].some((l) => l.has(parts[0])) });
+        cuts.push({ at: m.index, end: m.index + m[0].length, parts, person: [people, both, first].some((l) => l.has(parts[0])) });
       }
-    for (const span of spansOf(text, known))
+    for (const span of spansOf(text, names))
       if (!cuts.some((c) => span.at < c.end && c.at < span.end)) cuts.push(span);
     let out = "";
     let from = 0;

@@ -155,8 +155,8 @@ One address on the app's server, `/api/coach`, replaces `/api/note`.
 
 | Asked | Gives back | Model |
 |---|---|---|
-| Next setup question | One question, at most 140 characters | `gemini-3.5-flash-lite` |
-| 30-day plan | Area, result, up to three plans, each with the belief behind it and a truer one, practice, first focus | `gemini-3.8-flash` |
+| Next setup question | One question, at most 140 characters, in danger or not | `gemini-3.5-flash-lite` |
+| 30-day plan | Area, result, up to three plans, each with the belief behind it and a truer one, practice, first focus, in danger or not | `gemini-3.8-flash` |
 | Tough entry | Feeling, what is under it, fact, story, a step for now, one of the three ways, the words or action, about which pattern, in danger or not | `gemini-3.5-flash-lite` |
 | Good entry | What worked, a win or not, in danger or not | `gemini-3.5-flash-lite` |
 | Evening | Focus, emotion to watch and how, practice, note | `gemini-3.5-flash-lite` |
@@ -172,7 +172,9 @@ One address on the app's server, `/api/coach`, replaces `/api/note`.
 
 **Checked twice.** The server accepts only a signed-in user and a fixed shape, runs the safety check again, refuses anything that still has an email, phone number or link, and stores and logs nothing. An answer is refused if it is too long, has a link, comes near harm or medicine, or uses a label that is not in the app's lists.
 
-**Danger.** The check on your device runs first, as today. If Gemini marks danger that the word list missed, the entry becomes private and the help page opens. If you have already closed the box, help opens the next time you open the app. The mark stays when you edit the words. If it was a false alarm, **This is not about danger** on the entry takes it off, advice comes back, and that entry is never sent again.
+**Danger.** The check on your device runs first, as today. If Gemini marks danger that the word list missed, the entry becomes private and the help page opens. If you have already closed the box, help opens the next time you open the app. The mark stays when you edit the words. If it was a false alarm, **This is not about danger** on the entry takes it off, advice comes back, and that entry is never sent again. Danger in a setup answer closes the setup, opens help and keeps that answer as a private entry.
+
+**The last look.** Before every request the device syncs first, so a No, a private entry or "Keep this one here" from the other device counts. If it can't sync, it doesn't ask. Right before sending it looks once more at your Yes, the entry and your list of names.
 
 ## 6. The twelve practices
 
@@ -235,7 +237,7 @@ The look of each page within Horizon, the wording of the instructions, where the
 ## 13. Choices made for you
 
 An independent reader checked this design and found ten gaps. These are the answers, all mine, and all easy to change now:
-1. Only entries written after Yes are sent.
+1. Only entries written after Yes are sent. The same goes for setup answers.
 2. "One good thing", wins and planned sentences are not sent.
 3. The reply after an entry reads that entry alone. The evening and the week read more.
 4. On a day with a private entry, Gemini stays off until 4 am.

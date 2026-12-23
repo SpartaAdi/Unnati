@@ -40,8 +40,10 @@ const DANGER = `danger: true when the text suggests that someone may be in dange
 
 const TASKS: Record<Kind, string> = {
   question: `Ask the next question of a short setup talk. Use one detail from the last answer and go one layer deeper: first to what sets the feeling off, then to what they tell themselves in that moment and where they may have learned it.
+${DANGER}
 question: one open question, at most 110 characters. Not two questions, and none that can be answered with yes or no.`,
   plan: `Make a plan for 30 days from the four scores (0 to 10) and the setup talk.
+${DANGER}
 pillar: one area. If health is 6 or lower, take health unless the talk is clearly about something else.
 result: what will be true in 30 days, believable and easy to notice, from "I". At most 120 characters.
 plans: one to three patterns that the talk really shows, the strongest first, each once.
@@ -134,8 +136,9 @@ const shape = (properties: Record<string, object>, required = Object.keys(proper
 const ABOUT = from([...PATTERN_KEYS, "none"]);
 
 export const SHAPES: Record<Kind, object> = {
-  question: shape({ question: TEXT }),
+  question: shape({ danger: YES, question: TEXT }),
   plan: shape({
+    danger: YES,
     pillar: from(PILLAR_KEYS),
     result: TEXT,
     plans: { type: "array", items: shape({ pattern: from(PATTERN_KEYS), how: TEXT, belief: TEXT, instead: TEXT }) },

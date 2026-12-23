@@ -15,6 +15,8 @@ interface Replies {
   /** Asks for a reply to an entry that was just saved. True if it can be here in a moment. */
   start(entry: Check, options?: { dangerOnly?: boolean }): boolean;
   waiting(id: string): boolean;
+  /** Gemini saw danger. Help opens as soon as he is not in the middle of writing. */
+  danger(): void;
 }
 const RepliesContext = createContext<Replies | null>(null);
 /** Coming back to the app asks again, but not each time he changes windows. */
@@ -25,7 +27,7 @@ const GAP_MS = 60_000;
  * entry asks about it, so two open devices never ask twice.
  */
 export function RepliesProvider({ children }: { children: React.ReactNode }) {
-  const { status } = useSession();
+  const { status, sync } = useSession();
   const { timeZone } = useSettings();
   const { all } = useStore();
   const { on, ask } = useGemini();
@@ -35,7 +37,7 @@ export function RepliesProvider({ children }: { children: React.ReactNode }) {
   const asking = useRef(new Map<string, string>());
   const lately = useRef(new Map<string, number>());
   const [flying, setFlying] = useState<readonly string[]>([]);
-  const [owed, setOwed] = useState(false);
+  const [owed, setOwed] = useState(helpOwed);
 
   const material = useCallback(
     (): Material => ({
@@ -49,6 +51,11 @@ export function RepliesProvider({ children }: { children: React.ReactNode }) {
     [all, timeZone],
   );
 
+  const danger = useCallback(() => {
+    oweHelp(true);
+    setOwed(true);
+  }, []);
+
   const run = useCallback(
     async (id: string) => {
       const now = material();
@@ -60,19 +67,22 @@ export function RepliesProvider({ children }: { children: React.ReactNode }) {
       if (asking.current.get(id) === note) return;
       const dangerOnly = waitingReplies()[id]?.dangerOnly;
       asking.current.set(id, note);
-      lately.current.set(id, Date.now());
       setFlying((ids) => [...new Set([...ids, id])]);
-      tried(id);
+      const still = () => {
+        const { checks, since } = material();
+        const saved = checks.find((c) => c.id === id);
+        if (!saved || saved.note !== note || !maySend(saved, since)) return false;
+        lately.current.set(id, Date.now());
+        tried(id);
+        return true;
+      };
       try {
-        const answer = await ask(made.ask);
+        const answer = await ask(made.ask, still);
         if (!answer) return;
         const landed = await attach(id, { note, answer, dangerOnly });
         // Unless he changed the words meanwhile, and those are being asked about now.
         if (asking.current.get(id) === note) dropWaiting(id);
-        if (landed && "danger" in answer) {
-          oweHelp(true);
-          setOwed(true);
-        }
+        if (landed && "danger" in answer) danger();
       } finally {
         if (asking.current.get(id) === note) {
           asking.current.delete(id);
@@ -80,7 +90,7 @@ export function RepliesProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [ask, attach, material, timeZone],
+    [ask, attach, danger, material, timeZone],
   );
 
   const again = useEffectEvent(() => {
@@ -101,20 +111,20 @@ export function RepliesProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("online", look);
       document.removeEventListener("visibilitychange", look);
     };
-  }, [status, on]);
+    // Also once a sync gets through after all: before that, nothing is sent.
+  }, [status, on, sync]);
 
   // Help opens as soon as he is here and not in the middle of writing, also after the app was closed.
   const offer = useEffectEvent(() => {
-    if (!owed && !helpOwed()) return;
     if (document.visibilityState !== "visible" || document.querySelector("dialog[open] textarea")) return;
     oweHelp(false);
     setOwed(false);
     help.show();
   });
   useEffect(() => {
-    if (status !== "ready") return;
+    if (status !== "ready" || !owed) return;
     const first = setTimeout(offer);
-    const timer = owed ? setInterval(offer, 300) : undefined;
+    const timer = setInterval(offer, 300);
     return () => {
       clearTimeout(first);
       clearInterval(timer);
@@ -131,8 +141,9 @@ export function RepliesProvider({ children }: { children: React.ReactNode }) {
         return true;
       },
       waiting: (id) => flying.includes(id),
+      danger,
     }),
-    [on, flying, material, run],
+    [on, flying, material, run, danger],
   );
   return <RepliesContext value={value}>{children}</RepliesContext>;
 }

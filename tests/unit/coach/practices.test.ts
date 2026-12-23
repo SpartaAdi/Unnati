@@ -38,7 +38,7 @@ it("makes a plan without Gemini, from what he picked", () => {
 describe("a setup left halfway", () => {
   beforeEach(() => vi.stubGlobal("localStorage", memoryStorage()));
   afterEach(() => vi.unstubAllGlobals());
-  const half = { page: 2, scores: { health: 5, relationships: 5, career: 5, money: 5 }, questions: ["Why?"], answers: ["Because"], patterns: null, plan: null };
+  const half = { page: 2, scores: { health: 5, relationships: 5, career: 5, money: 5 }, questions: ["Why?"], answers: ["Because"], since: [null], patterns: null, plan: null };
   it("waits until the day ends, and then nothing of it is left", () => {
     writeSetup(TODAY, half);
     writeDraft("setup:answer-1", { text: "Half a", from: "" });

@@ -6,9 +6,10 @@ import { Dialog } from "@/components/ui/dialog";
 import { LongText } from "@/components/ui/long-text";
 import { Allow, ALLOW_TITLE } from "@/features/coach/allow";
 import { useGemini } from "@/features/coach/coach-provider";
+import { useReplies } from "@/features/coach/replies";
 import { Moment } from "@/features/write/reply";
 import { useCoach } from "@/features/write/use-coach";
-import type { PlanAnswer } from "@/lib/coach/asks";
+import type { Answers, AskOf, Danger, PlanAnswer } from "@/lib/coach/asks";
 import { isPattern, type Pattern, PATTERN_KEYS, PLAYBOOK } from "@/lib/coach/playbook";
 import { bandLine, ownPlan, PILLAR_KEYS, PILLARS, type Scores, startSprint } from "@/lib/coach/sprint";
 import { topPatterns } from "@/lib/coach/tally";
@@ -40,11 +41,12 @@ const titleOf = (page: number) =>
 
 /** Two minutes: four sliders, three questions, one plan. Only the plan is kept. */
 export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
-  const { put } = useStore();
+  const { all, put } = useStore();
   const putDay = usePutDay();
   const { timeZone } = useSettings();
   const gemini = useGemini();
-  const { understand } = useCoach();
+  const { understand, keepDanger } = useCoach();
+  const replies = useReplies();
   const profiles = useRecords("profiles");
   const sprints = useRecords("sprints");
   const checks = useRecords("mood_checks");
@@ -57,6 +59,7 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
         scores: { ...MIDDLE, ...profiles.at(-1)?.pillar_scores },
         questions: [QUESTIONS[0]],
         answers: [],
+        since: [],
         patterns: null,
         plan: null,
       },
@@ -83,12 +86,22 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
     writeSetup(day, next);
   }
 
-  /** What Gemini says, or null: it is off, failed, took too long, or he did not wait. */
-  async function within<T>(ms: number, asked: () => Promise<T | null>): Promise<T | null> {
-    if (!gemini.on || !navigator.onLine) return null;
-    const answer = await new Promise<T | null>((done) => {
+  const yes = () => all("app_settings")[0]?.gemini_since ?? null;
+
+  /** What Gemini says to his answers so far, or null: it may not read them, failed, took too long, or he did not wait. */
+  async function within<K extends "question" | "plan">(kind: K, ms: number, { scores, questions, answers, since }: SetupProgress) {
+    const may = () => since.every((s) => s !== null && s === yes());
+    if (!gemini.on || !navigator.onLine || !may()) return null;
+    const told = answers.map((answer, n) => ({ question: questions[n], answer }));
+    const answer = await new Promise<Exclude<Answers[K], Danger> | null>((done) => {
       setWait({ until: Date.now() + ms, end: () => done(null) });
-      void asked().then(done);
+      void gemini.ask({ kind, scores, told } as AskOf<K>, may).then(async (got) => {
+        if (!got || !("danger" in got)) return done(got as Exclude<Answers[K], Danger> | null);
+        // Also when it comes late and he has gone on. The newest answer is the likeliest reason.
+        clearSetup();
+        await keepDanger(answers.at(-1)!);
+        replies.danger();
+      });
     });
     if (here.current) setWait(null);
     return answer;
@@ -99,16 +112,22 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
     // Everything after a changed answer was about the old one.
     const kept: SetupProgress = same
       ? now
-      : { ...now, answers: [...now.answers.slice(0, i), text], questions: now.questions.slice(0, i + 1), plan: null, patterns: null };
+      : {
+          ...now,
+          answers: [...now.answers.slice(0, i), text],
+          since: [...now.since.slice(0, i), yes()],
+          questions: now.questions.slice(0, i + 1),
+          plan: null,
+          patterns: null,
+        };
     go(kept);
-    const told = kept.answers.slice(0, i + 1).map((answer, n) => ({ question: kept.questions[n], answer }));
     if (i + 1 < QUESTIONS.length) {
       if (kept.questions[i + 1]) return go({ ...kept, page: i + 2 });
-      const got = await within(QUESTION_MS, () => gemini.ask({ kind: "question", scores: kept.scores, told }));
+      const got = await within("question", QUESTION_MS, kept);
       if (here.current) go({ ...kept, questions: [...kept.questions, got?.question ?? QUESTIONS[i + 1]], page: i + 2 });
       return;
     }
-    const plan = kept.plan ?? (await within(PLAN_MS, () => gemini.ask({ kind: "plan", scores: kept.scores, told })));
+    const plan = kept.plan ?? (await within("plan", PLAN_MS, kept));
     if (here.current) go({ ...kept, plan, page: plan ? PLAN : PATTERNS });
   }
 
