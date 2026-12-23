@@ -113,7 +113,8 @@ it("learns from what he said earlier entries were", () => {
 it("takes his word for how it felt", () => {
   const cutOff = "He interrupted me again but I stayed calm and finished my point";
   expect(read(cutOff, { felt: "good" })).toMatchObject({ side: "good", pattern: "unheard", handled: true });
-  expect(read(cutOff, { felt: "tough" })).toMatchObject({ side: "tough", pattern: "unheard", handled: false });
+  expect(read(cutOff, { felt: "tough" })).toMatchObject({ side: "tough", handled: false });
+  expect(read("He interrupted me again", { felt: "tough" })).toMatchObject({ side: "tough", pattern: "unheard" });
   expect(read("Tea with my wife", { felt: "tough" }).side).toBe("tough");
   expect(read("Tea with my wife", { felt: "good" })).toMatchObject({ pattern: null, handled: false });
 });

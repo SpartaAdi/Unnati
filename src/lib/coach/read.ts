@@ -79,8 +79,7 @@ export function read(text: string, { felt = null, past = [] }: { felt?: Side | n
 
   const maybe = [...PATTERN_KEYS].sort((a, b) => odds[b] - odds[a]);
   const known = topOf(s.patterns);
-  const likely =
-    odds[maybe[0]] / tough >= SURE_PATTERN ? maybe[0] : known && maybe.indexOf(known) < 3 ? known : null;
+  const likely = odds[maybe[0]] / tough >= SURE_PATTERN ? maybe[0] : known;
   const pattern = handled ? (known ?? maybe[0]) : side === "tough" ? likely : null;
   const named = side && (topOf(side === "good" ? s.good : s.tough) as Feeling | null);
   const strength = side === "good" ? s.goodScore : force(s);
