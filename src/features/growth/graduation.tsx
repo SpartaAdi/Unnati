@@ -8,8 +8,8 @@ import { addDays, dateLabel, endOf } from "@/lib/day";
 import { eq } from "@/lib/progress";
 import type { RecordOf } from "@/lib/records";
 import { useEverything } from "@/lib/use-everything";
+import { Scoring } from "./areas";
 import { ThenAndNow } from "./drives";
-import { Scoring } from "./your-week";
 
 const WEEK = { days: 7, least: 3 };
 /** Scores from the last week of the plan are still new enough. */

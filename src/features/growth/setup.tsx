@@ -9,6 +9,7 @@ import { useGemini } from "@/features/coach/coach-provider";
 import { useReplies } from "@/features/coach/replies";
 import { Moment } from "@/features/write/reply";
 import { useCoach } from "@/features/write/use-coach";
+import { lastScores } from "@/lib/coach/areas";
 import type { Answers, AskOf, Danger, PlanAnswer } from "@/lib/coach/asks";
 import { isPattern, type Pattern, PATTERN_KEYS, PLAYBOOK } from "@/lib/coach/playbook";
 import { bandLine, ownPlan, PILLAR_KEYS, PILLARS, type Scores, startSprint } from "@/lib/coach/sprint";
@@ -20,7 +21,6 @@ import { clearSetup, readSetup, type SetupProgress, writeSetup } from "@/lib/sto
 import { PlanPage } from "./plan-page";
 
 const MOST = 3;
-export const MIDDLE: Scores = { health: 5, relationships: 5, career: 5, money: 5 };
 /** The first is always this one. Gemini writes the others, or these are asked. */
 const QUESTIONS = [
   "What has been bothering you most lately?",
@@ -57,7 +57,7 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
     () =>
       readSetup(day) ?? {
         page: SLIDERS,
-        scores: { ...MIDDLE, ...newest(profiles, "pillar_scores") },
+        scores: lastScores(profiles),
         questions: [QUESTIONS[0]],
         answers: [],
         since: [],
@@ -203,9 +203,11 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
   );
 }
 
-export function Sliders({ scores, action = "Next", onChange, onNext }: {
+export function Sliders({ scores, action = "Next", children, onChange, onNext }: {
   scores: Scores;
   action?: string;
+  /** Something more to answer, before the button. */
+  children?: React.ReactNode;
   onChange(scores: Scores): void;
   onNext(): void;
 }) {
@@ -236,6 +238,7 @@ export function Sliders({ scores, action = "Next", onChange, onNext }: {
             </p>
           </div>
         ))}
+        {children}
       </div>
       <Button className="mt-8" onClick={onNext}>
         {action}

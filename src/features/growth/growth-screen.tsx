@@ -10,6 +10,7 @@ import { carried, topPatterns, whatHelps, whereText, WINDOW } from "@/lib/coach/
 import { useRecords, useSettings } from "@/lib/data-provider";
 import { dateLabel, type LocalDate, localDate } from "@/lib/day";
 import { useNow } from "@/lib/use-now";
+import { FourAreas } from "./areas";
 import { Drives } from "./drives";
 import { EqScore } from "./eq-score";
 import { HardTimesGrid } from "./hard-times";
@@ -28,6 +29,7 @@ export function GrowthScreen() {
           <div className="flex min-w-0 flex-col gap-10">
             <YourWeek today={today} />
             <SprintCard today={today} />
+            <FourAreas today={today} />
             <Drives />
             <Wins />
           </div>

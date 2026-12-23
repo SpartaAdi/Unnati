@@ -67,7 +67,7 @@ Practice: Walk for five minutes between meetings. Done.
         profiles: [
           row<RecordOf<"profiles">>({
             ...on("2026-12-20"),
-            pillar_scores: { health: 5, relationships: 6, career: 3, money: 7 },
+            pillar_scores: { health: 5, relationships: 6, career: 3, money: 7, days: { career: 4 } },
             interview: [{ question: "When did you first feel this?", answer: "At my last job", at: "2026-12-20T10:00:00Z" }],
             beliefs: [
               { pattern: "unheard", trigger: null, thought: "I don't count", does: null, truer: "I can say it", origin: null, mine: true },
@@ -83,7 +83,7 @@ Practice: Walk for five minutes between meetings. Done.
     expect(text).toContain("Career, from Monday 14 December 2026: Calm in every meeting\n- Not heard: I pause, then finish.\n  - Nobody listens. Truer: One line is enough");
     expect(text).toContain("## What drives me\n\n- Not heard: I don't count. Truer: I can say it");
     expect(text).not.toContain("Not his");
-    expect(text).toContain("Health 5, Relationships 6, Career 3, Money 7");
+    expect(text).toContain("- The four areas: Health 5, Relationships 6, Career 3, Money 7. Days I spoke up: 4 of 7\n");
     expect(text).toContain("- When did you first feel this? At my last job");
   });
 

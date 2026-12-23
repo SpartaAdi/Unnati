@@ -35,7 +35,8 @@ interface Content {
   };
   profiles: {
     version: number;
-    pillar_scores: Record<Pillar, number>;
+    /** 0 to 10, as he sees it. `days` is one fact beside it, for the area of his plan: on how many of the last 7 days. */
+    pillar_scores: Record<Pillar, number> & { days?: Partial<Record<Pillar, number>> };
     /** The weekly question, on the Sunday it came up. */
     interview: Asked[];
     strengths: string[];

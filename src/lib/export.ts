@@ -1,10 +1,11 @@
 /** A copy of everything he has here. It is made on the device and sent nowhere. */
+import { FACTS } from "./coach/areas";
 import { confirmed } from "./coach/drives";
 import { CHOICES, isPattern, PLAYBOOK } from "./coach/playbook";
 import { PRACTICES } from "./coach/practices";
 import { PILLAR_KEYS, PILLARS } from "./coach/sprint";
 import { dateLabel, type LocalDate, localDate, timeLabel } from "./day";
-import type { RecordOf, TableName } from "./records";
+import type { Pillar, RecordOf, TableName } from "./records";
 
 export type Saved = { [T in TableName]: RecordOf<T>[] };
 
@@ -32,6 +33,9 @@ function entry(c: RecordOf<"mood_checks">, saved: Saved, timeZone: string): stri
   return [first, ...after].filter(Boolean).join("\n");
 }
 
+const facts = (days: Partial<Record<Pillar, number>> | undefined) =>
+  PILLAR_KEYS.flatMap((key) => (days?.[key] === undefined ? [] : [`${FACTS[key].row}: ${days[key]} of 7`]));
+
 function day(date: LocalDate, saved: Saved, timeZone: string): string {
   const that = <T extends { local_date: LocalDate }>(rows: T[]) => rows.filter((r) => r.local_date === date);
   const cards = that(saved.daily_cards).flatMap((c) => [
@@ -44,11 +48,11 @@ function day(date: LocalDate, saved: Saved, timeZone: string): string {
     ...list(that(saved.wins), (w) => w.note?.trim() && `- Win: ${under(w.note)}`),
     ...list(that(saved.evenings), (e) => e.note?.trim() && `- The day: ${under(e.note)}`),
     ...that(saved.profiles).flatMap((p) => [
-      ...(p.pillar_scores ? [`- The four areas: ${PILLAR_KEYS.map((key) => `${PILLARS[key].name} ${p.pillar_scores![key]}`).join(", ")}`] : []),
+      p.pillar_scores && `- The four areas: ${[PILLAR_KEYS.map((key) => `${PILLARS[key].name} ${p.pillar_scores![key]}`).join(", "), ...facts(p.pillar_scores.days)].join(". ")}`,
       ...list(p.interview, (a) => a.answer?.trim() && `- ${a.question} ${under(a.answer)}`),
     ]),
   ];
-  const parts = [cards.filter(Boolean).join("\n"), lines.join("\n")].filter(Boolean);
+  const parts = [cards.filter(Boolean).join("\n"), lines.filter(Boolean).join("\n")].filter(Boolean);
   return parts.length ? [`## ${long(date)}`, ...parts].join("\n\n") : "";
 }
 

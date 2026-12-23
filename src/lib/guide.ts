@@ -131,6 +131,12 @@ export const ANSWERS: Answer[] = [
     also: "plan sprint area pillar setup",
   },
   {
+    id: "areas",
+    ask: "How do I see if my health or career gets better?",
+    answer: "In Growth, under My four areas. Score them every Sunday, and count one real thing for the area of your plan, like the days you exercised. These are your own numbers. The app measures nothing.",
+    also: "score relationships money life improve improving hrcm four areas progress",
+  },
+  {
     id: "after-30",
     ask: "What happens after 30 days?",
     answer: "You score the four areas again and see day 1 next to now. Then you plan the next 30 days.",

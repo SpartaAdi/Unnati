@@ -11,10 +11,11 @@ Each plan ends in working, tested software. A plan is written just before it is 
 | **3. Reminders** ([plan](2026-12-23-unnati-reminders.md)) | 5 | Get reminders on iPhone and Mac together, change the times | Go-ahead for two tables, two settings columns, eight database functions, a timer and one Supabase function |
 | **3b. Gemini reads my words** ([plan](2026-12-23-unnati-reads-my-words.md)) | [its own design](../specs/2026-12-23-unnati-reads-my-words-design.md) | Get a reply to what really happened, a focus and practice from the first day, a 30-day plan from your own words, a weekly review, and a page that shows what drives you | Go-ahead for seven columns and one changed database function, later for the reminder function; your verdict on 30 examples |
 | **4. Progress and tools** ([plan](2026-12-23-unnati-progress-and-tools.md)) | 6, 7 | See points, days and an EQ score, take a moment before a meeting, borrow confidence, compare day 1 with day 30, look things up, cover a page, take a copy of everything | Nothing. No new table: all of it is worked out from the entries |
+| **4b. My four areas** ([plan](2026-12-23-unnati-four-areas.md)) | [its own design](../specs/2026-12-23-unnati-four-areas-design.md) | See Health, Relationships, Career and Money from week to week, with one fact beside the score | Nothing. No database change |
 | **5. Launch** | 6 | Use it on the real address | See below |
 | *Seven days of real use* | | | |
 
-Everything up to plan 4 is built.
+Everything up to plan 4b is built.
 
 ## Launch
 

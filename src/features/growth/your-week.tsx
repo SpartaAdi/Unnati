@@ -2,24 +2,23 @@
 
 import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { useGemini } from "@/features/coach/coach-provider";
 import { useReplies } from "@/features/coach/replies";
 import { useAskDays } from "@/features/coach/use-ask-days";
+import { scoringDue } from "@/lib/coach/areas";
 import type { WeekAnswer } from "@/lib/coach/asks";
 import { asDrives, merged, usable } from "@/lib/coach/drives";
 import { type Made, weekAsk } from "@/lib/coach/material";
 import { mayAskWeek } from "@/lib/coach/meter";
 import { PLAYBOOK } from "@/lib/coach/playbook";
-import { PILLAR_KEYS, type Scores } from "@/lib/coach/sprint";
 import { daySummary } from "@/lib/coach/tally";
-import { betterTime, newest, rowOf, weekOf } from "@/lib/coach/week";
+import { betterTime, rowOf, weekOf } from "@/lib/coach/week";
 import { usePutDay, useRecords, useSession, useSettings, useStore } from "@/lib/data-provider";
 import { addDays, clockLabel, type LocalDate } from "@/lib/day";
 import type { ContentOf } from "@/lib/records";
 import { toClock } from "@/lib/reminders/slots";
 import { useNow } from "@/lib/use-now";
-import { MIDDLE, Sliders } from "./setup";
+import { Scoring } from "./areas";
 import { useWeek } from "./use-week";
 
 const MOST_PLANS = 3;
@@ -46,7 +45,6 @@ function Review({ sunday, today }: { sunday: LocalDate; today: LocalDate }) {
   const use = useChange(said?.change ?? null);
   const left = profiles.some((p) => p.week?.moved === false && p.local_date > addDays(today, -QUIET_DAYS));
   const better = left || week?.moved !== undefined ? null : betterTime(checks, times, today, timeZone);
-  const scored = profiles.some((p) => p.pillar_scores && p.local_date >= sunday);
   return (
     <section aria-labelledby="your-week" className="rounded-[28px] bg-soft p-6 lg:p-8">
       <h2 id="your-week" className="text-2xl font-semibold leading-tight">
@@ -97,10 +95,10 @@ function Review({ sunday, today }: { sunday: LocalDate; today: LocalDate }) {
           </div>
         </Part>
       )}
-      {!scored && (
-        <button type="button" onClick={() => setScoring(true)} className="mt-4 min-h-11 font-semibold text-muted">
+      {scoringDue(profiles, sunday) && (
+        <Button variant="quiet" className="mt-6" onClick={() => setScoring(true)}>
           Score the four areas
-        </button>
+        </Button>
       )}
       {scoring && <Scoring onDone={() => setScoring(false)} />}
     </section>
@@ -113,26 +111,6 @@ function Part({ title, children }: { title: string; children: React.ReactNode })
       <h3 className="font-semibold">{title}</h3>
       <div className="mt-1">{children}</div>
     </div>
-  );
-}
-
-/** The four sliders, as a row of their own: a weekly row can be older than the last setup. */
-export function Scoring({ onDone }: { onDone(): void }) {
-  const { put } = useStore();
-  const profiles = useRecords("profiles");
-  const [scores, setScores] = useState<Scores>(() => ({ ...MIDDLE, ...newest(profiles, "pillar_scores") }));
-  return (
-    <Dialog page open onClose={onDone} title="How is life now?">
-      <Sliders
-        scores={scores}
-        action="Save"
-        onChange={setScores}
-        onNext={async () => {
-          await put("profiles", { pillar_scores: Object.fromEntries(PILLAR_KEYS.map((p) => [p, scores[p]])) as Scores });
-          onDone();
-        }}
-      />
-    </Dialog>
   );
 }
 

@@ -3,7 +3,7 @@
 # Unnati
 
 A private app for one person: notice a feeling, handle it well, keep the proof.
-Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`, then by `2026-12-23-unnati-reads-my-words-design.md`. Plans: `docs/superpowers/plans/`.
+Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`, then by `2026-12-23-unnati-reads-my-words-design.md` and `2026-12-23-unnati-four-areas-design.md`. Plans: `docs/superpowers/plans/`.
 
 ## Must stay true
 
@@ -24,6 +24,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - Points, levels, days and the EQ score are worked out from his entries each time and never saved.
 - Good and tough count the same, and how he felt never counts. Private entries count nowhere. A break never takes anything away.
 - A part with nothing to count is left out, not shown as zero.
+- The four areas (`src/lib/coach/areas.ts`) are his own scores. `days` beside them is one fact for the area of his plan, left out if he skips it. No points for them, and neither goes to Gemini: the setup sends only the four scores set there.
 
 **Text boxes**
 - Never use `maxLength`, and never set a textarea's value while someone types: dictation gets cut. Show how far over it is instead.
