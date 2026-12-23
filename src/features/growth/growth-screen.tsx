@@ -11,6 +11,8 @@ import { useRecords, useSettings } from "@/lib/data-provider";
 import { dateLabel, type LocalDate, localDate } from "@/lib/day";
 import { useNow } from "@/lib/use-now";
 import { Drives } from "./drives";
+import { EqScore } from "./eq-score";
+import { HardTimesGrid } from "./hard-times";
 import { SprintCard } from "./sprint-card";
 import { long, times } from "./words";
 import { YourWeek } from "./your-week";
@@ -30,7 +32,9 @@ export function GrowthScreen() {
             <Wins />
           </div>
           <div className="flex min-w-0 flex-col gap-10">
+            <EqScore />
             <Numbers today={today} />
+            <HardTimesGrid today={today} />
             <PastDays today={today} />
           </div>
         </div>

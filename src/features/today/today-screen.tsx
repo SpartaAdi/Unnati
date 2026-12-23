@@ -19,7 +19,7 @@ import { ForToday, MorningCard } from "./for-today";
 import { OpenList } from "./open-list";
 import { StartHere } from "./start-here";
 import { useCard, useCardDone } from "./use-card";
-import { WeekLine } from "./week-line";
+import { LevelLine, WeekLine, WelcomeBack } from "./lines";
 
 const CARD = "rounded-[28px] border border-ink/10 p-6";
 
@@ -100,6 +100,7 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
   return (
     <div className="mx-auto grid max-w-6xl gap-10 px-6 lg:grid-cols-[65fr_35fr] lg:gap-14 lg:px-14 lg:pt-6">
       <div className="flex min-w-0 flex-col gap-8">
+        <WelcomeBack today={today} />
         {/* First, so that Done is in reach without scrolling. */}
         {open === "morning" && <MorningCard date={today} onDone={finishCard} />}
         {!paused && !restful && <StartHere today={today} />}
@@ -108,6 +109,7 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
         {open === "check" && <CheckCard minutes={localMinutes(now, timeZone)} times={times} />}
         {!open && <p className="text-muted">{night ? "Day closed. Rest well." : `Next check-in at ${next}`}</p>}
         <WeekLine />
+        {!paused && <LevelLine />}
         <OpenList now={now} today={today} quiet={paused} />
         {paused && <TalkToSomeone className="self-start text-left" />}
       </div>

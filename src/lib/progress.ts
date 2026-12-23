@@ -103,7 +103,10 @@ export function eq(all: Everything, timeZone: string, at: Date, { days = 14, lea
   const hard = during(open(all.situations)).filter((s) => s.status === "open" || cleared(s));
   const hours = hard.map(age).sort((a, b) => a - b);
   const meant = hard.filter((s) => (s.choice === "say" || s.choice === "do") && (ended(s) !== null || age(s) > 24));
-  const wins = during(all.wins).length;
+  // A calm entry about something that used to be hard is a win, whether he kept it as one or not.
+  const kept = during(all.wins);
+  const calm = checks.filter((c) => c.side === "good" && c.review?.pattern && !all.wins.some((w) => w.situation_id === c.id));
+  const wins = kept.length + calm.length;
 
   const exact = {
     awareness: FULL * Math.min(1, done / ENOUGH_CHECKS),

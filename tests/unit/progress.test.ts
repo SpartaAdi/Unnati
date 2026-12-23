@@ -126,6 +126,13 @@ describe("EQ score", () => {
     expect(eq({ ...base, mood_checks: [...base.mood_checks, check(on("2026-12-02"))] }, ZONE, at("2026-12-05"))?.parts.reframing).toBe(0);
   });
 
+  it("sees a calm entry about an old pattern as a win too, but not twice", () => {
+    const calm = check({ ...on("2026-12-02"), side: "good", id: "calm" }, { pattern: "unheard" });
+    const all = { ...base, mood_checks: [...base.mood_checks, calm] };
+    expect(eq(all, ZONE, at("2026-12-05"))?.parts.reframing).toBe(6);
+    expect(eq({ ...all, wins: [win({ ...on("2026-12-02"), situation_id: "calm" })] }, ZONE, at("2026-12-05"))?.parts.reframing).toBe(6);
+  });
+
   it("knows how it was a week ago: later things are left out", () => {
     const all = { ...base, mood_checks: days(1, 12).flatMap(four), wins: [win(on("2026-12-11"))], situations: [hard(24 * 7)] };
     const before = eq(all, ZONE, at("2026-12-05"))!;
