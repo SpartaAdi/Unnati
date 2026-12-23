@@ -16,7 +16,10 @@ export interface Base {
 interface Content {
   app_settings: {
     time_zone: string;
+    /** Four times of day, "HH:MM": three check-ins, then the evening. */
     slot_times: string[];
+    repeat_minutes: 5 | 10 | 15;
+    repeat_count: 1 | 2;
     unlock_all: boolean;
     onboarded_at: Time;
     memory: string;
@@ -102,7 +105,15 @@ export type RecordOf<T extends TableName> = Base & ContentOf<T>;
 
 /** Everything a delete must blank. A test checks this against the real columns. */
 export const CONTENT_FIELDS: { [T in TableName]: (keyof Content[T] & string)[] } = {
-  app_settings: ["time_zone", "slot_times", "unlock_all", "onboarded_at", "memory"],
+  app_settings: [
+    "time_zone",
+    "slot_times",
+    "repeat_minutes",
+    "repeat_count",
+    "unlock_all",
+    "onboarded_at",
+    "memory",
+  ],
   profiles: [
     "version",
     "pillar_scores",

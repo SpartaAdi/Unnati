@@ -4,7 +4,7 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { ANNA, BEN, openTestDb } from "../db/harness.ts";
+import { ANNA, BEN, openTestDb, SERVICE } from "../db/harness.ts";
 
 /**
  * down: no answer at all. slow: answers after 1.5 seconds. expired: the session is over.
@@ -14,7 +14,11 @@ export type Mode = "ok" | "down" | "slow" | "expired" | "lost" | "hang";
 export const PASSWORD = "correct horse";
 export const USERS: Record<string, string> = { "anna@example.com": ANNA, "ben@example.com": BEN };
 
+/** Shown as `apikey`, it acts as the server's own role, like Supabase's secret key. */
+export const SECRET_KEY = "service-test";
+
 const TABLE = /^\/rest\/v1\/([a-z_]+)$/;
+const FUNCTION = /^\/rest\/v1\/rpc\/([a-z_]+)$/;
 const name = (s: string) => {
   if (!/^[a-z_]+$/.test(s)) throw Object.assign(new Error(`bad name ${s}`), { code: "PGRST100" });
   return s;
@@ -63,6 +67,10 @@ export async function startFakeSupabase(port = 0) {
     body: Record<string, string>,
   ): Promise<[number, unknown]> {
     if (url.pathname.endsWith("/logout")) return [204, null];
+    if (url.pathname.endsWith("/user")) {
+      const sub = userOf(req);
+      return sub ? [200, session(sub).user] : [401, { code: 401, error_code: "bad_jwt", msg: "invalid JWT" }];
+    }
     if (url.pathname.endsWith("/token")) {
       if (url.searchParams.get("grant_type") === "password") {
         const sub = USERS[body.email];
@@ -83,6 +91,17 @@ export async function startFakeSupabase(port = 0) {
 
   async function rest(req: IncomingMessage, url: URL, body: unknown): Promise<[number, unknown]> {
     if (mode === "expired") return [401, { code: "PGRST303", message: "JWT expired" }];
+    const called = FUNCTION.exec(url.pathname);
+    if (called) {
+      const role = req.headers.apikey === SECRET_KEY ? SERVICE : userOf(req);
+      const args = Object.entries(body as Record<string, unknown>);
+      const list = args.map(([key], i) => `${name(key)} => $${i + 1}`).join(", ");
+      const [{ r }] = await db.as(role).query<{ r: unknown }>(
+        `select public.${called[1]}(${list}) as r`,
+        args.map(([, value]) => value),
+      );
+      return r === "" ? [204, null] : [200, r]; // "" is what a function without a result gives here
+    }
     const table = `public.${name(TABLE.exec(url.pathname)![1])}`;
     const as = db.as(userOf(req));
     const q = url.searchParams;
@@ -149,7 +168,7 @@ export async function startFakeSupabase(port = 0) {
         "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "*",
         "access-control-allow-methods": "GET,POST,OPTIONS",
       });
-      res.end(value === null ? undefined : JSON.stringify(value));
+      res.end(status === 204 ? undefined : JSON.stringify(value));
     };
     if (url.pathname === "/__test/reset") {
       mode = "ok";
