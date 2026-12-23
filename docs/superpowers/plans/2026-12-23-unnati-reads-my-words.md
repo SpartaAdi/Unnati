@@ -88,7 +88,7 @@
 
 ## Task 2: Hiding names
 
-**Files:** create `src/lib/coach/hide.ts`, `src/lib/coach/names.data.ts`; test `tests/unit/coach/hide.test.ts`, `tests/unit/coach/names-exam.jsonl`.
+**Files:** create `src/lib/coach/hide.ts`, `src/lib/coach/names.ts`, `src/lib/coach/names.data.ts`, `src/lib/coach/placeholders.ts`; test `tests/unit/coach/hide.test.ts`, `tests/unit/coach/names-exam.jsonl`.
 
 **Produces**
 - `hide(texts: string[], own: readonly string[]): { texts: string[]; back(answer: string): string | null }`. One numbering for all texts. `back` returns null when a placeholder is left that it does not know.
