@@ -36,6 +36,13 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - The saved copy for offline use holds only the app's own pages and files, never data or `/api/` replies.
 - Live database changes need the owner's yes each time. Touch no other Supabase or Vercel project.
 
+**Reminders**
+- A Supabase timer calls the function `remind` every 5 minutes. What is due and what it says is decided in `src/lib/reminders/`, which the app, the function and the tests share.
+- A lock screen is public: a reminder never holds a feeling, a count or a word of his. The function reaches the database only through named SQL functions, and none returns his words.
+- `push_devices` and `reminder_log` are for the server only, so they are not in `src/lib/records.ts`. No device address or key in logs or replies.
+- `EARLY` (90 minutes) is one number for Today and the reminders. An entry that recent counts as the check-in.
+- "On" in Me means that the database accepted this device. Signing out switches it off.
+
 **Understanding his words**
 - His words are read on the device and never sent to Google. Its free tier may use them and let people read them. `src/lib/coach/digest.ts` holds counts and labels only, and the server refuses anything else.
 - Gemini is asked once an evening. No billing account, ever, without the owner's yes. Tomorrow's card never waits for it.
@@ -53,6 +60,6 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 npm run typecheck && npm run lint && npm test && npm run build:e2e && npm run e2e
 ```
 
-Browser tests use a stand-in for Supabase (`tests/fake-supabase`), so they never touch real data. They cover iPhone and Mac sizes in light and dark, and fail on any console error.
+Browser tests use a stand-in for Supabase (`tests/fake-supabase`), so they never touch real data and send no real reminder. They cover iPhone and Mac sizes in light and dark, and fail on any console error.
 Three tests measure speed. If they fail in a full run, run them alone: `npm run e2e -- --workers=1 --grep "at once|300 ms"`.
 `build:e2e` is only for tests. Deployments use `npm run build`.
