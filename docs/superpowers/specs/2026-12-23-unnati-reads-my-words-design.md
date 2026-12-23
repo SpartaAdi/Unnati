@@ -1,6 +1,6 @@
 # Unnati: Gemini reads my words (design)
 
-Status: **waiting for the owner's approval.** Written for the owner, who is "you" below.
+Status: **approved by the owner on 2026-12-23.** Written for the owner, who is "you" below.
 Changes sections 2, 6, 7 and 8 of `2026-12-23-unnati-one-box-design.md`. Everything not mentioned here still stands.
 
 ## 1. What you asked for
@@ -200,6 +200,7 @@ Google shows the free limits only inside your AI Studio, so the app must work wh
 **One database change, which needs your yes when it is ready:**
 - `app_settings`: since when Gemini may read (empty means no), and your list of names
 - `daily_cards`: Gemini's evening answer, the practice (only one of the twelve) and whether you did it
+- `profiles`: the weekly review (added while planning)
 - The reminder function also gets the practice of the day and whether it is done. Still never words, feelings, counts, or that an entry is private.
 
 ## 9. How we know it is good
