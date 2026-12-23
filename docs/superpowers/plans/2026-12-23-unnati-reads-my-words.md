@@ -46,7 +46,7 @@
 
 | File | Job |
 |---|---|
-| `supabase/migrations/20261223120000_reads_words.sql` | The one database change |
+| `supabase/migrations/20261223084501_reads_words.sql` | The one database change |
 | `src/lib/coach/hide.ts`, `names.data.ts` | Hides names, contacts and amounts, and puts them back |
 | `src/lib/coach/practices.ts` | The twelve practices, and which fits what |
 | `src/lib/coach/asks.ts` | The six requests and answers, and the checks both sides run |
