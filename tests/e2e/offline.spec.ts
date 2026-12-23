@@ -64,7 +64,7 @@ const ready = (page: Page, build = 1) =>
 
 async function looksRight(page: Page) {
   await expect(page.locator("section[data-tab]:visible h1")).toHaveText(/day/);
-  await expect(page.getByRole("button", { name: "One good thing" }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Write", exact: true }).filter({ visible: true })).toBeVisible();
   const styled = await page.getByTestId("skyline").evaluate((e) => getComputedStyle(e).backgroundColor);
   expect(styled).not.toBe("rgba(0, 0, 0, 0)");
 }
@@ -86,8 +86,8 @@ test("opens every address offline after one visit", async ({ page, line }) => {
     await page.goto(path);
     await looksRight(page);
   }
-  await page.goto("/trends");
-  await expect(page.locator('section[data-tab="trends"]')).toBeVisible();
+  await page.goto("/growth");
+  await expect(page.locator('section[data-tab="growth"]')).toBeVisible();
 });
 
 test("paints /pulse within 300 ms, offline or with a very slow server", async ({ page, line }) => {
@@ -148,6 +148,6 @@ test("clears what the old app left, and never keeps private or outside data", as
     return all;
   });
   expect(urls.length).toBeGreaterThan(6);
-  const own = new RegExp(`^${line.url}(/(today|blueprint|trends|me|pulse)?$|/_next/static/)`);
+  const own = new RegExp(`^${line.url}(/(today|growth|me|pulse)?$|/_next/static/)`);
   expect(urls.filter((u) => !own.test(u))).toEqual([]);
 });

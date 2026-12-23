@@ -137,7 +137,7 @@ test("asks before signing out with unsaved text, and in every tab nothing is lef
   context,
 }) => {
   await page.goto("/today");
-  await page.getByRole("button", { name: "One good thing" }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Write", exact: true }).filter({ visible: true }).click();
   await page.getByRole("dialog").getByRole("textbox").fill("half a thought");
   const other = await context.newPage();
   await other.goto("/me");

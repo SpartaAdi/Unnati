@@ -43,6 +43,7 @@ test("say it: a ready sentence, my own words, and a copy to paste", async ({ pag
   await words.fill("Let me finish, please. Then your view.");
   await tap(page, "Save");
   await tap(page, "Copy");
+  await expect(sheet(page)).toContainText("Copied");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("Let me finish, please. Then your view.");
   await tap(page, "Close");
   await expect(openOnes(page)).toContainText(["Let me finish, please. Then your view."]);
@@ -88,15 +89,16 @@ test("letting go stays open until it is really gone", async ({ page, supabase })
 test("asks when it can't tell, and learns the answer", async ({ page, supabase }) => {
   for (const text of ["Vikram and the forecast session", "Forecast session, Vikram again"]) {
     await say(page, text);
-    await expect(title(page)).toHaveText("How did it feel?");
-    await tap(page, "Tough");
-    await pick(page, "Low");
-    await pick(page, "A comment stung");
+    await expect(title(page)).toHaveText("What was it about?");
+    await tap(page, "Something else");
+    await tap(page, "A comment stung");
     await expect(title(page)).toHaveText("A comment stung.");
     await tap(page, "Nothing to do");
     await expect(sheet(page)).toBeHidden();
   }
-  await expect.poll(() => supabase.db.as(ANNA).query("select 1 from mood_checks where emotion = 'Low'")).toHaveLength(2);
+  await expect
+    .poll(() => supabase.db.as(ANNA).query("select 1 from mood_checks where review->>'pattern' = 'criticised'"))
+    .toHaveLength(2);
   await expect(openOnes(page)).toHaveCount(0);
   await say(page, "Another forecast session with Vikram");
   await expect(title(page)).toHaveText("A comment stung.");
@@ -123,7 +125,7 @@ test("one tap corrects what it understood", async ({ page, supabase }) => {
 test("three taps, no typing", async ({ page, supabase }) => {
   await plus(page).click();
   await tap(page, "Tough");
-  await pick(page, "Restless");
+  await tap(page, "Restless");
   await expect(sheet(page)).toContainText("Soften your face");
   await tap(page, "Lighter");
   await expect(sheet(page)).toBeHidden();
@@ -134,13 +136,13 @@ test("three taps, no typing", async ({ page, supabase }) => {
 
   await plus(page).click();
   await tap(page, "Good");
-  await pick(page, "Calm");
+  await tap(page, "Calm");
   await expect(sheet(page)).toBeHidden();
   await expect(entries(page)).toHaveCount(2);
 });
 
 test("same situation, new behaviour: offered as a win", async ({ page, supabase }) => {
-  await say(page, "He interrupted me again but I stayed calm and finished my point");
+  await say(page, "He interrupted me again but I stayed calm and finished my point", "Good");
   await expect(title(page)).toHaveText("Same situation, new behaviour.");
   await tap(page, "Keep it as a win");
   await expect(sheet(page)).toBeHidden();
@@ -166,6 +168,7 @@ test("words that sound unsafe show human help, and stay private", async ({ page,
   // For the rest of the day it only listens.
   await say(page, CUT_OFF);
   await expect(title(page)).toHaveText("Saved.");
+  await expect(sheet(page).getByRole("group", { name: "Ways out" })).toHaveCount(0);
   await expect(sheet(page).getByRole("link", { name: "Call Tele-MANAS: 14416" })).toBeVisible();
   await tap(page, "Close");
   supabase.setMode("ok");
@@ -185,17 +188,46 @@ test("a reminder's address opens the box", async ({ page }) => {
   await expect(page).toHaveURL(/\/today$/);
 });
 
-test("on the Mac, N opens the box and Command-Return saves", async ({ page }) => {
+test("on the Mac, N opens the box and Command-Return finds the button", async ({ page }) => {
   test.skip(page.viewportSize()!.width < 1024, "keyboard only");
   await page.keyboard.press("n");
   await expect(box(page)).toBeFocused();
   await page.keyboard.type("nice walk, feeling calm");
   await expect(box(page)).toHaveValue("nice walk, feeling calm");
   await page.keyboard.press("Meta+Enter");
-  await expect(title(page)).toHaveText("Good to hear.");
-  await page.keyboard.press("Escape");
+  await expect(sheet(page).getByRole("button", { name: "Good" })).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(sheet(page)).toBeHidden();
-  // Not with a modifier, and not while typing somewhere else.
+  await expect(entries(page)).toContainText(["nice walk, feeling calm"]);
   await page.keyboard.press("Control+n");
   await expect(sheet(page)).toBeHidden();
+  await page.keyboard.press("n");
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toBeHidden();
+});
+
+test("three patterns to choose from, and none of them is fine too", async ({ page }) => {
+  await say(page, "Vikram and the forecast session");
+  await expect(sheet(page).getByRole("group", { name: "What it was about" }).getByRole("button")).toHaveCount(3);
+  await tap(page, "Something else");
+  await expect(sheet(page).getByRole("group", { name: "What it was about" }).getByRole("button")).toHaveCount(10);
+  await tap(page, "None of these");
+  await expect(title(page)).toHaveText("That was tough.");
+  await tap(page, "Say it");
+  await sheet(page).getByLabel("Your words").fill("Can we talk about today?");
+  await tap(page, "Save");
+  await expect(title(page)).toHaveText("Saved.");
+  await tap(page, "Done");
+  await expect(openOnes(page)).toContainText(["Can we talk about today?"]);
+});
+
+test("a tap on a ready sentence never loses words already written", async ({ page }) => {
+  await say(page, CUT_OFF);
+  await tap(page, "Say it");
+  const words = sheet(page).getByLabel("Your words");
+  await words.fill("My own half sentence");
+  await tap(page, "Let me finish this point, then I want your view.");
+  await expect(sheet(page)).toContainText("My own half sentence");
+  await tap(page, "Use this instead");
+  await expect(words).toHaveValue("My own half sentence");
 });

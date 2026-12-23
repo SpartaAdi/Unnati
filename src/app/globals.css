@@ -92,6 +92,13 @@
   }
 }
 
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

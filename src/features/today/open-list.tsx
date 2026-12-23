@@ -1,0 +1,84 @@
+"use client";
+
+import { useId } from "react";
+import { Button } from "@/components/ui/button";
+import { useWrite } from "@/features/write/write-provider";
+import { isPattern, PLAYBOOK } from "@/lib/coach/playbook";
+import { useRecords, useStore } from "@/lib/data-provider";
+import { addDays, type LocalDate } from "@/lib/day";
+import type { RecordOf } from "@/lib/records";
+import { type Ask, askAbout, openSituations } from "@/lib/situations";
+
+const AT_MOST = 3;
+const QUESTION: Record<Exclude<Ask, "finish">, string> = {
+  said: "Did you say it?",
+  did: "Did you do it?",
+  still: "Still on your mind?",
+  week: "This has been open for a week. Let it go?",
+};
+
+/** What he is still carrying, oldest first. It asks about one at a time. */
+export function OpenList({ now, today }: { now: Date; today: LocalDate }) {
+  const titleId = useId();
+  const situations = useRecords("situations");
+  const checks = useRecords("mood_checks");
+  const { put } = useStore();
+  const { open } = useWrite();
+  const list = openSituations(situations);
+  if (!list.length) return null;
+
+  const shown = list.slice(0, AT_MOST);
+  const asked = shown.find((s) => (askAbout(s, today, now) ?? "finish") !== "finish");
+  const close = (s: RecordOf<"situations">) =>
+    put("situations", { id: s.id, status: "closed", closed_at: new Date().toISOString() });
+  const wait = (s: RecordOf<"situations">, days: number) => put("situations", { id: s.id, due_on: addDays(today, days) });
+
+  const answers = (s: RecordOf<"situations">, ask: Ask): [string, () => void][] => {
+    if (ask === "week") return [["Let it go", () => close(s)], ["Keep it", () => wait(s, 30)]];
+    if (ask === "still") return [["No, it's gone", () => close(s)], ["Yes", () => wait(s, 1)]];
+    return [
+      ["Yes", () => open({ kind: "outcome", id: s.id })],
+      ["Not yet", () => wait(s, 1)],
+      ["Let it go", () => close(s)],
+    ];
+  };
+
+  return (
+    <section aria-labelledby={titleId}>
+      <h2 id={titleId} className="text-xl font-semibold">
+        Still open
+      </h2>
+      <ul aria-labelledby={titleId} className="mt-2">
+        {shown.map((s) => {
+          const pattern = checks.find((c) => c.id === s.mood_check_id)?.review?.pattern;
+          const ask = s === asked ? askAbout(s, today, now) : null;
+          return (
+            <li key={s.id} className="border-b border-soft py-3">
+              <button
+                type="button"
+                onClick={() => open({ kind: "clear", id: s.id })}
+                className="block min-h-11 w-full text-left"
+              >
+                <span className="block font-semibold">{isPattern(pattern) ? PLAYBOOK[pattern].name : "Tough"}</span>
+                <span className="line-clamp-2 break-words text-muted">
+                  {s.choice === "let_go" ? "Letting it go" : (s.words ?? s.note)}
+                </span>
+              </button>
+              {ask && ask !== "finish" && (
+                <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                  <p className="w-full font-semibold">{QUESTION[ask]}</p>
+                  {answers(s, ask).map(([label, act]) => (
+                    <Button key={label} variant="quiet" className="min-h-11 px-5" onClick={act}>
+                      {label}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {list.length > AT_MOST && <p className="mt-3 text-muted">{`and ${list.length - AT_MOST} more`}</p>}
+    </section>
+  );
+}

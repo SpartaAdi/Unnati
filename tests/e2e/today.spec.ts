@@ -30,7 +30,7 @@ test("asks for a check-in only when it is due", async ({ page }) => {
   await page.clock.runFor(20_000);
   const card = page.getByRole("region", { name: "How has it been since 10?" });
   await card.getByRole("button", { name: "Good" }).click();
-  await sheet(page).getByRole("radio", { name: "Steady" }).check({ force: true });
+  await tap(page, "Steady");
   await expect(sheet(page)).toBeHidden();
   await expect(card).toHaveCount(0);
   await expect(page.getByText("Next check-in at 6 pm")).toBeVisible();

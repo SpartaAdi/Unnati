@@ -7,6 +7,13 @@ import { Button } from "./button";
 const TYPE =
   "col-start-1 row-start-1 min-w-0 whitespace-pre-wrap break-words px-5 py-4 text-[17px] leading-[1.5]";
 
+interface Box {
+  /** Saves with what this button means, and clears the box once it is safe. */
+  submit(save: (text: string) => Promise<void> | void): void;
+  empty: boolean;
+  tooLong: boolean;
+}
+
 /**
  * A text box for dictation. The textarea is uncontrolled and has no maxLength:
  * React never rewrites it while text arrives, and the browser never cuts it.
@@ -18,8 +25,11 @@ export function LongText({
   label,
   hint,
   max = 1500,
+  suggestions = [],
   onSubmit,
-  submitLabel,
+  submitLabel = "Save",
+  buttons,
+  onReturn,
 }: {
   draftKey: string;
   /** The saved text. Shown unless there is unsaved text that started from it. */
@@ -27,8 +37,14 @@ export function LongText({
   label: string;
   hint?: string;
   max?: number;
-  onSubmit(text: string): Promise<void>;
-  submitLabel: string;
+  /** Ready sentences. A tap puts one in the box. */
+  suggestions?: readonly string[];
+  onSubmit?(text: string): Promise<void>;
+  submitLabel?: string;
+  /** Instead of the one button. */
+  buttons?(box: Box): React.ReactNode;
+  /** Command-Return, instead of pressing the one button. */
+  onReturn?(text: string): void;
 }) {
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
@@ -66,20 +82,30 @@ export function LongText({
     setText(value);
   }
 
+  function fill(value: string, stillOlder?: string) {
+    box.current!.value = value;
+    changed(value, stillOlder);
+    setOlder(stillOlder);
+  }
+
   function takeOlder() {
-    box.current!.value = older!;
-    changed(older!, undefined);
-    setOlder(undefined);
+    fill(older!);
     box.current!.focus();
   }
 
-  async function submit() {
+  function takeSuggestion(sentence: string) {
+    const now = box.current!.value.trim();
+    // His own words are never lost to a tap.
+    fill(sentence, now && now !== initialText && !suggestions.includes(now) ? now : older);
+  }
+
+  async function submit(save: (text: string) => Promise<void> | void) {
     if (saving.current) return;
     saving.current = true;
     setFailed(false);
     const sent = box.current!.value;
     try {
-      await onSubmit(sent.trim());
+      await save(sent.trim());
       // Words added while saving stay in the box.
       if (box.current?.value === sent) {
         box.current.value = "";
@@ -95,6 +121,9 @@ export function LongText({
     }
   }
 
+  const empty = !text.trim();
+  const tooLong = over > 0;
+
   return (
     <div data-writing>
       <label htmlFor={id} className="block font-semibold">
@@ -104,6 +133,21 @@ export function LongText({
         <p id={`${id}-hint`} className="mt-1 text-[15px] text-muted">
           {hint}
         </p>
+      )}
+      {suggestions.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-2">
+          {suggestions.map((sentence) => (
+            <li key={sentence}>
+              <button
+                type="button"
+                onClick={() => takeSuggestion(sentence)}
+                className="min-h-12 w-full rounded-[20px] border border-ink/15 px-5 py-3 text-left leading-snug transition-transform active:scale-[0.99]"
+              >
+                {sentence}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       <div className="mt-3 grid min-h-[calc(5lh+2rem)] rounded-[20px] bg-soft text-[17px] leading-[1.5] lg:min-h-[calc(7lh+2rem)]">
         {/* A hidden copy of the text sets the height, so the box grows without scripts or jumps. */}
@@ -116,15 +160,30 @@ export function LongText({
           defaultValue={initial}
           aria-describedby={hint ? `${id}-hint` : undefined}
           onInput={(event) => changed(event.currentTarget.value, older)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            if (onReturn) onReturn(event.currentTarget.value);
+            else if (onSubmit && !empty && !tooLong) void submit(onSubmit);
+          }}
           className={`${TYPE} resize-none overflow-hidden rounded-[20px] bg-transparent`}
         />
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button onClick={submit} disabled={!text.trim() || over > 0}>
-          {submitLabel}
-        </Button>
-        {over > 0 && <p role="status">{`${over} characters over`}</p>}
-        {failed && <p role="alert">Couldn&apos;t save. Your text is still here.</p>}
+      <div className="mt-4">
+        {buttons
+          ? // eslint-disable-next-line react-hooks/refs -- submit reads the box when a button is pressed, not here
+            buttons({ submit, empty, tooLong })
+          : onSubmit && (
+              <Button onClick={() => submit(onSubmit)} disabled={empty || tooLong}>
+                {submitLabel}
+              </Button>
+            )}
+        {tooLong && <p role="status" className="mt-2">{`${over} characters over`}</p>}
+        {failed && (
+          <p role="alert" className="mt-2">
+            Couldn&apos;t save. Your text is still here.
+          </p>
+        )}
       </div>
       {older && (
         <div className="mt-6 border-t border-soft pt-5">

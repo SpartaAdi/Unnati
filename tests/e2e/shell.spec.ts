@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, started, test } from "./test";
 
-const TABS = ["Today", "Blueprint", "Trends", "Me"] as const;
+const TABS = ["Today", "Growth", "Me"] as const;
 const isPhone = (page: Page) => page.viewportSize()!.width < 1024;
 const tabButton = (page: Page, name: string) =>
   page.getByRole("navigation").getByRole("link", { name, exact: true });
@@ -11,7 +11,7 @@ test("tabs switch at once, change the address and use no network", async ({ page
   const requests: string[] = [];
   page.on("request", (r) => requests.push(r.url()));
 
-  for (const name of ["Blueprint", "Trends", "Me", "Today"]) {
+  for (const name of ["Growth", "Me", "Today"]) {
     await tabButton(page, name).click();
     await expect(page).toHaveURL(new RegExp(`/${name.toLowerCase()}$`));
     await expect(page.locator(`section[data-tab="${name.toLowerCase()}"]`)).toBeVisible();
@@ -43,7 +43,7 @@ test("tabs switch at once, change the address and use no network", async ({ page
 });
 
 test("Back returns to the last tab, and each tab keeps its place", async ({ page }) => {
-  await page.goto("/blueprint", { waitUntil: "networkidle" });
+  await page.goto("/growth", { waitUntil: "networkidle" });
   await started(page);
   const requests: string[] = [];
   page.on("request", (r) => requests.push(r.url()));
@@ -55,21 +55,22 @@ test("Back returns to the last tab, and each tab keeps its place", async ({ page
     }
     window.scrollTo(0, 900);
   });
-  await tabButton(page, "Trends").click();
+  await tabButton(page, "Me").click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await page.goBack();
-  await expect(page).toHaveURL(/\/blueprint$/);
-  await expect(page.locator('section[data-tab="blueprint"]')).toBeVisible();
+  await expect(page).toHaveURL(/\/growth$/);
+  await expect(page.locator('section[data-tab="growth"]')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(900);
   expect(requests).toEqual([]);
 });
 
 test("/ and /pulse open on Today", async ({ page }) => {
-  for (const path of ["/", "/pulse"]) {
-    await page.goto(path);
-    await expect(page.locator('section[data-tab="today"]')).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`${path}$`));
-  }
+  await page.goto("/");
+  await expect(page.locator('section[data-tab="today"]')).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/pulse");
+  await expect(page.locator('section[data-tab="today"]')).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "What's on your mind?" })).toBeVisible();
 });
 
 test("Today is headed by the day and hour in India", async ({ page }) => {
@@ -96,7 +97,7 @@ test("the layout fits the device", async ({ page }) => {
 });
 
 test("pages scroll down only, all the way", async ({ page }) => {
-  for (const path of ["/today", "/blueprint", "/trends", "/me"]) {
+  for (const path of ["/today", "/growth", "/me"]) {
     await page.goto(path);
     await started(page);
     await page.evaluate(() => {

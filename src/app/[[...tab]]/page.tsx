@@ -4,7 +4,7 @@ import { tabFromPath } from "@/lib/tabs";
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return ["", "today", "blueprint", "trends", "me", "pulse"].map((path) => ({
+  return ["", "today", "growth", "me", "pulse"].map((path) => ({
     tab: path ? [path] : [],
   }));
 }

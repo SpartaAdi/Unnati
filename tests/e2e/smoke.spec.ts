@@ -1,6 +1,6 @@
 import { expect, test } from "./test";
 
-for (const path of ["/", "/today", "/blueprint", "/trends", "/me", "/pulse"]) {
+for (const path of ["/", "/today", "/growth", "/me", "/pulse"]) {
   test(`${path} opens`, async ({ page }) => {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);

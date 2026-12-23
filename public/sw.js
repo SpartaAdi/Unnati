@@ -1,9 +1,9 @@
 /**
  * Lets the app open without waiting for the network.
- * One cache per version, each complete: all six addresses and every file they need.
+ * One cache per version, each complete: all five addresses and every file they need.
  */
 const PREFIX = "unnati-v2-";
-const PAGES = ["/", "/today", "/blueprint", "/trends", "/me", "/pulse"];
+const PAGES = ["/", "/today", "/growth", "/me", "/pulse"];
 const FILES = "/_next/static/";
 const PATIENCE_MS = 150;
 const KEEP = 2;

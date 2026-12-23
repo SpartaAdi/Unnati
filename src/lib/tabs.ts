@@ -1,10 +1,9 @@
-export const TABS = ["today", "blueprint", "trends", "me"] as const;
+export const TABS = ["today", "growth", "me"] as const;
 export type Tab = (typeof TABS)[number];
 
 export const TAB_LABELS: Record<Tab, string> = {
   today: "Today",
-  blueprint: "Blueprint",
-  trends: "Trends",
+  growth: "Growth",
   me: "Me",
 };
 

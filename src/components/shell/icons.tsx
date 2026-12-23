@@ -7,8 +7,7 @@ const PATHS: Record<Tab | "plus" | "close", React.ReactNode> = {
       <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
     </>
   ),
-  blueprint: <path d="M5 4h14v16H5zM9 9h6M9 13h6" />,
-  trends: <path d="m4 17 5-6 4 3 7-8" />,
+  growth: <path d="M12 21v-9M12 14c0-4-3-6-7-6 0 4 3 6 7 6ZM12 11c0-4 3-7 8-7 0 5-3 7-8 7Z" />,
   me: (
     <>
       <circle cx="12" cy="8" r="4" />

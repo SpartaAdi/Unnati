@@ -59,3 +59,10 @@ export function dayAndHour(at: Date, timeZone: string): string {
   const day = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "long" }).format(at);
   return `${day}, ${hourLabel(localMinutes(at, timeZone))}`;
 }
+
+/** "2:20 pm" */
+export function timeLabel(at: Date, timeZone: string): string {
+  const minutes = localMinutes(at, timeZone);
+  const [hour, half] = hourLabel(minutes).split(" ");
+  return `${hour}:${String(minutes % 60).padStart(2, "0")} ${half}`;
+}

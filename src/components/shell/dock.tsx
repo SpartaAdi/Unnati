@@ -1,39 +1,43 @@
 "use client";
 
+import { useWrite } from "@/features/write/write-provider";
 import { TABS } from "@/lib/tabs";
 import { Icon } from "./icons";
-import { useQuickActions } from "./quick-actions";
 import { SyncLine } from "./sync-line";
 import { TabLink } from "./tab-link";
 
-const link =
-  "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-semibold text-muted aria-[current=page]:text-ink";
+/** See-through, so the page stays in view behind it. */
+const GLASS = "border border-ink/10 bg-ground/80 backdrop-blur-xl backdrop-saturate-150";
 
 export function Dock() {
-  // One action opens straight away. A second one will need a small menu here.
-  const [action] = useQuickActions();
+  const { open } = useWrite();
   return (
     <div
       data-testid="dock"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-soft bg-ground px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 lg:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-4 pb-[max(env(safe-area-inset-bottom),12px)] lg:hidden [&>*>*]:pointer-events-auto"
     >
-      <SyncLine className="px-3 pb-1 text-center" />
-      <nav aria-label="Main" className="flex">
-        {TABS.slice(0, 2).map((tab) => (
-          <TabLink key={tab} to={tab} className={link} />
-        ))}
+      <div className="flex justify-center empty:hidden">
+        <SyncLine className={`mb-2 rounded-full px-4 py-1 ${GLASS}`} />
+      </div>
+      <div className="mx-auto flex max-w-md items-center gap-3">
+        <nav aria-label="Main" className={`flex flex-1 rounded-full p-1.5 ${GLASS}`}>
+          {TABS.map((tab) => (
+            <TabLink
+              key={tab}
+              to={tab}
+              className="flex min-h-13 flex-1 flex-col items-center justify-center rounded-full text-[13px] font-semibold leading-tight text-muted transition-colors aria-[current=page]:bg-ink/8 aria-[current=page]:text-ink"
+            />
+          ))}
+        </nav>
         <button
           type="button"
-          aria-label={action.label}
-          onClick={action.open}
-          className="mx-1 flex size-14 shrink-0 items-center justify-center rounded-full bg-action text-on-action transition-transform active:scale-95"
+          aria-label="Write"
+          onClick={() => open({ kind: "write" })}
+          className="flex size-16 shrink-0 items-center justify-center rounded-full bg-action text-on-action transition-transform active:scale-95"
         >
           <Icon name="plus" size={28} />
         </button>
-        {TABS.slice(2).map((tab) => (
-          <TabLink key={tab} to={tab} className={link} />
-        ))}
-      </nav>
+      </div>
     </div>
   );
 }
