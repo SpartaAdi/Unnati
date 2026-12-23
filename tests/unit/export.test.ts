@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import { asData, asText, type Saved } from "@/lib/export";
+import type { RecordOf } from "@/lib/records";
+import { check, good, situation, win } from "./coach/make";
+
+const ZONE = "Asia/Kolkata";
+const NOW = new Date("2026-12-23T11:00:00+05:30");
+const on = (day: string, time = "12:00") => ({ local_date: day, created_at: new Date(`${day}T${time}:00+05:30`).toISOString() });
+const none: Saved = {
+  app_settings: [], profiles: [], sprints: [], mood_checks: [], situations: [], good_things: [], evenings: [], daily_cards: [], wins: [],
+};
+const row = <T,>(more: object) => ({ id: crypto.randomUUID(), updated_at: "", deleted_at: null, ...more }) as T;
+
+describe("everything as text", () => {
+  it("reads like a diary, the newest day first", () => {
+    const text = asText(
+      {
+        ...none,
+        mood_checks: [
+          check({ id: "a", ...on("2026-12-21", "15:20"), emotion: "Frustrated", note: "They cut me off.\nTwice." }, { pattern: "unheard", place: "work" }),
+          check({ id: "b", ...on("2026-12-22", "09:05"), side: "good", emotion: "Calm", note: "A long walk" }),
+        ],
+        situations: [
+          situation({ ...on("2026-12-21", "15:22"), mood_check_id: "a", choice: "say", words: "Let me finish.", status: "closed", closed_at: on("2026-12-21", "18:00").created_at, outcome: "They listened" }),
+        ],
+        good_things: [good({ ...on("2026-12-21", "21:00"), note: "Tea at home" })],
+        wins: [win({ ...on("2026-12-22"), note: "I finished my point" })],
+        evenings: [row<RecordOf<"evenings">>({ ...on("2026-12-21", "21:00"), note: "Long day" })],
+        daily_cards: [row<RecordOf<"daily_cards">>({ ...on("2026-12-22"), focus: "One calm line", practice: "walk", practice_done: true })],
+      },
+      ZONE,
+      NOW,
+    );
+    expect(text).toBe(`# Unnati
+
+Copied on Wednesday 23 December 2026
+
+## Tuesday 22 December 2026
+
+Focus: One calm line
+Practice: Walk for five minutes between meetings. Done.
+
+- 9:05 am, good, Calm: A long walk
+- Win: I finished my point
+
+## Monday 21 December 2026
+
+- 3:20 pm, tough, Frustrated, Not heard, at work: They cut me off.
+  Twice.
+  - Say it: Let me finish.
+  - How it went: They listened
+- Good thing: Tea at home
+- The day: Long day
+`);
+  });
+
+  it("puts his plans and what drives him first", () => {
+    const text = asText(
+      {
+        ...none,
+        sprints: [
+          row<RecordOf<"sprints">>({
+            ...on("2026-12-14"), pillar: "career", result: "Calm in every meeting", starts_on: "2026-12-14", ends_on: "2027-01-12", status: "active",
+            feeling_shifts: [{ from: "unheard", to: "Steady", how: "I pause, then finish." }], belief_shifts: [{ from: "Nobody listens", to: "One line is enough" }],
+          }),
+        ],
+        profiles: [
+          row<RecordOf<"profiles">>({
+            ...on("2026-12-20"),
+            pillar_scores: { health: 5, relationships: 6, career: 3, money: 7 },
+            interview: [{ question: "When did you first feel this?", answer: "At my last job", at: "2026-12-20T10:00:00Z" }],
+            beliefs: [
+              { pattern: "unheard", trigger: null, thought: "I don't count", does: null, truer: "I can say it", origin: null, mine: true },
+              { pattern: "unfair", trigger: null, thought: "Not his", does: null, truer: "x", origin: null, mine: false },
+            ],
+          }),
+        ],
+      },
+      ZONE,
+      NOW,
+    );
+    expect(text.indexOf("## My 30 days")).toBeLessThan(text.indexOf("## What drives me"));
+    expect(text).toContain("Career, from Monday 14 December 2026: Calm in every meeting\n- Not heard: I pause, then finish.\n  - Nobody listens. Truer: One line is enough");
+    expect(text).toContain("## What drives me\n\n- Not heard: I don't count. Truer: I can say it");
+    expect(text).not.toContain("Not his");
+    expect(text).toContain("Health 5, Relationships 6, Career 3, Money 7");
+    expect(text).toContain("- When did you first feel this? At my last job");
+  });
+
+  it("marks a private entry, and says so when there is nothing yet", () => {
+    expect(asText({ ...none, mood_checks: [check({ ...on("2026-12-21"), is_private: true, emotion: null, note: "Dark words" })] }, ZONE, NOW)).toContain(
+      "- 12:00 pm, private: Dark words",
+    );
+    expect(asText(none, ZONE, NOW)).toBe("# Unnati\n\nCopied on Wednesday 23 December 2026\n\nNothing written yet.\n");
+  });
+
+  it("files an entry under the day it was saved for, also after midnight", () => {
+    const text = asText({ ...none, evenings: [row<RecordOf<"evenings">>({ local_date: "2026-12-21", created_at: "2026-12-21T19:30:00Z", note: "Late" })] }, ZONE, NOW);
+    expect(text).toContain("## Monday 21 December 2026\n\n- The day: Late");
+  });
+});
+
+it("gives every record as data", () => {
+  const entry = check({ ...on("2026-12-21"), is_private: true });
+  const data = JSON.parse(asData({ ...none, mood_checks: [entry] }, NOW));
+  expect(data).toMatchObject({ app: "Unnati", copied_at: "2026-12-23T05:30:00.000Z" });
+  expect(Object.keys(data.records).sort()).toEqual(Object.keys(none).sort());
+  expect(data.records.mood_checks).toEqual([JSON.parse(JSON.stringify(entry))]);
+});

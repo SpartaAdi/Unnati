@@ -118,11 +118,3 @@ export const helpOwed = (): boolean => !!load().owed;
 export function oweHelp(owed: boolean): void {
   store({ ...load(), owed });
 }
-
-export function clearMeter(): void {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    // Nothing was stored either.
-  }
-}

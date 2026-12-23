@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** started on 2026-12-23, on the owner's word: "complete everything and anything that has to be built", with his own testing at the end.
+**Status:** built on 2026-12-23, on the owner's word: "complete everything and anything that has to be built", with his own testing at the end.
 
 **Goal:** build what is left of the first design, in the shape of the one-box design, without a new table and without a new request to Gemini.
 

@@ -17,7 +17,12 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - A new table or column goes in a new migration and in `src/lib/records.ts`. A test compares the two.
 
 **Days**
-- Only `src/lib/day.ts` turns a time into a date. Never slice a UTC string. Use the person's time zone setting, not the device's.
+- Only `src/lib/day.ts` turns a time into a date, or a date into its last moment (`endOf`). Never slice a UTC string. Use the person's time zone setting, not the device's.
+
+**Counting** (`src/lib/progress.ts`)
+- Points, levels, days and the EQ score are worked out from his entries each time and never saved.
+- Good and tough count the same, and how he felt never counts. Private entries count nowhere. A break never takes anything away.
+- A part with nothing to count is left out, not shown as zero.
 
 **Text boxes**
 - Never use `maxLength`, and never set a textarea's value while someone types: dictation gets cut. Show how far over it is instead.
@@ -29,12 +34,17 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - The page itself scrolls. No fixed-height screens and no scroll areas inside it.
 - Colours come from `src/lib/tokens.ts`. Text over the sky uses `ink`. Good and tough differ by position and label, never by colour alone.
 - All motion respects Reduce Motion.
-- Plain, short English. Features that are locked or not built are never shown, not even greyed out.
+- Plain, short English. Features that are locked or not built are never shown, not even greyed out. The one exception is "What comes next" in Me.
+- Everything of his on a page sits inside `UnderCover` (`src/components/shell/corner.tsx`), so the eye covers it, also for the keyboard and before the first paint.
+- When something works in a new way, change its lines in `src/lib/guide.ts` too.
 
 **Privacy**
 - Every table has row-level security, owner only. No secret in the browser or in this public repository.
 - The saved copy for offline use holds only the app's own pages and files, never data or `/api/` replies.
 - Live database changes need the owner's yes each time. Touch no other Supabase or Vercel project.
+
+- Names in `localStorage` start with `unnati`, because signing out clears those. His words are never kept there, except text he has not saved yet and the running setup.
+- "My copy" in Me holds everything he saved, private entries too. It is made on the device and sent nowhere.
 
 **Reminders**
 - A Supabase timer calls the function `remind` every 5 minutes. What is due and what it says is decided in `src/lib/reminders/`, which the app, the function and the tests share.

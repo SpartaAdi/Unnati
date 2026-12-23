@@ -1,0 +1,82 @@
+/** A copy of everything he has here. It is made on the device and sent nowhere. */
+import { confirmed } from "./coach/drives";
+import { CHOICES, isPattern, PLAYBOOK } from "./coach/playbook";
+import { PRACTICES } from "./coach/practices";
+import { PILLAR_KEYS, PILLARS } from "./coach/sprint";
+import { dateLabel, type LocalDate, localDate, timeLabel } from "./day";
+import type { RecordOf, TableName } from "./records";
+
+export type Saved = { [T in TableName]: RecordOf<T>[] };
+
+const long = (day: LocalDate) => `${dateLabel(day)} ${day.split("-")[0]}`;
+/** Further lines of the same entry stay under it. */
+const under = (text: string, depth = 1) => text.trim().replace(/\n+/g, `\n${"  ".repeat(depth)}`);
+const nameOf = (pattern: string) => (isPattern(pattern) ? PLAYBOOK[pattern].name : pattern);
+const said = (thought: string, truer: string) => `${thought.replace(/\.$/, "")}. Truer: ${truer}`;
+const list = <T,>(items: T[] | null | undefined, line: (item: T) => string | false | null | undefined): string[] =>
+  (items ?? []).map(line).filter((l): l is string => !!l);
+
+function entry(c: RecordOf<"mood_checks">, saved: Saved, timeZone: string): string {
+  const time = timeLabel(new Date(c.created_at), timeZone);
+  const { pattern, place } = c.review ?? {};
+  const head = c.is_private
+    ? [time, "private"]
+    : [time, c.side, c.emotion, pattern && nameOf(pattern), place && (place === "work" ? "at work" : "at home")];
+  const first = `- ${head.filter(Boolean).join(", ")}${c.note?.trim() ? `: ${under(c.note)}` : ""}`;
+  const after = saved.situations
+    .filter((s) => s.mood_check_id === c.id)
+    .flatMap((s) => [
+      s.choice && `  - ${CHOICES[s.choice]}${s.words?.trim() ? `: ${under(s.words, 2)}` : ""}`,
+      s.outcome?.trim() && `  - How it went: ${under(s.outcome, 2)}`,
+    ]);
+  return [first, ...after].filter(Boolean).join("\n");
+}
+
+function day(date: LocalDate, saved: Saved, timeZone: string): string {
+  const that = <T extends { local_date: LocalDate }>(rows: T[]) => rows.filter((r) => r.local_date === date);
+  const cards = that(saved.daily_cards).flatMap((c) => [
+    c.focus?.trim() && `Focus: ${under(c.focus)}`,
+    c.practice && `Practice: ${PRACTICES[c.practice]}${c.practice_done ? " Done." : ""}`,
+  ]);
+  const lines = [
+    ...that(saved.mood_checks).map((c) => entry(c, saved, timeZone)),
+    ...list(that(saved.good_things), (g) => g.note?.trim() && `- Good thing: ${under(g.note)}`),
+    ...list(that(saved.wins), (w) => w.note?.trim() && `- Win: ${under(w.note)}`),
+    ...list(that(saved.evenings), (e) => e.note?.trim() && `- The day: ${under(e.note)}`),
+    ...that(saved.profiles).flatMap((p) => [
+      ...(p.pillar_scores ? [`- The four areas: ${PILLAR_KEYS.map((key) => `${PILLARS[key].name} ${p.pillar_scores![key]}`).join(", ")}`] : []),
+      ...list(p.interview, (a) => a.answer?.trim() && `- ${a.question} ${under(a.answer)}`),
+    ]),
+  ];
+  const parts = [cards.filter(Boolean).join("\n"), lines.join("\n")].filter(Boolean);
+  return parts.length ? [`## ${long(date)}`, ...parts].join("\n\n") : "";
+}
+
+function plans(sprints: Saved["sprints"]): string {
+  const all = [...sprints].reverse().map((s) => {
+    const head = [s.pillar && PILLARS[s.pillar].name, s.starts_on && `from ${long(s.starts_on)}`].filter(Boolean).join(", ");
+    const lines = (s.feeling_shifts ?? []).flatMap((shift, i) => {
+      const belief = s.belief_shifts?.[i];
+      return [`- ${nameOf(shift.from)}: ${under(shift.how)}`, belief?.from.trim() && `  - ${said(belief.from, belief.to)}`];
+    });
+    return [`${head}: ${s.result ?? ""}`, ...lines].filter(Boolean).join("\n");
+  });
+  return all.length ? `## My 30 days\n\n${all.join("\n\n")}` : "";
+}
+
+function drives(profiles: Saved["profiles"]): string {
+  const mine = confirmed(profiles).map((d) => `- ${nameOf(d.pattern)}: ${said(d.thought, d.truer)}`);
+  return mine.length ? `## What drives me\n\n${mine.join("\n")}` : "";
+}
+
+/** To read: plans first, then every day, the newest first. */
+export function asText(saved: Saved, timeZone: string, now: Date): string {
+  const { app_settings: _, sprints: __, ...daily } = saved;
+  const dates = [...new Set(Object.values(daily).flatMap((rows) => rows.map((r) => r.local_date)))].sort().reverse();
+  const body = [plans(saved.sprints), drives(saved.profiles), ...dates.map((date) => day(date, saved, timeZone))].filter(Boolean);
+  return `${["# Unnati", `Copied on ${long(localDate(now, timeZone))}`, ...(body.length ? body : ["Nothing written yet."])].join("\n\n")}\n`;
+}
+
+/** Every record as it is saved, for another app. */
+export const asData = (saved: Saved, now: Date): string =>
+  JSON.stringify({ app: "Unnati", copied_at: now.toISOString(), records: saved }, null, 2);

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Steps use checkbox syntax. Test first, then code.
 
-**Status:** approved on 2026-12-23. Part 1 is built and on the preview. Part 2 starts after the owner's verdict on the 30 examples. "What drives me" (§14) was approved the same day and is in part 3.
+**Status:** approved on 2026-12-23. All three parts are built, "What drives me" (§14) included. The owner asked for everything to be built first and tests it at the end, so his verdict on the 30 examples is still open. So is his yes to replace the live function `remind`: until then the reminders come without the practice.
 
 **Goal:** After he says yes, Gemini reads what he writes, with names hidden first, and gives him a reply, a daily focus and practice, a 30-day plan, a weekly review and a page that shows what drives him.
 

@@ -1,6 +1,7 @@
 import { Page } from "@/components/shell/page";
 import { GeminiSection } from "@/features/coach/gemini-section";
 import { TalkToSomeone } from "@/features/help/help-provider";
+import { MyCopy } from "./my-copy";
 import { MyProgress } from "./progress";
 import { Reminders } from "./reminders";
 import { SignOut } from "./sign-out";
@@ -16,6 +17,7 @@ export function MeScreen() {
         <ThemeChoice />
         <TimeZone />
         <GeminiSection />
+        <MyCopy />
         <TalkToSomeone />
         <SignOut />
       </div>

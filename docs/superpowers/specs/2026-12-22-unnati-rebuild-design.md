@@ -1,6 +1,6 @@
 # Unnati rebuild: design
 
-Status: waiting for owner approval. Date: 2026-12-22.
+Status: approved by the owner on 2026-12-22, and changed since by the two designs of 2026-12-23. Built. Date: 2026-12-22.
 Section 1 is personal. Do not push this file while the repository is public.
 
 ## 1. Why this exists

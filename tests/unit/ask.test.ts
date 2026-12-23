@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { askCoach } from "@/lib/coach/ask";
-import { clearMeter, countAsk, meter, noteAnswer } from "@/lib/coach/meter";
+import { countAsk, meter, noteAnswer } from "@/lib/coach/meter";
 import { ANSWERS, ASKS } from "./coach/ask-samples";
 import { memoryStorage } from "./memory-storage";
 
@@ -114,11 +114,6 @@ describe("the count of a day", () => {
     noteAnswer("no_key", day);
     expect(meter().connected).toBe(false);
   });
-  it("is gone after signing out", () => {
-    noteAnswer("ok", day);
-    clearMeter();
-    expect(Object.keys(localStorage)).toEqual([]);
-  });
   it("refuses rather than lose count when the browser has no storage", () => {
     const refuse = () => {
       throw new DOMException("no", "QuotaExceededError");
@@ -126,6 +121,5 @@ describe("the count of a day", () => {
     vi.stubGlobal("localStorage", { getItem: refuse, setItem: refuse, removeItem: refuse });
     expect(countAsk("2026-12-21")).toBe(false);
     expect(meter()).toEqual({ last: null, connected: false });
-    expect(() => clearMeter()).not.toThrow();
   });
 });

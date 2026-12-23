@@ -106,6 +106,11 @@ test("stays usable when the session ends, and sends everything after signing in"
 test("signing out clears this device", async ({ page }) => {
   await page.goto("/me");
   await expect.poll(() => databases(page)).toHaveLength(1);
+  // What this app and the old one keep outside the database.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("unnati:level-seen"))).toBe("1");
+  await page.evaluate(() => localStorage.setItem("unnati_app_data_v1", "his words from the old app"));
+  await page.locator("section[data-tab]:visible").getByRole("button", { name: "Cover this page" }).click();
+  await page.locator("section[data-tab]:visible").getByRole("button", { name: "Show", exact: true }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByLabel("Email")).toBeVisible();
   expect(await databases(page)).toEqual([]);

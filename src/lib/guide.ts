@@ -41,6 +41,12 @@ export const ANSWERS: Answer[] = [
     also: "choice open list situation release",
   },
   {
+    id: "message",
+    ask: "Can it help me answer a message?",
+    answer: "Yes. Paste the message into the box, add what bothers you, and tap Tough. Say it then gives you calm words to copy.",
+    also: "reply email chat whatsapp slack tense paste rewrite help",
+  },
+  {
     id: "focus",
     ask: "Where does my focus come from, and can I change it?",
     answer: "You set it when you close the day. Without that, the app picks one from what keeps coming up. Tap Edit next to For today to change it.",

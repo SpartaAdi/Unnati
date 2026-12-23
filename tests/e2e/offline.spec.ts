@@ -130,6 +130,15 @@ test("learns about a new version even when the saved copy answered first", async
   await ready(page, 2);
 });
 
+test("the old app's addresses open the new places", async ({ page }) => {
+  const doors = { blueprint: "growth", trends: "growth", "me/reminders": "me", calm: "today", login: "today", onboarding: "today", tour: "today" };
+  for (const [old, now] of Object.entries(doors)) {
+    await page.goto(`/${old}`);
+    await expect(page, old).toHaveURL(new RegExp(`/${now}$`));
+    await expect(page.locator(`section[data-tab="${now}"] h1`)).toBeVisible();
+  }
+});
+
 test("clears what the old app left, and never keeps private or outside data", async ({ page, line }) => {
   await page.goto("/icons/icon.svg");
   await page.evaluate(async () => {

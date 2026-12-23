@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { canStore, forgetSession, getClient, lastUser, signInWith, USER_KEY } from "./auth/session";
+import { setCovered } from "./cover";
 import { DEFAULT_TIME_ZONE, isTimeZone, type LocalDate } from "./day";
 import type { RecordOf, TableName } from "./records";
 import { keepDevice, turnOff } from "./reminders/device";
@@ -157,6 +158,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     // Reminders go first, because the database is told with this session.
     const forget = atMost(PATIENCE_MS, turnOff()).then(() => atMost(PATIENCE_MS, forgetSession()));
     await Promise.all([forget, here.store.destroy()]);
+    setCovered(false);
     setOpen(null);
     setStatus("signed_out");
     return NOTHING;

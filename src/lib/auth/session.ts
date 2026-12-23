@@ -1,18 +1,16 @@
 /** Who is signed in on this device. The session lives in the browser: no cookies, no server check. */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { deleteDB, openDB } from "idb";
-import { clearMeter } from "../coach/meter";
 import { fetchWithin } from "../fetch-within";
-import { clearDraft, draftNames } from "../store/drafts";
-import { clearSetup } from "../store/setup";
 
 export const USER_KEY = "unnati:user";
+const SESSION_KEY = "unnati:session";
 const REQUEST_MS = 20_000;
 let client: SupabaseClient | undefined;
 
 export function getClient(): SupabaseClient {
   client ??= createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    auth: { storageKey: "unnati:session", detectSessionInUrl: false },
+    auth: { storageKey: SESSION_KEY, detectSessionInUrl: false },
     global: { fetch: fetchWithin(REQUEST_MS) },
   });
   return client;
@@ -55,9 +53,10 @@ export async function signInWith(
 /** Works offline too: the device forgets the session even if the server can't be told. */
 export async function forgetSession() {
   localStorage.removeItem(USER_KEY);
-  draftNames().forEach(clearDraft);
-  clearMeter();
-  clearSetup();
+  // Also what the first version left here. The session itself goes last, below.
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith("unnati") && !key.startsWith(SESSION_KEY))
+    .forEach((key) => localStorage.removeItem(key));
   await getClient()
     .auth.signOut({ scope: "local" })
     .catch(() => {});

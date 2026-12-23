@@ -30,6 +30,7 @@ describe("the guide on this device", () => {
       ["what is let it go", "choices"],
       ["change time zone", "time-zone"],
       ["sign out", "sign-out"],
+      ["help me reply to an email", "message"],
     ];
     for (const [words, id] of asked) expect(first(words), words).toBe(id);
   });
