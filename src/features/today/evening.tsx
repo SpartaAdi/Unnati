@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { LongText } from "@/components/ui/long-text";
+import { useGemini } from "@/features/coach/coach-provider";
 import type { As } from "@/features/write/use-coach";
 import { Paused } from "@/features/help/help-provider";
 import { aside, Feel, Write } from "@/features/write/views";
@@ -52,6 +53,7 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
   const sprint = useRecords("sprints").findLast((s) => s.status === "active") ?? null;
   const { timeZone } = useSettings();
   const help = useHelp();
+  const gemini = useGemini();
   const now = useNow();
   const paused = !!now && coachingPaused(now, timeZone, all);
   const { put } = useStore();
@@ -63,7 +65,7 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
   const asked = useRef<{ answer: Promise<Note | null>; note: Note | null } | null>(null);
 
   function ask(records: Check[]) {
-    if (asked.current || !records.length || coachingPaused(new Date(), timeZone, records)) return;
+    if (asked.current || !gemini.on || !records.length || coachingPaused(new Date(), timeZone, records)) return;
     const request = { answer: askForNote(digest({ checks: records, situations, sprint, date })), note: null as Note | null };
     void request.answer.then((note) => (request.note = note));
     asked.current = request;

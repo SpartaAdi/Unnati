@@ -233,6 +233,10 @@ export function useSettings() {
     times: slotTimes(saved?.slot_times),
     repeatMinutes: saved?.repeat_minutes ?? null,
     repeatCount: saved?.repeat_count ?? 1,
+    /** Since when Gemini may read. Null means no. */
+    geminiSince: saved?.gemini_since ?? null,
+    geminiAnswered: !!saved?.gemini_answered_at,
+    hiddenNames: saved?.hidden_names ?? NONE,
     async change(fields: Partial<RecordOf<"app_settings">>) {
       if (userId) await put("app_settings", { ...fields, id: await dayId(userId, "app_settings", "only") });
     },

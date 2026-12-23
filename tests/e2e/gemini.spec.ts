@@ -7,6 +7,14 @@ const at = (time: string, day = "2026-12-21") => new Date(`${day}T${time}:00+05:
 const NOTE = { focus: "If I'm cut off, I finish my point.", note: "Not heard came up today. Say one line early tomorrow." };
 const SUPABASE = "http://127.0.0.1:54329";
 
+/** As if he had said yes in the morning. */
+const allow = (supabase: { db: { as(user: string): { query(sql: string): Promise<unknown> } } }) =>
+  supabase.db
+    .as(ANNA)
+    .query(
+      "insert into app_settings (id, local_date, gemini_since, gemini_answered_at) values (gen_random_uuid(), '2026-12-21', '2026-12-21T03:30:00Z', '2026-12-21T03:30:00Z')",
+    );
+
 /** Answers for Gemini, and keeps every request that is not to his own database. */
 async function gemini(context: BrowserContext, answer: { status: number; json?: object }) {
   const sent: string[] = [];
@@ -22,7 +30,23 @@ async function gemini(context: BrowserContext, answer: { status: number; json?: 
   return { sent, asked };
 }
 
+test("without his yes nothing is asked, in the evening either", async ({ page, context }) => {
+  const { asked } = await gemini(context, { status: 200, json: NOTE });
+  await page.clock.install({ time: at("21:05") });
+  await page.goto("/today");
+  await started(page);
+  await say(page, "They cut me off again");
+  await tap(page, "Later");
+  await page.getByRole("region", { name: "Close the day" }).getByRole("button", { name: "Start" }).click();
+  await tap(page, "Skip");
+  await tap(page, "Skip");
+  await tap(page, "Close the day");
+  await expect(sheet(page)).toBeHidden();
+  expect(asked).toHaveLength(0);
+});
+
 test("once an evening Gemini gets labels, never words, and its note is there in the morning", async ({ page, context, supabase }) => {
+  await allow(supabase);
   const { sent, asked } = await gemini(context, { status: 200, json: NOTE });
   await page.clock.install({ time: at("14:20") });
   await page.goto("/today");
@@ -69,7 +93,8 @@ test("Me shows the exact lines Gemini gets", async ({ page }) => {
   await expect(section).not.toContainText("Vikram");
 });
 
-test("unsafe words mean no request at all", async ({ page, context }) => {
+test("unsafe words mean no request at all", async ({ page, context, supabase }) => {
+  await allow(supabase);
   const { asked } = await gemini(context, { status: 200, json: NOTE });
   await page.clock.install({ time: at("21:05") });
   await page.goto("/today");
@@ -88,6 +113,7 @@ test("unsafe words mean no request at all", async ({ page, context }) => {
 test.describe("when Gemini is down", () => {
   test.use({ expectedErrors: [FAILED_REQUEST] });
   test("the evening goes on, with the app's own focus", async ({ page, context, supabase }) => {
+    await allow(supabase);
     const { asked } = await gemini(context, { status: 502, json: { error: "No answer" } });
     await page.clock.install({ time: at("21:05") });
     await page.goto("/today");

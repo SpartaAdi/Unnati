@@ -1,6 +1,7 @@
 /** Who is signed in on this device. The session lives in the browser: no cookies, no server check. */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { deleteDB, openDB } from "idb";
+import { clearMeter } from "../coach/meter";
 import { fetchWithin } from "../fetch-within";
 import { clearDraft, draftNames } from "../store/drafts";
 
@@ -54,6 +55,7 @@ export async function signInWith(
 export async function forgetSession() {
   localStorage.removeItem(USER_KEY);
   draftNames().forEach(clearDraft);
+  clearMeter();
   await getClient()
     .auth.signOut({ scope: "local" })
     .catch(() => {});

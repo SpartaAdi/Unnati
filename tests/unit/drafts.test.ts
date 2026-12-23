@@ -1,22 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { clearDraft, draftNames, readDraft, writeDraft } from "@/lib/store/drafts";
+import { memoryStorage } from "./memory-storage";
 
-function memoryStorage() {
-  const map = new Map<string, string>();
-  const methods = {
-    getItem: (k: string) => map.get(k) ?? null,
-    setItem: (k: string, v: string) => void map.set(k, v),
-    removeItem: (k: string) => void map.delete(k),
-  };
-  // Like a browser: saved names are listed, methods are not.
-  return new Proxy(methods, {
-    ownKeys: () => [...map.keys()],
-    getOwnPropertyDescriptor: (_target, key) =>
-      map.has(key as string)
-        ? { enumerable: true, configurable: true, value: map.get(key as string) }
-        : undefined,
-  });
-}
 let storage: ReturnType<typeof memoryStorage>;
 beforeEach(() => {
   storage = memoryStorage();
