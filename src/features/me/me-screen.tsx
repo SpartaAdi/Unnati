@@ -1,10 +1,10 @@
 import { Page } from "@/components/shell/page";
+import { GeminiSection } from "@/features/coach/gemini-section";
 import { TalkToSomeone } from "@/features/help/help-provider";
 import { Reminders } from "./reminders";
 import { SignOut } from "./sign-out";
 import { ThemeChoice } from "./theme-choice";
 import { TimeZone } from "./time-zone";
-import { WhatGeminiGets } from "./what-gemini-gets";
 
 export function MeScreen() {
   return (
@@ -13,7 +13,7 @@ export function MeScreen() {
         <Reminders />
         <ThemeChoice />
         <TimeZone />
-        <WhatGeminiGets />
+        <GeminiSection />
         <TalkToSomeone />
         <SignOut />
       </div>

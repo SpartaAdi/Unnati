@@ -136,7 +136,8 @@ describe("the evening and the week", () => {
     expect(lines.every((l) => checks.some((c) => c.note === l.text))).toBe(true);
   });
   it("count nothing that he keeps here", () => {
-    const { known } = eveningAsk(all({ checks: [morning, kept] }), DAY)!.ask as { known: { digest: { tough: number } } };
-    expect(known.digest.tough).toBe(1);
+    const situations = [situation({ mood_check_id: kept.id }), situation({ mood_check_id: morning.id })];
+    const { known } = eveningAsk(all({ checks: [morning, kept], situations }), DAY)!.ask as unknown as { known: { digest: object } };
+    expect(known.digest).toMatchObject({ tough: 1, open: 1 });
   });
 });

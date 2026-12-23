@@ -2,9 +2,10 @@
 import { addDays, type LocalDate, localMinutes } from "../day";
 import type { RecordOf } from "../records";
 import type { AskOf, Known, Line } from "./asks";
-import { digest } from "./digest";
-import { FEELINGS, isPattern } from "./playbook";
+import { digest, staysHere } from "./digest";
+import { FEELINGS, isPattern, type Side } from "./playbook";
 import { isPractice } from "./practices";
+import { read } from "./read";
 import { soundsUnsafe } from "./safety";
 import { WINDOW } from "./tally";
 
@@ -29,13 +30,11 @@ const ROOM = 40_000;
 const LABELS: readonly (string | null)[] = [...FEELINGS.good, ...FEELINGS.tough];
 
 export function maySend(entry: Check, since: string | null): entry is Check & { note: string } {
-  const { created_at, is_private, note, review } = entry;
+  const { created_at, note } = entry;
   return (
     since !== null &&
     Date.parse(created_at) >= Date.parse(since) &&
-    !is_private &&
-    !review?.kept &&
-    !review?.danger &&
+    !staysHere(entry) &&
     !!note?.trim() &&
     !soundsUnsafe(note)
   );
@@ -43,16 +42,15 @@ export function maySend(entry: Check, since: string | null): entry is Check & { 
 
 function known(all: Material, date: LocalDate): Known {
   const from = addDays(date, 1 - WINDOW);
-  const checks = all.checks.filter((c) => !c.review?.kept && !c.review?.danger);
   const card = all.cards
     .filter((c) => c.local_date <= date && isPractice(c.practice))
     .sort((a, b) => a.local_date.localeCompare(b.local_date))
     .at(-1);
   return {
-    digest: digest({ checks, situations: all.situations, sprint: all.sprint, date }),
+    digest: digest({ checks: all.checks, situations: all.situations, sprint: all.sprint, date }),
     plan: (all.sprint?.feeling_shifts ?? []).map((s) => s.how).filter((how) => how.trim() && !soundsUnsafe(how)).slice(0, 3),
-    missed: checks
-      .filter((c) => c.local_date >= from && !c.is_private)
+    missed: all.checks
+      .filter((c) => c.local_date >= from && !staysHere(c))
       .flatMap(({ review }) => (review?.reply && "way" in review.reply && review.reply.missed ? [review.reply] : []))
       .slice(-5)
       .map(({ pattern, way }) => ({ pattern, way })),
@@ -75,6 +73,12 @@ function entryAsk<K extends "tough" | "good">(kind: K, entry: Check, all: Materi
 export const toughAsk = (entry: Check, all: Material, date: LocalDate) => entryAsk("tough", entry, all, date);
 export const goodAsk = (entry: Check, all: Material, date: LocalDate) => entryAsk("good", entry, all, date);
 
+/** The same request for an invented entry, with nothing of his in it. */
+export function exampleAsk({ side, text }: { side: Side; text: string }): AskOf<"tough" | "good"> {
+  const nothing = { checks: [], situations: [], sprint: null, cards: [], since: null, timeZone: "UTC" };
+  return { kind: side, text, feeling: null, pattern: read(text, { felt: side, past: [] }).pattern, known: known(nothing, "2026-01-01") };
+}
+
 /** "today, morning". Never a date or a clock time. */
 function when(entry: Check, date: LocalDate, timeZone: string): string {
   const days = Math.max(0, Math.round((Date.parse(date) - Date.parse(entry.local_date)) / 86_400_000));
@@ -86,7 +90,7 @@ function when(entry: Check, date: LocalDate, timeZone: string): string {
 function daysAsk<K extends "evening" | "week">(kind: K, all: Material, date: LocalDate, days: number): Made<K> | null {
   const from = addDays(date, 1 - days);
   const lines: Line[] = [];
-  const read: string[] = [];
+  const taken: string[] = [];
   let room = ROOM;
   const newest = all.checks
     .filter((c) => c.local_date >= from && c.local_date <= date)
@@ -104,9 +108,9 @@ function daysAsk<K extends "evening" | "week">(kind: K, all: Material, date: Loc
     room -= line.text.length + (line.went?.length ?? 0);
     if (room < 0) break;
     lines.push(line);
-    read.push(entry.id);
+    taken.push(entry.id);
   }
-  return lines.length ? { ask: { kind, lines, known: known(all, date) } as AskOf<K>, read } : null;
+  return lines.length ? { ask: { kind, lines, known: known(all, date) } as AskOf<K>, read: taken } : null;
 }
 export const eveningAsk = (all: Material, date: LocalDate) => daysAsk("evening", all, date, 7);
 export const weekAsk = (all: Material, sunday: LocalDate) => daysAsk("week", all, sunday, 30);

@@ -14,6 +14,8 @@ interface Saved {
   answered?: string;
   ok?: boolean;
   connected?: boolean;
+  /** Which invented examples felt right, by their place in the list. */
+  judged?: Record<number, boolean>;
 }
 const load = (): Saved => {
   try {
@@ -57,6 +59,14 @@ export interface Meter {
 export function meter(): Meter {
   const { answered, ok = false, connected = false } = load();
   return { last: answered ? { at: answered, ok } : null, connected };
+}
+
+export const judged = (): Record<number, boolean> => load().judged ?? {};
+export function judge(example: number, right: boolean): void {
+  store({ ...load(), judged: { ...judged(), [example]: right } });
+}
+export function judgeAgain(): void {
+  store({ ...load(), judged: {} });
 }
 
 export function clearMeter(): void {

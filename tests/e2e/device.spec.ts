@@ -80,6 +80,27 @@ test("switching on saves the device, sends one to look at, and stays on", async 
   expect(supabase.pushes).toEqual([PHONE, PHONE]);
 });
 
+test("one test message at a time, however often he presses", async ({ page, supabase }) => {
+  await pretend(page);
+  await page.goto("/me");
+  await turnOnButton(page).click();
+  await expect(section(page).getByText("Sent.")).toBeVisible();
+  let answer = () => {};
+  const wait = new Promise<void>((done) => (answer = done));
+  await page.route("**/functions/v1/**", async (route) => {
+    await wait;
+    await route.fallback();
+  });
+  await section(page).getByRole("button", { name: "Send one now" }).click();
+  const busy = section(page).getByRole("button", { name: "Sending…" });
+  await expect(busy).toBeDisabled();
+  await busy.click({ force: true });
+  answer();
+  await expect(section(page).getByText("Sent.")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(supabase.pushes).toEqual([PHONE, PHONE]);
+});
+
 test("turning off removes the device", async ({ page, supabase }) => {
   await pretend(page);
   await page.goto("/me");

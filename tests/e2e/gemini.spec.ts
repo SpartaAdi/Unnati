@@ -1,19 +1,12 @@
 import type { BrowserContext } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { say, sheet, tap, title } from "./box";
+import { allow } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
 const at = (time: string, day = "2026-12-21") => new Date(`${day}T${time}:00+05:30`);
 const NOTE = { focus: "If I'm cut off, I finish my point.", note: "Not heard came up today. Say one line early tomorrow." };
 const SUPABASE = "http://127.0.0.1:54329";
-
-/** As if he had said yes in the morning. */
-const allow = (supabase: { db: { as(user: string): { query(sql: string): Promise<unknown> } } }) =>
-  supabase.db
-    .as(ANNA)
-    .query(
-      "insert into app_settings (id, local_date, gemini_since, gemini_answered_at) values (gen_random_uuid(), '2026-12-21', '2026-12-21T03:30:00Z', '2026-12-21T03:30:00Z')",
-    );
 
 /** Answers for Gemini, and keeps every request that is not to his own database. */
 async function gemini(context: BrowserContext, answer: { status: number; json?: object }) {
@@ -78,19 +71,6 @@ test("once an evening Gemini gets labels, never words, and its note is there in 
   await page.clock.setSystemTime(at("08:00", "2026-12-22"));
   await page.clock.runFor(20_000);
   await expect(page.getByRole("region", { name: "Good morning" })).toContainText(NOTE.note);
-});
-
-test("Me shows the exact lines Gemini gets", async ({ page }) => {
-  await page.clock.install({ time: at("14:20") });
-  await page.goto("/today");
-  await started(page);
-  await say(page, "Vikram cut me off in the review");
-  await tap(page, "Later");
-  await page.goto("/me");
-  const section = page.getByRole("region", { name: "What Gemini gets" });
-  await expect(section).toContainText("Your words never go to Google");
-  await expect(section.getByRole("listitem").filter({ hasText: "Not heard: once" })).toBeVisible();
-  await expect(section).not.toContainText("Vikram");
 });
 
 test("unsafe words mean no request at all", async ({ page, context, supabase }) => {

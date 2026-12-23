@@ -106,6 +106,7 @@ const WHY_NOT: Partial<Record<DeviceState, string>> = {
 function ThisDevice() {
   const [state, setState] = useState<DeviceState | null>(null);
   const [said, setSaid] = useState("");
+  const [sending, setSending] = useState(false);
   const look = useCallback(() => void deviceState().then(setState), []);
 
   // He may have changed it in the phone's settings and come back.
@@ -123,7 +124,9 @@ function ThisDevice() {
 
   async function send() {
     setSaid("");
-    setSaid((await sendOne()) ? "Sent." : "It didn't arrive. Try again in a minute.");
+    setSending(true);
+    const arrived = await sendOne().finally(() => setSending(false));
+    setSaid(arrived ? "Sent." : "It didn't arrive. Try again in a minute.");
   }
   async function switchOn() {
     setSaid("");
@@ -141,8 +144,8 @@ function ThisDevice() {
         <>
           <p className="font-semibold">On for this device.</p>
           <div className="flex flex-wrap gap-3">
-            <Button variant="quiet" onClick={send}>
-              Send one now
+            <Button variant="quiet" disabled={sending} onClick={send}>
+              {sending ? "Sending…" : "Send one now"}
             </Button>
             <Button
               variant="quiet"

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { askCoach } from "@/lib/coach/ask";
+import { askCoach, type Got } from "@/lib/coach/ask";
 import type { Answers, AskOf, Kind } from "@/lib/coach/asks";
 import { countAsk, type Meter, meter, noteAnswer } from "@/lib/coach/meter";
 import { coachingPaused } from "@/lib/coach/safety";
@@ -13,16 +13,19 @@ export interface Gemini {
   state: "not_asked" | "yes" | "no";
   /** He said yes, and there is no private entry today. */
   on: boolean;
+  /** A private entry today: no advice, and nothing is asked. */
+  paused: boolean;
   /** His answer to "Let Gemini read my words?". Yes counts from this moment. */
   answer(yes: boolean): Promise<void>;
   /** Null without an answer, for any reason at all. */
   ask<K extends Kind>(ask: AskOf<K>): Promise<Answers[K] | null>;
   /** The same for an invented entry. It needs no yes, because nothing in it is his. */
-  tryOut<K extends Kind>(ask: AskOf<K>): Promise<Answers[K] | null>;
+  tryOut<K extends Kind>(ask: AskOf<K>): Promise<Got<K>>;
   last: Meter["last"];
   connected: boolean;
 }
 const GeminiContext = createContext<Gemini | null>(null);
+export const NOT_CONNECTED = "Not connected yet. The app uses its own advice.";
 const UNKNOWN: Meter = { last: null, connected: false };
 
 export function CoachProvider({ children }: { children: React.ReactNode }) {
@@ -35,20 +38,24 @@ export function CoachProvider({ children }: { children: React.ReactNode }) {
   const { last, connected } = seen ?? (now ? meter() : UNKNOWN);
 
   const send = useCallback(
-    async <K extends Kind>(ask: AskOf<K>, example: boolean): Promise<Answers[K] | null> => {
-      if (!countAsk(localDate(new Date(), timeZone), example)) return null;
+    async <K extends Kind>(ask: AskOf<K>, example: boolean): Promise<Got<K>> => {
+      if (!countAsk(localDate(new Date(), timeZone), example)) return { answer: null, why: "failed" };
       const got = await askCoach(ask, example ? [] : hiddenNames);
       noteAnswer(got.why ?? "ok");
       setSeen(meter());
-      return got.answer;
+      return got;
     },
     [timeZone, hiddenNames],
   );
 
+  const ready = !!now;
+  const paused = !!now && coachingPaused(now, timeZone, checks);
+
   const value = useMemo(
     (): Gemini => ({
       state: !geminiAnswered ? "not_asked" : geminiSince ? "yes" : "no",
-      on: !!geminiSince && !!now && !coachingPaused(now, timeZone, checks),
+      on: !!geminiSince && ready && !paused,
+      paused,
       last,
       connected,
       async answer(yes) {
@@ -58,12 +65,12 @@ export function CoachProvider({ children }: { children: React.ReactNode }) {
       async ask(ask) {
         // What is saved at this instant: he can have said no, or written something private, a moment ago.
         const allowed = !!all("app_settings")[0]?.gemini_since && !coachingPaused(new Date(), timeZone, all("mood_checks"));
-        return allowed ? send(ask, false) : null;
+        return allowed ? (await send(ask, false)).answer : null;
       },
       tryOut: (ask) => send(ask, true),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `change` is new on every render, and does the same
-    [geminiAnswered, geminiSince, now, timeZone, checks, last, connected, all, send],
+    [geminiAnswered, geminiSince, ready, paused, timeZone, last, connected, all, send],
   );
   return <GeminiContext value={value}>{children}</GeminiContext>;
 }

@@ -28,6 +28,10 @@ const MOST = 3;
 const BIG = 9_999;
 const LABELS: readonly string[] = [...FEELINGS.good, ...FEELINGS.tough];
 
+/** Private, kept here by him, or once about danger: nothing about it leaves the device, not even that it was. */
+export const staysHere = ({ is_private, review }: Pick<RecordOf<"mood_checks">, "is_private" | "review">): boolean =>
+  is_private || !!review?.kept || !!review?.danger;
+
 export function digest(input: {
   checks: RecordOf<"mood_checks">[];
   situations: RecordOf<"situations">[];
@@ -36,14 +40,16 @@ export function digest(input: {
 }): Digest {
   const { sprint, date } = input;
   const from = addDays(date, 1 - WINDOW);
-  const checks = input.checks.filter((c) => !c.is_private && c.local_date >= from && c.local_date <= date);
+  const here = new Set(input.checks.filter(staysHere).map((c) => c.id));
+  const checks = input.checks.filter((c) => !here.has(c.id) && c.local_date >= from && c.local_date <= date);
+  const situations = input.situations.filter((s) => !s.is_private && !here.has(s.mood_check_id ?? ""));
   const count = (side: "good" | "tough", day?: LocalDate) =>
     checks.filter((c) => c.side === side && (!day || c.local_date === day)).length;
   const felt = new Map<string, number>();
   for (const { emotion } of checks) {
     if (emotion && LABELS.includes(emotion)) felt.set(emotion, (felt.get(emotion) ?? 0) + 1);
   }
-  const stay = carried(input.situations, date);
+  const stay = carried(situations, date);
   const whole = (n: number | null | undefined) => (n == null ? null : Math.min(BIG, Math.max(1, Math.round(n))));
   return {
     good: count("good"),
@@ -54,7 +60,7 @@ export function digest(input: {
       .map(({ pattern, count: times, handled, place }) => ({ pattern, times, handled, place })),
     feelings: [...felt].sort((a, b) => b[1] - a[1]).slice(0, MOST).map(([label]) => label),
     lighter: whatHelps(checks).filter((s) => s.helped * 2 > s.tried).slice(0, 2).map((s) => s.step),
-    open: input.situations.filter((s) => s.status === "open" && !s.is_private).length,
+    open: situations.filter((s) => s.status === "open").length,
     hours: whole(stay?.hours),
     hours_before: whole(stay?.before),
     pillar: sprint?.pillar ?? null,
