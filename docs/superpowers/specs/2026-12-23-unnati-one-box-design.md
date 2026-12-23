@@ -70,14 +70,29 @@ Blueprint and Trends are merged into Growth: both answered "how am I doing?", an
 
 The 6 to 8 question interview is replaced: on the free tier those answers could be read by strangers. Instead: four sliders, "What stays with you most?" (pick up to three patterns), and the 30-day plan is made on the device from the playbook. Every line can be edited. Setup is offered, never forced.
 
-## 7. Reminders (next plan)
+## 7. Reminders
 
-- Declarative Web Push (Safari 18.4 and later): the phone shows the notification even if the app's worker is asleep. The older kind stays as a fallback.
-- Three check-ins and one evening. A reminder is skipped if he wrote in the last 90 minutes.
-- The lock screen shows no feelings. A tap opens the box. iPhone web apps cannot have reply buttons inside a notification.
-- The icon's badge shows how many things are still open.
+**What he gets**
+- Four a day at most: 10 am, 2 pm and 6 pm ("Mood Check"), and 9 pm ("Close the day"). He can change the times. They are the same times Today uses.
+- A check-in is skipped if he wrote anything in the 90 minutes before it. The evening is skipped only if the day is already closed. A reminder that is more than 30 minutes late is dropped.
+- The lock screen never shows a feeling or his words. A tap opens the box, or Today in the evening. If he is in the middle of writing, a tap changes nothing.
+- Each device is switched on by itself, in Me. Switching on sends one straight away, so he sees it work.
+- Repeats are off. He can choose 5, 10 or 15 minutes, once or twice.
+- No badge on the icon. A red number for things still open would remind him all day of what the app helps him put down.
 
-A 2024 study found that the number of check-ins a day did not change how many people completed, but longer ones were completed less. So: keep four, keep each one short.
+**How it works**
+- Supabase's timer calls one small Supabase function every 5 minutes. The function works out what is due, claims it so it can never go twice, and sends it to every device.
+- The function gets times only: when he last wrote and which evenings are closed. Never words, sides, feelings, or whether an entry is private.
+- One message format, Declarative Web Push, for all devices. On iPhone and in Safari the system can show it without the app's worker. The worker, when awake, first clears the older banner, because iPhone does not replace banners by itself (WebKit bugs 258922 and 319860, both open in 2026).
+- Both keys are made by the database and the function on first use, and kept in Supabase Vault. Nobody copies a key.
+- The sender's contact address is the app's web address, not his email.
+
+**Considered and not chosen**
+- Vercel Schedules: on the free plan at most every 15 minutes, up to 15 minutes late, and Vercel would need the key that opens the whole database.
+- Supabase's timer calling the app on Vercel (the 2026-12-22 design): the preview is behind Vercel's login, so it could only be tried after launch, and it needs the same key.
+- The phone reminding by itself: web apps cannot schedule notifications.
+
+A 2024 study (jmir.org/2024/1/e50275) found that neither the number of check-ins a day nor their length changed how many people completed. Four short ones is a choice for calm, not a finding.
 
 ## 8. Not built
 
