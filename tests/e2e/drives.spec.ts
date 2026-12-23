@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import type { WeekAnswer } from "../../src/lib/coach/asks";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
-import { comeBack, say, sheet, tap, title } from "./box";
+import { say, sheet, tap, title } from "./box";
 import { allow, gemini, plan, region, type Supabase, wrote } from "./coach";
 import { expect, started, test } from "./test";
 
@@ -121,13 +121,14 @@ test("Not me takes it off for the week, and Undo brings it back", async ({ page,
   await started(page);
   await expect(section(page)).toContainText("Nothing else this week.");
   // A week later the page has another thought, and Gemini knows which one not to say.
+  // The app is closed in between: a page that is reloaded just as it asks counts that as a try, and waits an hour.
+  await page.goto("about:blank");
   await allow(supabase, SINCE);
   const asked = await gemini(context);
   for (const day of ["2026-12-22", "2026-12-23", "2026-12-24"]) await wrote(supabase, { day, time: "15:00", note: "They cut me off", pattern });
   await page.clock.setSystemTime(at("08:00", "2026-12-28"));
-  await page.reload();
+  await page.goto("/growth");
   await started(page);
-  await comeBack(page);
   await expect.poll(() => asked.filter((a) => a.kind === "week").length).toBe(1);
   expect(asked.find((a) => a.kind === "week")).toMatchObject({ refused: [{ pattern, thought: "The plan's thought" }], explain: [pattern] });
   await look(page);
