@@ -1,5 +1,5 @@
 import { getClient } from "../auth/session";
-import { type Answers, type Ask, type AskOf, type Kind, readAnswer } from "./asks";
+import { type Answers, type Ask, type AskOf, type Kind, type Known, type Line, readAnswer, type Told } from "./asks";
 import { CONTACT } from "./placeholders";
 
 /** A little longer than the server waits for Google. */
@@ -16,20 +16,21 @@ export type Got<K extends Kind> = { answer: Answers[K]; why?: undefined } | { an
 
 /** Every text of his in a request, in a fixed order, through `change`. Labels and counts stay as they are. */
 function eachText(ask: Ask, change: (text: string) => string): Ask {
-  const plan = (known: Extract<Ask, { known: unknown }>["known"]) => ({ ...known, plan: known.plan.map(change) });
+  const of = (known: Known): Known => ({ ...known, plan: known.plan.map(change), mine: known.mine.map(thought) });
+  const thought = <T extends { thought: string }>(t: T): T => ({ ...t, thought: change(t.thought) });
+  const told = (all: Told[]) => all.map((t) => ({ question: change(t.question), answer: change(t.answer) }));
+  const line = <T extends Line>(l: T): T => ({ ...l, text: change(l.text), ...(l.went !== undefined && { went: change(l.went) }) });
   switch (ask.kind) {
     case "question":
     case "plan":
-      return { ...ask, told: ask.told.map((t) => ({ question: change(t.question), answer: change(t.answer) })) };
+      return { ...ask, told: told(ask.told) };
     case "tough":
     case "good":
-      return { ...ask, text: change(ask.text), known: plan(ask.known) };
-    default:
-      return {
-        ...ask,
-        lines: ask.lines.map((l) => ({ ...l, text: change(l.text), ...(l.went !== undefined && { went: change(l.went) }) })),
-        known: plan(ask.known),
-      };
+      return { ...ask, text: change(ask.text), known: of(ask.known) };
+    case "evening":
+      return { ...ask, lines: ask.lines.map(line), known: of(ask.known) };
+    case "week":
+      return { ...ask, lines: ask.lines.map(line), known: of(ask.known), told: told(ask.told), refused: ask.refused.map(thought) };
   }
 }
 
@@ -60,7 +61,8 @@ export async function askCoach<K extends Kind>(ask: AskOf<K>, lastLook: () => re
     const hidden = hide(texts, own);
     if (hidden.texts.some((text) => CONTACT.test(text))) return failed;
     let next = 0;
-    const body = JSON.stringify(eachText(ask as Ask, () => hidden.texts[next++]));
+    const asked = eachText(ask as Ask, () => hidden.texts[next++]);
+    const body = JSON.stringify(asked);
     const response = await fetch("/api/coach", {
       method: "POST",
       signal: AbortSignal.timeout(PATIENCE_MS[ask.kind]),
@@ -69,7 +71,7 @@ export async function askCoach<K extends Kind>(ask: AskOf<K>, lastLook: () => re
     });
     if (response.status === 204) return { answer: null, why: "no_key" };
     if (!response.ok) return failed;
-    const answer = readAnswer(ask.kind as K, await response.json(), body);
+    const answer = readAnswer(asked, await response.json(), body) as Answers[K] | null;
     const whole = answer && named(answer, hidden.back);
     return whole ? { answer: whole } : failed;
   } catch {

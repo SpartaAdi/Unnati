@@ -1,27 +1,30 @@
 /** What of his entries goes into a request. Everything that must never be sent stops here. */
-import { addDays, type LocalDate, localMinutes } from "../day";
+import { addDays, type LocalDate, partOfDay } from "../day";
 import type { RecordOf } from "../records";
-import type { AskOf, Known, Line } from "./asks";
+import type { AskOf, Known, Line, Told } from "./asks";
 import { digest, staysHere } from "./digest";
-import { FEELINGS, isPattern, type Side } from "./playbook";
+import { confirmed, drivers, refused } from "./drives";
+import { FEELINGS, isPattern, type Pattern, type Side } from "./playbook";
 import { isPractice } from "./practices";
 import { pastOf, read } from "./read";
 import { soundsUnsafe } from "./safety";
 import { WINDOW } from "./tally";
 
 type Check = RecordOf<"mood_checks">;
+type Profile = RecordOf<"profiles">;
 /** What is saved on this device, and since when Gemini may read. */
 export interface Material {
   checks: Check[];
   situations: RecordOf<"situations">[];
   sprint: RecordOf<"sprints"> | null;
   cards: RecordOf<"daily_cards">[];
+  profiles: Profile[];
   since: string | null;
   timeZone: string;
 }
 export interface Made<K extends "tough" | "good" | "evening" | "week"> {
   ask: AskOf<K>;
-  /** The entries that go along. Never sent, but kept with the answer. */
+  /** The entries that go along, in that order, then the rows of his answers. Never sent, but kept with the answer. */
   read: string[];
 }
 
@@ -40,6 +43,22 @@ export function maySend(entry: Check, since: string | null): entry is Check & { 
   );
 }
 
+/** An answer to the weekly question, under the same rules as an entry. */
+function toldIn({ interview }: Profile, since: string | null): Told | null {
+  const { question, answer, at, kept } = interview?.at(-1) ?? {};
+  if (since === null || kept || !question || !answer?.trim() || !at || soundsUnsafe(answer)) return null;
+  return Date.parse(at) >= Date.parse(since) ? { question, answer } : null;
+}
+/** After an answer came: every entry and every answer it read is still there, and may still be sent. */
+export const stillThere = (read: string[], { checks, profiles, since }: Pick<Material, "checks" | "profiles" | "since">): boolean =>
+  read.every((id) => checks.some((c) => c.id === id && maySend(c, since)) || profiles.some((p) => p.id === id && !!toldIn(p, since)));
+
+const safeThoughts = (thoughts: { pattern: Pattern; thought: string }[], most: number) =>
+  thoughts
+    .filter((t) => t.thought.trim() && !soundsUnsafe(t.thought))
+    .slice(0, most)
+    .map(({ pattern, thought }) => ({ pattern, thought }));
+
 function known(all: Material, date: LocalDate): Known {
   const from = addDays(date, 1 - WINDOW);
   const card = all.cards
@@ -55,6 +74,7 @@ function known(all: Material, date: LocalDate): Known {
       .slice(-5)
       .map(({ pattern, way }) => ({ pattern, way })),
     practice: card?.practice ? { key: card.practice, done: card.practice_done } : null,
+    mine: safeThoughts(confirmed(all.profiles), 3),
   };
 }
 
@@ -77,42 +97,77 @@ export const goodAsk = (entry: Check, all: Material, date: LocalDate) => entryAs
 
 /** The same request for an invented entry, with nothing of his in it. */
 export function exampleAsk({ side, text }: { side: Side; text: string }): AskOf<"tough" | "good"> {
-  const nothing = { checks: [], situations: [], sprint: null, cards: [], since: null, timeZone: "UTC" };
+  const nothing = { checks: [], situations: [], sprint: null, cards: [], profiles: [], since: null, timeZone: "UTC" };
   return { kind: side, text, feeling: null, pattern: read(text, { felt: side, past: [] }).pattern, known: known(nothing, "2026-01-01") };
 }
 
 /** "today, morning". Never a date or a clock time. */
 function when(entry: Check, date: LocalDate, timeZone: string): string {
   const days = Math.max(0, Math.round((Date.parse(date) - Date.parse(entry.local_date)) / 86_400_000));
-  const hour = localMinutes(new Date(entry.created_at), timeZone) / 60;
-  const part = hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 17 ? "afternoon" : hour >= 17 && hour < 21 ? "evening" : "night";
+  const part = partOfDay(new Date(entry.created_at), timeZone);
   return `${days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}, ${part}`;
 }
 
-function daysAsk<K extends "evening" | "week">(kind: K, all: Material, date: LocalDate, days: number): Made<K> | null {
+/** The newest entries that may go, whole ones only, until the room is full. */
+function linesOf(all: Material, date: LocalDate, days: number, room = ROOM): { lines: (Line & { about: Pattern | null })[]; read: string[] } {
   const from = addDays(date, 1 - days);
-  const lines: Line[] = [];
-  const taken: string[] = [];
-  let room = ROOM;
+  const lines: (Line & { about: Pattern | null })[] = [];
+  const read: string[] = [];
+  let left = room;
   const newest = all.checks
     .filter((c) => c.local_date >= from && c.local_date <= date)
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   for (const entry of newest) {
     if (!maySend(entry, all.since) || !entry.side) continue;
     const went = all.situations.find((s) => s.mood_check_id === entry.id && !s.is_private && s.outcome?.trim())?.outcome;
-    const line: Line = {
+    const pattern = entry.review?.pattern;
+    const line = {
       when: when(entry, date, all.timeZone),
       side: entry.side,
       feeling: LABELS.includes(entry.emotion) ? entry.emotion : null,
       text: entry.note,
       ...(went && !soundsUnsafe(went) && { went }),
+      about: isPattern(pattern) ? pattern : null,
     };
-    room -= line.text.length + (line.went?.length ?? 0);
-    if (room < 0) break;
+    left -= line.text.length + (line.went?.length ?? 0);
+    if (left < 0) break;
     lines.push(line);
-    taken.push(entry.id);
+    read.push(entry.id);
   }
-  return lines.length ? { ask: { kind, lines, known: known(all, date) } as AskOf<K>, read: taken } : null;
+  return { lines, read };
 }
-export const eveningAsk = (all: Material, date: LocalDate) => daysAsk("evening", all, date, 7);
-export const weekAsk = (all: Material, sunday: LocalDate) => daysAsk("week", all, sunday, 30);
+
+export function eveningAsk(all: Material, date: LocalDate): Made<"evening"> | null {
+  const { lines, read } = linesOf(all, date, 7);
+  if (!lines.length) return null;
+  return { ask: { kind: "evening", lines: lines.map(({ about: _, ...line }) => line), known: known(all, date) }, read };
+}
+
+const LEAST = 3;
+const MOST_TOLD = 5;
+const MOST_REFUSED = 10;
+export function weekAsk(all: Material, sunday: LocalDate): Made<"week"> | null {
+  const answers = all.profiles
+    .filter((p) => p.local_date <= sunday)
+    .sort((a, b) => b.local_date.localeCompare(a.local_date))
+    .flatMap((p) => {
+      const told = toldIn(p, all.since);
+      return told ? [{ id: p.id, told }] : [];
+    })
+    .slice(0, MOST_TOLD);
+  const { lines, read } = linesOf(all, sunday, 30, ROOM - answers.reduce((n, a) => n + a.told.answer.length, 0));
+  if (!lines.length) return null;
+  const his = confirmed(all.profiles).map((d) => d.pattern);
+  const enough = (pattern: Pattern) => lines.filter((l) => l.side === "tough" && l.about === pattern).length >= LEAST;
+  return {
+    ask: {
+      kind: "week",
+      lines,
+      known: known(all, sunday),
+      explain: drivers(all, sunday).map((d) => d.pattern).filter((p) => !his.includes(p) && enough(p)),
+      told: answers.map((a) => a.told),
+      refused: safeThoughts(refused(all.profiles), MOST_REFUSED),
+    },
+    read: [...read, ...answers.map((a) => a.id)],
+  };
+}

@@ -110,6 +110,16 @@ describe("tomorrow's card", () => {
     expect(tomorrow({ ...input, wins: [win({ situation_id: "s" }), win({ note: "Another" })] }).remember).toBe("I spoke up");
   });
 
+  it("brings the truer thought that he confirmed, instead of the playbook's", () => {
+    const mine = [
+      { pattern: "unfair" as const, truer: "Fair or not, I can ask." },
+      { pattern: "unheard" as const, truer: "Quiet is not the same as no." },
+    ];
+    const input = { ...none, checks: [check({}, { pattern: "unheard" })], mine };
+    expect(tomorrow(input).remember).toBe("Quiet is not the same as no.");
+    expect(tomorrow({ ...input, goodThings: [good()] }).remember).toBe("Tea with my wife");
+  });
+
   it("uses his own plan when he has written one", () => {
     const sprint = { feeling_shifts: [{ from: "unheard", to: "Grounded", how: "If they cut in, I raise a hand and wait." }] };
     const card = tomorrow({ ...none, checks: [check({}, { pattern: "unheard" })], sprint });

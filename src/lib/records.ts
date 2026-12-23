@@ -1,6 +1,7 @@
 /** The shape of everything that is saved. Matches supabase/migrations. */
 import type { EveningAnswer, Read, Reply, WeekAnswer } from "./coach/asks";
 import type { Pattern, Place, Step } from "./coach/playbook";
+import type { Asked, Drive } from "./coach/drives";
 import type { Practice } from "./coach/practices";
 import type { LocalDate } from "./day";
 
@@ -35,14 +36,16 @@ interface Content {
   profiles: {
     version: number;
     pillar_scores: Record<Pillar, number>;
-    interview: { question: string; answer: string }[];
+    /** The weekly question, on the Sunday it came up. */
+    interview: Asked[];
     strengths: string[];
     patterns: string[];
-    beliefs: string[];
+    /** What drives him: Gemini's words, and what he said about them. */
+    beliefs: Drive[];
     blind_spots: string[];
     summary: string;
     /** The weekly review, on the Sunday it is about. `read` is there once Gemini has answered, and empty when that answer had to go. */
-    week: Partial<WeekAnswer & Read> & {
+    week: Partial<Omit<WeekAnswer, "drives"> & Read> & {
       /** The change is in his plan. */
       used?: boolean;
       /** Whether the reminder should move. */

@@ -1,5 +1,5 @@
 /** Everything Gemini is told. Labels come from the app's own lists, so they can't drift apart. */
-import type { Ask, Kind, Known } from "../coach/asks";
+import type { Ask, Kind, Known, Line, Thought } from "../coach/asks";
 import { digestLines } from "../coach/digest";
 import { CHOICES, FEELINGS, PATTERN_KEYS, PLAYBOOK, STEP_KEYS, STEPS } from "../coach/playbook";
 import { FITS, PRACTICE_KEYS, PRACTICES } from "../coach/practices";
@@ -73,9 +73,18 @@ how: how to catch it early and steady it, in one sentence. At most 110 character
 practice: one for tomorrow. If the last one was not done, a smaller one or the same again is fine.
 note: one or two sentences: what is moving in the right direction, or what to look after. At most 200 characters.`,
   week: `Look back over the last 30 days and help them see themselves more clearly. Don't retell single moments.
+${DANGER}
 noticed: what keeps coming up, what sets it off, and which belief may sit under it. Say "may" for the belief. At most 340 characters.
 worked: what made hard moments lighter or shorter. At most 130 characters.
-change: one pattern whose plan should change, with a new how in the form "If ..., I ..." of at most 110 characters. Use pattern "none" and an empty how if the plan works.`,
+change: one pattern whose plan should change, with a new how in the form "If ..., I ..." of at most 110 characters. Use pattern "none" and an empty how if the plan works.
+drives: one for each pattern under "Explain", and none for any other. Leave one out if the entries don't show why.
+  trigger: what sets it off, in a few words, for example "Being cut off in front of others". At most 50 characters.
+  thought: the thought that seems to drive it, from "I" or "If I", close to their own words. At most 110 characters.
+  does: what they usually do then, from "I". At most 110 characters.
+  truer: a truer thought that they can believe today, not a slogan. At most 110 characters.
+  origin: where they themselves wrote about where this may come from. from: "line" or "answer", n: its number, words: at most 120 characters copied exactly from it. If they never wrote about it, from is "none", n is 0 and words is empty.
+question: one open question for next week that goes one layer deeper, at most 110 characters.
+Never guess about childhood, parents or anything that happened to them. Speak of it only if they wrote about it, and never as the cause.`,
 };
 const LISTS: Record<Kind, string[]> = {
   question: [],
@@ -89,7 +98,8 @@ export const instructionsFor = (kind: Kind) => [RULES, ...LISTS[kind], `Your tas
 
 /** Between marks that he can't write himself. */
 const material = (text: string) => `<<<\n${text.replace(/<{3,}|>{3,}/g, " ")}\n>>>`;
-const knows = ({ digest, plan, missed, practice }: Known) =>
+const thoughts = (all: Thought[]) => all.map((t) => `${PLAYBOOK[t.pattern].name}: ${material(t.thought)}`).join("\n");
+const knows = ({ digest, plan, missed, practice, mine }: Known) =>
   [
     "What the app knows",
     ...digestLines(digest),
@@ -97,10 +107,14 @@ const knows = ({ digest, plan, missed, practice }: Known) =>
     ...(missed.length
       ? [`Replies that missed lately: ${missed.map((m) => `${CHOICES[m.way]} for ${m.pattern ? PLAYBOOK[m.pattern].name : "something else"}`).join("; ")}.`]
       : []),
+    ...(mine.length ? ["Thoughts that they say are theirs, by pattern:", thoughts(mine)] : []),
     ...(practice
       ? [`Last practice: ${PRACTICES[practice.key]} ${practice.done === null ? "Not said if it was done." : practice.done ? "Done." : "Not done."}`]
       : []),
   ].join("\n");
+
+const entry = (l: Line) =>
+  `${l.when}. ${l.side}${l.feeling ? `, ${l.feeling}` : ""}\n${material(l.text)}${l.went ? `\nHow it went: ${material(l.went)}` : ""}`;
 
 export function inputFor(ask: Ask): string {
   switch (ask.kind) {
@@ -117,14 +131,17 @@ export function inputFor(ask: Ask): string {
         `They named the feeling: ${ask.feeling ?? "no"}. The app thinks it is about: ${ask.pattern ?? "not sure"}.`,
         knows(ask.known),
       ].join("\n\n");
-    default:
+    case "evening":
+      return ["The entries, newest first", ...ask.lines.map(entry), knows(ask.known)].join("\n\n");
+    case "week":
       return [
         "The entries, newest first",
-        ...ask.lines.map(
-          (l) =>
-            `${l.when}. ${l.side}${l.feeling ? `, ${l.feeling}` : ""}\n${material(l.text)}${l.went ? `\nHow it went: ${material(l.went)}` : ""}`,
-        ),
+        ...ask.lines.map((l, i) => `Entry ${i + 1}. ${entry(l)}${l.about ? `\nAbout: ${l.about}` : ""}`),
+        ...(ask.told.length ? ["Their answers to the weekly question, newest first"] : []),
+        ...ask.told.map((t, i) => `Answer ${i + 1}\nQuestion: ${material(t.question)}\nAnswer: ${material(t.answer)}`),
         knows(ask.known),
+        `Explain: ${ask.explain.join(", ") || "none"}`,
+        ...(ask.refused.length ? [`Thoughts that they say are not theirs. Never say them again, also not in other words:\n${thoughts(ask.refused)}`] : []),
       ].join("\n\n");
   }
 }
@@ -161,5 +178,22 @@ export const SHAPES: Record<Kind, object> = {
   ),
   good: shape({ danger: YES, worked: TEXT, win: YES }, ["danger"]),
   evening: shape({ focus: TEXT, emotion: from(FEELINGS.tough), how: TEXT, practice: from(PRACTICE_KEYS), note: TEXT }),
-  week: shape({ noticed: TEXT, worked: TEXT, change: shape({ pattern: ABOUT, how: TEXT }) }),
+  week: shape({
+    danger: YES,
+    noticed: TEXT,
+    worked: TEXT,
+    change: shape({ pattern: ABOUT, how: TEXT }),
+    drives: {
+      type: "array",
+      items: shape({
+        pattern: from(PATTERN_KEYS),
+        trigger: TEXT,
+        thought: TEXT,
+        does: TEXT,
+        truer: TEXT,
+        origin: shape({ from: from(["line", "answer", "none"]), n: { type: "integer" }, words: TEXT }),
+      }),
+    },
+    question: TEXT,
+  }),
 };

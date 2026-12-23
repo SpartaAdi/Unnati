@@ -7,13 +7,23 @@ import { NoteForm } from "@/features/notes/note-form";
 import { useWrite } from "@/features/write/write-provider";
 import { goodReply, toughReply } from "@/lib/coach/replies";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
-import { type LocalDate, timeLabel } from "@/lib/day";
+import { dateLabel, type LocalDate, timeLabel } from "@/lib/day";
 
 /**
  * Everything he wrote on a day, newest first. A tap opens it. Shows nothing on a day without any.
- * `titled` is off where a button above already names the day.
+ * `titled` is off where a button above already names the day. With `ids` it shows those entries, whatever their day.
  */
-export function EntryList({ date, title, titled = true }: { date: LocalDate; title: string; titled?: boolean }) {
+export function EntryList({
+  date,
+  ids,
+  title,
+  titled = true,
+}: {
+  date?: LocalDate;
+  ids?: string[];
+  title: string;
+  titled?: boolean;
+}) {
   const titleId = useId();
   const { timeZone } = useSettings();
   const { open } = useWrite();
@@ -38,7 +48,7 @@ export function EntryList({ date, title, titled = true }: { date: LocalDate; tit
     }),
     ...goodThings.map((g) => ({ ...g, side: "good" as const, label: "One good thing", good: true, line: null, win: false })),
   ]
-    .filter((e) => e.local_date === date)
+    .filter((e) => (ids ? ids.includes(e.id) : e.local_date === date))
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 
   return (
@@ -64,7 +74,7 @@ export function EntryList({ date, title, titled = true }: { date: LocalDate; tit
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="font-semibold">{entry.label}</span>
                       <span className="shrink-0 text-[15px] text-muted">
-                        {timeLabel(new Date(entry.created_at), timeZone)}
+                        {ids ? dateLabel(entry.local_date) : timeLabel(new Date(entry.created_at), timeZone)}
                       </span>
                     </span>
                     {entry.note && (

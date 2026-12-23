@@ -10,7 +10,9 @@ import { carried, topPatterns, whatHelps, whereText, WINDOW } from "@/lib/coach/
 import { useRecords, useSettings } from "@/lib/data-provider";
 import { dateLabel, type LocalDate, localDate } from "@/lib/day";
 import { useNow } from "@/lib/use-now";
+import { Drives } from "./drives";
 import { SprintCard } from "./sprint-card";
+import { long, times } from "./words";
 import { YourWeek } from "./your-week";
 
 export function GrowthScreen() {
@@ -24,6 +26,7 @@ export function GrowthScreen() {
           <div className="flex min-w-0 flex-col gap-10">
             <YourWeek today={today} />
             <SprintCard today={today} />
+            <Drives />
             <Wins />
           </div>
           <div className="flex min-w-0 flex-col gap-10">
@@ -49,15 +52,6 @@ function Section({ title, action, children }: { title: string; action?: React.Re
       {children}
     </section>
   );
-}
-
-const times = (n: number) => (n === 1 ? "Once" : `${n} times`);
-
-/** "40 minutes", "5 hours", "3 days". */
-function long(hours: number): string {
-  const [n, unit] =
-    hours < 1 ? [Math.max(1, Math.round(hours * 60)), "minute"] : hours < 48 ? [Math.round(hours), "hour"] : [Math.round(hours / 24), "day"];
-  return `${n} ${unit}${n === 1 ? "" : "s"}`;
 }
 
 /** Counts from his own entries. A section appears once it has something to say. */

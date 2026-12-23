@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dropWaiting, addWaiting, tried, waitingReplies } from "@/lib/coach/meter";
-import { timesToday, usable, withoutDanger, withReply } from "@/lib/coach/replies";
+import { usable } from "@/lib/coach/drives";
+import { timesToday, withoutDanger, withReply } from "@/lib/coach/replies";
 import { check } from "./coach/make";
 import { ANSWERS } from "./coach/ask-samples";
 import type { ToughReply } from "@/lib/coach/asks";

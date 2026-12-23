@@ -7,6 +7,7 @@ export const known: Known = {
   plan: ["If someone cuts me off, I finish my point."],
   missed: [{ pattern: "unfair", way: "let_go" }],
   practice: { key: "walk", done: false },
+  mine: [{ pattern: "held_back", thought: "If I speak up, they think less of me." }],
 };
 const scores = { health: 5, relationships: 6, career: 7, money: 8 };
 const told = [{ question: "What do you want to change?", answer: "I keep things in." }];
@@ -24,7 +25,17 @@ export const ASKS: { [K in Kind]: AskOf<K> } = {
     ],
     known,
   },
-  week: { kind: "week", lines: [{ when: "yesterday, evening", side: "good", feeling: "Calm", text: "Slept well." }], known },
+  week: {
+    kind: "week",
+    lines: [
+      { when: "yesterday, evening", side: "tough", feeling: "Low", text: "At home nobody asked what I thought.", about: "unheard" },
+      { when: "2 days ago, evening", side: "good", feeling: "Calm", text: "Slept well.", about: null },
+    ],
+    known,
+    explain: ["unheard"],
+    told: [{ question: "When did you first feel this?", answer: "In my first job." }],
+    refused: [{ pattern: "unheard", thought: "Nobody likes me." }],
+  },
 };
 
 export const ANSWERS: Answers = {
@@ -65,5 +76,16 @@ export const ANSWERS: Answers = {
     noticed: "Being cut off sets it off, and the thought under it may be that you don't count.",
     worked: "Saying one line the same day.",
     change: { pattern: "unheard", how: "If I'm cut off, I wait one breath and finish." },
+    drives: [
+      {
+        pattern: "unheard",
+        trigger: "Being cut off",
+        thought: "If they don't agree, I failed.",
+        does: "I go quiet, then replay it at home.",
+        truer: "My job is to be clear. They can decide.",
+        origin: { from: "line", n: 1, words: "nobody asked what I thought" },
+      },
+    ],
+    question: "What did you need in that moment?",
   },
 };

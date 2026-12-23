@@ -8,6 +8,9 @@ const MODELS = {
   small: { model: "gemini-3.5-flash-lite", generation_config: { thinking_level: "minimal", max_output_tokens: 700 } },
   strong: { model: "gemini-3.8-flash", generation_config: { thinking_level: "low", max_output_tokens: 4_000 } },
 } as const;
+/** The week has the most to say, and Hindi letters take more room. */
+const small = (kind: Kind) =>
+  kind === "week" ? { ...MODELS.small, generation_config: { ...MODELS.small.generation_config, max_output_tokens: 1_600 } } : MODELS.small;
 const HARD: readonly Kind[] = ["plan", "week"];
 /** Not there, nothing left for today, or too busy: worth one try with the small model. */
 const ELSEWHERE = [404, 429, 503];
@@ -42,10 +45,10 @@ export async function askGemini<A extends Ask>(ask: A, key: string): Promise<Ans
     response_format: { type: "text", mime_type: "application/json", schema: SHAPES[kind] },
   };
   const signal = AbortSignal.timeout(patience(kind));
-  let response = await send({ ...body, ...MODELS[HARD.includes(kind) ? "strong" : "small"] }, key, signal);
-  if (HARD.includes(kind) && ELSEWHERE.includes(response.status)) response = await send({ ...body, ...MODELS.small }, key, signal);
+  let response = await send({ ...body, ...(HARD.includes(kind) ? MODELS.strong : small(kind)) }, key, signal);
+  if (HARD.includes(kind) && ELSEWHERE.includes(response.status)) response = await send({ ...body, ...small(kind) }, key, signal);
   if (!response.ok) throw new Error(`Gemini answered ${response.status}`);
-  const answer = readAnswer(kind, jsonIn(await response.json()), input);
+  const answer = readAnswer(ask, jsonIn(await response.json()), input);
   if (!answer) throw new Error("Not an answer");
   return answer;
 }

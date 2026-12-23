@@ -34,6 +34,10 @@ export function newest<K extends "pillar_scores" | "patterns">(profiles: Profile
   return profiles.findLast((p) => has(p[field]))?.[field] ?? null;
 }
 
+/** The row that holds what was said about that Sunday. A setup or new scores on the same day have their own. */
+export const rowOf = (profiles: Profile[], sunday: LocalDate): Profile | undefined =>
+  profiles.find((p) => p.local_date === sunday && (p.week || p.beliefs?.length || p.interview?.length));
+
 export interface BetterTime {
   /** Which check-in moves. Never the evening. */
   slot: 0 | 1 | 2;

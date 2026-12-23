@@ -153,6 +153,13 @@ it("a bad answer from Gemini is no answer, and nothing is logged", async () => {
   vi.restoreAllMocks();
 });
 
+it("gives the week more room on the small model", async () => {
+  google.mockImplementationOnce(() => new Response("busy", { status: 429 }));
+  google.mockImplementationOnce(() => answer(ANSWERS.week));
+  expect((await ask(ASKS.week)).status).toBe(200);
+  expect(sent(1)).toMatchObject({ model: "gemini-3.5-flash-lite", generation_config: { max_output_tokens: 1_600 } });
+});
+
 it.each([404, 429, 503])("asks the small model once when the strong one says %i", async (status) => {
   google.mockImplementationOnce(() => new Response("no", { status }));
   google.mockImplementationOnce(() => answer(ANSWERS.plan));

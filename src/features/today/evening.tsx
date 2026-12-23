@@ -14,7 +14,7 @@ import { aside, Feel, Write } from "@/features/write/views";
 import { eveningAsk } from "@/lib/coach/material";
 import type { Side } from "@/lib/coach/playbook";
 import { PRACTICES } from "@/lib/coach/practices";
-import { usable } from "@/lib/coach/replies";
+import { usable } from "@/lib/coach/drives";
 import { coachingPaused, justTough } from "@/lib/coach/safety";
 import { daySummary } from "@/lib/coach/tally";
 import { usePutDay, useRecords, useSession, useSettings, useStore } from "@/lib/data-provider";
@@ -101,8 +101,9 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
     }
     // It lands on the card by itself, however late, and never touches his focus.
     void askDays(make)
-      .then(async (coach) => {
-        if (!coach) return;
+      .then(async (got) => {
+        if (!got) return;
+        const coach = { ...got.answer, read: got.made.read };
         request.idea = coach.focus;
         await putDay("daily_cards", next, { coach, ...(tomorrow()?.practice_done == null && { practice: coach.practice }) });
       })

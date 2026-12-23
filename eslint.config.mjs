@@ -5,6 +5,8 @@ import nextTs from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
+  // `{ secret: _, ...rest }` leaves a field out on purpose.
+  { rules: { "@typescript-eslint/no-unused-vars": ["warn", { ignoreRestSiblings: true }] } },
   {
     files: ["src/**/*.{ts,tsx}"],
     rules: {

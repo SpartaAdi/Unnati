@@ -37,7 +37,7 @@ const patternOptions = (keys: readonly Pattern[]) => keys.map((key) => [key, PLA
 export const aside = "min-h-11 font-semibold text-muted underline-offset-4 hover:underline";
 
 /** For one entry that Gemini should not read. */
-const KEEP = "Keep this one here";
+export const KEEP = "Keep this one here";
 
 /** The one box. The button that saves also says how it felt. */
 export function Write({

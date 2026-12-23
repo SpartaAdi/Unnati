@@ -125,6 +125,8 @@ export function tomorrow(input: {
   wins: RecordOf<"wins">[];
   goodThings: RecordOf<"good_things">[];
   sprint: Plan | null;
+  /** The thoughts he confirmed, with a truer one for each. */
+  mine?: { pattern: Pattern; truer: string }[];
   today: LocalDate;
 }): CardText {
   const { situations, sprint, today } = input;
@@ -143,9 +145,10 @@ export function tomorrow(input: {
     return w.note && pattern && (linked.get(from) ?? about.get(from)) === pattern && !soundsUnsafe(w.note);
   });
   const play = pattern && PLAYBOOK[pattern];
+  const truer = input.mine?.find((d) => d.pattern === pattern)?.truer ?? play?.belief.to;
   return {
     feel: play ? play.shift.to : "Calm",
-    remember: short(same?.note ?? recent ?? (play ? play.belief.to : "One calm sentence is enough.")),
+    remember: short(same?.note ?? recent ?? truer ?? "One calm sentence is enough."),
     watch_emotion: play ? play.shift.from : "Tense",
     watch_how: play || stepTries(checks).length ? STEPS[stepOrder(checks)[0]].how : "Drop your shoulders and breathe out slowly, twice.",
     focus: pattern ? planFor(pattern, sprint) : "If something bothers me, I say one calm sentence the same day.",

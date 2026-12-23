@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { STEPS } from "@/lib/coach/playbook";
 import { type Practice, practiceFor } from "@/lib/coach/practices";
-import { toughReply, usable } from "@/lib/coach/replies";
+import { confirmed, usable } from "@/lib/coach/drives";
+import { toughReply } from "@/lib/coach/replies";
 import { type CardText, mostly, stepOrder, tomorrow } from "@/lib/coach/tally";
 import { usePutDay, useRecords, useSession } from "@/lib/data-provider";
 import { addDays, type LocalDate } from "@/lib/day";
@@ -31,6 +32,7 @@ export function useCard(date: LocalDate): {
   const goodThings = useRecords("good_things");
   const sprint = useRecords("sprints").findLast((s) => s.status === "active") ?? null;
   const cards = useRecords("daily_cards");
+  const profiles = useRecords("profiles");
   const saved = cards.find((c) => c.local_date === date);
   const putDay = usePutDay();
 
@@ -43,6 +45,7 @@ export function useCard(date: LocalDate): {
       (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at),
     ),
     sprint,
+    mine: confirmed(profiles),
     today: addDays(date, -1),
   });
   const coach = usable(saved?.coach, checks) ? saved!.coach! : null;

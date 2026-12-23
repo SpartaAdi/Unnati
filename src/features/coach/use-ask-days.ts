@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback } from "react";
-import type { Answers, Read } from "@/lib/coach/asks";
-import { type Made, type Material, maySend } from "@/lib/coach/material";
+import type { Answers } from "@/lib/coach/asks";
+import { type Made, type Material, stillThere } from "@/lib/coach/material";
 import { coachingPaused } from "@/lib/coach/safety";
 import { useSession, useSettings, useStore } from "@/lib/data-provider";
 import { useGemini } from "./coach-provider";
@@ -17,6 +17,7 @@ export function useMaterial(): () => Material {
       situations: all("situations"),
       sprint: all("sprints").findLast((s) => s.status === "active") ?? null,
       cards: all("daily_cards"),
+      profiles: all("profiles"),
       since: all("app_settings")[0]?.gemini_since ?? null,
       timeZone,
     }),
@@ -33,17 +34,16 @@ export function useAskDays() {
   const { on, ask } = useGemini();
   const material = useMaterial();
   return useCallback(
-    async <K extends "evening" | "week">(make: (all: Material) => Made<K> | null): Promise<(Answers[K] & Read) | null> => {
+    async <K extends "evening" | "week">(make: (all: Material) => Made<K> | null): Promise<{ answer: Answers[K]; made: Made<K> } | null> => {
       // His other device may have entries, or have taken some back.
       if (!on || !(await refresh())) return null;
       const made = make(material());
       if (!made) return null;
-      const lines = JSON.stringify(made.ask.lines);
-      const answer = await ask(made.ask, () => JSON.stringify(make(material())?.ask.lines) === lines);
+      const words = JSON.stringify(made.ask);
+      const answer = await ask(made.ask, () => JSON.stringify(make(material())?.ask) === words);
       if (!answer || !(await refresh())) return null;
-      const { checks, since, timeZone } = material();
-      const still = made.read.every((id) => checks.some((c) => c.id === id && maySend(c, since)));
-      return still && !coachingPaused(new Date(), timeZone, checks) ? { ...answer, read: made.read } : null;
+      const now = material();
+      return stillThere(made.read, now) && !coachingPaused(new Date(), now.timeZone, now.checks) ? { answer, made } : null;
     },
     [on, refresh, material, ask],
   );

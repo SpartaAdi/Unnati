@@ -16,6 +16,7 @@ export function Dialog({
   title,
   page,
   stays,
+  reading,
   children,
 }: {
   open: boolean;
@@ -25,6 +26,8 @@ export function Dialog({
   page?: boolean;
   /** For the help page: every other dialog closes when it opens. */
   stays?: boolean;
+  /** For reading: a text box further down does not pull him there. */
+  reading?: boolean;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -35,10 +38,10 @@ export function Dialog({
     const dialog = ref.current;
     if (open && !helping && dialog && !dialog.open) {
       dialog.showModal();
-      dialog.querySelector("textarea")?.focus();
+      if (!reading) dialog.querySelector("textarea")?.focus();
     }
     if ((!open || helping) && dialog?.open) dialog.close();
-  }, [open, helping]);
+  }, [open, helping, reading]);
 
   return (
     <dialog

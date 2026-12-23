@@ -82,3 +82,9 @@ export function dateLabel(date: LocalDate): string {
   const at = new Date(`${date}T00:00:00Z`);
   return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(at);
 }
+
+export type Part = "morning" | "afternoon" | "evening" | "night";
+export function partOfDay(at: Date, timeZone: string): Part {
+  const hour = localMinutes(at, timeZone) / 60;
+  return hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 17 ? "afternoon" : hour >= 17 && hour < 21 ? "evening" : "night";
+}

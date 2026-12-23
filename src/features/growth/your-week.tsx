@@ -4,15 +4,17 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useGemini } from "@/features/coach/coach-provider";
+import { useReplies } from "@/features/coach/replies";
 import { useAskDays } from "@/features/coach/use-ask-days";
+import { useCoach } from "@/features/write/use-coach";
 import type { WeekAnswer } from "@/lib/coach/asks";
-import { weekAsk } from "@/lib/coach/material";
+import { asDrives, merged, usable } from "@/lib/coach/drives";
+import { type Made, weekAsk } from "@/lib/coach/material";
 import { mayAskWeek } from "@/lib/coach/meter";
 import { PLAYBOOK } from "@/lib/coach/playbook";
-import { usable } from "@/lib/coach/replies";
 import { PILLAR_KEYS, type Scores } from "@/lib/coach/sprint";
 import { daySummary } from "@/lib/coach/tally";
-import { betterTime, newest, weekOf } from "@/lib/coach/week";
+import { betterTime, newest, rowOf, weekOf } from "@/lib/coach/week";
 import { usePutDay, useRecords, useSession, useSettings, useStore } from "@/lib/data-provider";
 import { addDays, clockLabel, type LocalDate } from "@/lib/day";
 import type { ContentOf } from "@/lib/records";
@@ -40,8 +42,8 @@ function Review({ sunday, today }: { sunday: LocalDate; today: LocalDate }) {
   const saveWeek = useSaveWeek(sunday);
   const [scoring, setScoring] = useState(false);
   useAskWeek(sunday);
-  const week = profiles.find((p) => p.local_date === sunday && p.week)?.week;
-  const said = week?.read && usable({ read: week.read }, checks) ? week : null;
+  const week = rowOf(profiles, sunday)?.week;
+  const said = week?.read && usable({ read: week.read }, checks, profiles) ? week : null;
   const use = useChange(said?.change ?? null);
   const left = profiles.some((p) => p.week?.moved === false && p.local_date > addDays(today, -QUIET_DAYS));
   const better = left || week?.moved !== undefined ? null : betterTime(checks, times, today, timeZone);
@@ -139,24 +141,50 @@ function useSaveWeek(sunday: LocalDate) {
   const { all } = useStore();
   const putDay = usePutDay();
   return async (fields: Partial<Week>) => {
-    const had = all("profiles").find((p) => p.local_date === sunday && p.week)?.week;
-    await putDay("profiles", sunday, { week: { ...had, ...fields } });
+    await putDay("profiles", sunday, { week: { ...rowOf(all("profiles"), sunday)?.week, ...fields } });
   };
 }
 
 /** Once for both devices: it syncs first, and asks only while nobody has an answer. */
 function useAskWeek(sunday: LocalDate) {
-  const { all } = useStore();
+  const { all, put } = useStore();
+  const putDay = usePutDay();
   const { sync } = useSession();
   const { on } = useGemini();
   const now = useNow();
   const askDays = useAskDays();
   const save = useSaveWeek(sunday);
-  const answered = () => all("profiles").some((p) => p.local_date === sunday && p.week?.read);
+  const { keepDanger, forget } = useCoach();
+  const { danger } = useReplies();
+  const answered = () => !!rowOf(all("profiles"), sunday)?.week?.read;
+  /** What Gemini read, as he wrote it: the entries first, then his answers. */
+  const textsOf = ({ ask: { lines }, read }: Made<"week">) => ({
+    line: read.slice(0, lines.length).map((id) => ({ id, text: all("mood_checks").find((c) => c.id === id)?.note ?? "" })),
+    answer: read.slice(lines.length).map((id) => ({ id, text: all("profiles").find((p) => p.id === id)?.interview?.at(-1)?.answer ?? "" })),
+  });
+  /** As in the setup: his newest answer becomes a private entry, and help opens. */
+  const help = async ([told]: { id: string; text: string }[]) => {
+    const asked = told && all("profiles").find((p) => p.id === told.id)?.interview?.at(-1);
+    if (asked) {
+      await keepDanger(told.text);
+      await put("profiles", { id: told.id, interview: [{ ...asked, answer: "" }] });
+      await forget(told.id);
+    }
+    await save({ read: [] });
+    danger();
+  };
   const ask = useEffectEvent(async () => {
     if (answered() || !mayAskWeek(sunday)) return;
-    const answer = await askDays<"week">((from) => (answered() ? null : weekAsk(from, sunday))).catch(() => null);
-    if (answer && !answered()) await save(answer);
+    const got = await askDays<"week">((from) => (answered() ? null : weekAsk(from, sunday))).catch(() => null);
+    if (!got || answered()) return;
+    const texts = textsOf(got.made);
+    if ("danger" in got.answer) return help(texts.answer);
+    const { drives, ...week } = got.answer;
+    const had = rowOf(all("profiles"), sunday);
+    await putDay("profiles", sunday, {
+      week: { ...had?.week, ...week, read: got.made.read },
+      beliefs: merged(had?.beliefs ?? [], asDrives(drives, texts)),
+    });
   });
   const ready = on && sync === "synced";
   const hour = now && Math.floor(now.getTime() / HOUR_MS);

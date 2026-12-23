@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readAsk } from "@/lib/coach/asks";
-import { eveningAsk, goodAsk, type Material, maySend, toughAsk, weekAsk } from "@/lib/coach/material";
+import { eveningAsk, goodAsk, type Material, maySend, stillThere, toughAsk, weekAsk } from "@/lib/coach/material";
 import { check, situation } from "./make";
 
 const SINCE = "2026-12-20T00:00:00.000Z";
@@ -11,6 +11,7 @@ const all = (fields: Partial<Material> = {}): Material => ({
   situations: [],
   sprint: null,
   cards: [],
+  profiles: [],
   since: SINCE,
   timeZone: "Asia/Kolkata",
   ...fields,
@@ -141,5 +142,65 @@ describe("the evening and the week", () => {
     const situations = [situation({ mood_check_id: kept.id }), situation({ mood_check_id: morning.id })];
     const { known } = eveningAsk(all({ checks: [morning, kept], situations }), DAY)!.ask as unknown as { known: { digest: object } };
     expect(known.digest).toMatchObject({ tough: 1, open: 1 });
+  });
+});
+
+describe("the week, for what drives him", () => {
+  const SUNDAY = "2026-12-20";
+  const since = "2026-12-01T00:00:00.000Z";
+  const hard = (day: string, note: string, about = {}) =>
+    check({ note, local_date: day, created_at: `${day}T08:00:00.000Z`, is_private: false }, { pattern: "unheard", ...about });
+  const three = [hard("2026-12-10", "One"), hard("2026-12-14", "Two"), hard("2026-12-18", "Three")];
+  type Profile = Material["profiles"][number];
+  const row = (day: string, fields: Partial<Profile>) => ({ id: `p-${day}`, local_date: day, beliefs: null, interview: null, week: null, ...fields }) as Profile;
+  const drive = (thought: string, mine?: boolean, pattern = "unheard") => ({ pattern, trigger: null, thought, does: null, truer: "Truer", origin: null, mine }) as NonNullable<Profile["beliefs"]>[number];
+  const told = (answer: string, fields = {}) => [{ question: "When did you first feel this?", answer, at: "2026-12-14T08:00:00.000Z", ...fields }];
+
+  it("says what each entry is about, and explains what has three of them", () => {
+    const made = weekAsk(all({ checks: [...three, hard("2026-12-19", "Tense", { pattern: "tension" })], since }), SUNDAY)!;
+    expect(made.ask.explain).toEqual(["unheard"]);
+    expect(made.ask.lines.map((l) => l.about)).toEqual(["tension", "unheard", "unheard", "unheard"]);
+    expect(readAsk(JSON.parse(JSON.stringify(made.ask)))).toEqual(made.ask);
+  });
+  it("explains nothing when one of the three stays here, or he has confirmed it", () => {
+    const kept = [...three.slice(1), hard("2026-12-10", "One", { kept: true })];
+    expect(weekAsk(all({ checks: kept, since }), SUNDAY)!.ask.explain).toEqual([]);
+    const profiles = [row("2026-12-13", { beliefs: [drive("Mine", true)] })];
+    expect(weekAsk(all({ checks: three, since, profiles }), SUNDAY)!.ask.explain).toEqual([]);
+  });
+  it("takes his answers along, unless they stay here", () => {
+    const profiles = [
+      row("2026-11-29", { interview: told("Too early", { at: "2026-11-29T08:00:00.000Z" }) }),
+      row("2026-12-06", { interview: told("Kept", { kept: true }) }),
+      row("2026-12-07", { interview: told("I want to end my life") }),
+      row("2026-12-08", { interview: told(" ") }),
+      row("2026-12-13", { interview: told("In my first job") }),
+    ];
+    const made = weekAsk(all({ checks: three, since, profiles }), SUNDAY)!;
+    expect(made.ask.told).toEqual([{ question: "When did you first feel this?", answer: "In my first job" }]);
+    expect(made.read).toEqual([three[2].id, three[1].id, three[0].id, "p-2026-12-13"]);
+  });
+  it("counts only while every entry and answer is still there", () => {
+    const profiles = [row("2026-12-13", { interview: told("In my first job") })];
+    const now = all({ checks: three, since, profiles });
+    const { read } = weekAsk(now, SUNDAY)!;
+    expect(stillThere(read, now)).toBe(true);
+    expect(stillThere(read, { ...now, checks: three.slice(1) })).toBe(false);
+    expect(stillThere(read, { ...now, profiles: [] })).toBe(false);
+    expect(stillThere(read, { ...now, profiles: [row("2026-12-13", { interview: told("In my first job", { kept: true }) })] })).toBe(false);
+  });
+  it("says what is not him, and every request says what is", () => {
+    const profiles = [
+      row("2026-12-06", { beliefs: [drive("No", false), drive("Only a guess", undefined, "tension")] }),
+      row("2026-12-13", { beliefs: [drive("Mine", true, "unfair")] }),
+    ];
+    const now = all({ checks: three, since, profiles });
+    const mine = [{ pattern: "unfair", thought: "Mine" }];
+    const asks = [weekAsk(now, SUNDAY)!.ask, eveningAsk(now, SUNDAY)!.ask, toughAsk(three[2], now, SUNDAY)!.ask, goodAsk({ ...three[2], side: "good" }, now, SUNDAY)!.ask];
+    for (const ask of asks) {
+      expect(ask.known.mine).toEqual(mine);
+      expect(JSON.stringify(ask)).not.toContain("Only a guess");
+    }
+    expect(weekAsk(now, SUNDAY)!.ask.refused).toEqual([{ pattern: "unheard", thought: "No" }]);
   });
 });

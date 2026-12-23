@@ -1,7 +1,6 @@
 /** What an answer from Gemini changes in his entries, and when it no longer counts. */
 import type { RecordOf } from "../records";
-import type { Answers, GoodReply, Read, ToughReply } from "./asks";
-import { staysHere } from "./digest";
+import type { Answers, GoodReply, ToughReply } from "./asks";
 import { maySend } from "./material";
 import type { Pattern } from "./playbook";
 import type { Reading } from "./read";
@@ -66,7 +65,3 @@ export function timesToday(checks: Check[], entry: Check): number {
     (c) => c.local_date === entry.local_date && c.side === "tough" && !c.is_private && c.review?.pattern === pattern,
   ).length;
 }
-
-/** An answer made from several entries counts only while every one of them is there, and is still his to share. */
-export const usable = (answer: Read | null | undefined, checks: Check[]): boolean =>
-  !!answer && answer.read.every((id) => checks.some((c) => c.id === id && !staysHere(c)));

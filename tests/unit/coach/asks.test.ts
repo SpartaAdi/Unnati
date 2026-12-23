@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Ask, KINDS, readAnswer, readAsk, type PlanAnswer } from "@/lib/coach/asks";
+import { type Ask, type Kind, KINDS, readAnswer, readAsk, type PlanAnswer, type WeekAnswer } from "@/lib/coach/asks";
 import { PATTERN_KEYS } from "@/lib/coach/playbook";
 import { FITS, PRACTICE_KEYS } from "@/lib/coach/practices";
 import { ANSWERS, ASKS } from "./ask-samples";
@@ -26,6 +26,10 @@ describe("a request", () => {
     ["an id in a line", { ...ASKS.evening, lines: [{ ...ASKS.evening.lines[1], id: "7" }] }],
     ["no lines", { ...ASKS.evening, lines: [] }],
     ["words in the counts", { ...ASKS.tough, known: { ...ASKS.tough.known, digest: { ...ASKS.tough.known.digest, note: "x" } } }],
+    ["a thought of someone else's list", { ...ASKS.tough, known: { ...ASKS.tough.known, mine: [{ pattern: "zebra", thought: "x" }] } }],
+    ["a line that is about nothing we know", { ...ASKS.week, lines: [{ ...ASKS.week.lines[0], about: "zebra" }] }],
+    ["four patterns to explain", { ...ASKS.week, explain: PATTERN_KEYS.slice(0, 4) }],
+    ["six answers", { ...ASKS.week, told: Array(6).fill(ASKS.week.told[0]) }],
     ["a practice of his own", { ...ASKS.tough, known: { ...ASKS.tough.known, practice: { key: "zebra", done: null } } }],
   ];
   it.each(broken)("is refused with %s", (_, value) => expect(readAsk(value)).toBeNull());
@@ -41,32 +45,75 @@ describe("a request", () => {
       { ...ASKS.tough, known: { ...ASKS.tough.known, plan: [text] } },
       { ...ASKS.plan, told: [{ question: "Why?", answer: text }] },
       { ...ASKS.evening, lines: [{ ...ASKS.evening.lines[0], went: text }] },
+      { ...ASKS.tough, known: { ...ASKS.tough.known, mine: [{ pattern: "unfair", thought: text }] } },
+      { ...ASKS.week, told: [{ question: "Why?", answer: text }] },
+      { ...ASKS.week, refused: [{ pattern: "unfair", thought: text }] },
     ];
     for (const place of places) expect(readAsk(place)).toBeNull();
   });
 });
 
+describe("the reasons in a week", () => {
+  const week = ANSWERS.week as WeekAnswer;
+  const [drive] = week.drives;
+  const read = (change: object, sent = SENT) => readAnswer(ASKS.week, { ...week, ...change }, sent) as WeekAnswer;
+  it("lose one that is wrong, and keep the rest", () => {
+    const wrong = [
+      { pattern: "unfair" },
+      { pattern: "zebra" },
+      { thought: "a".repeat(141) },
+      { trigger: "a".repeat(61) },
+      { thought: "nobody likes  me" }, // he said that this is not him
+      { thought: "Your father never listened." },
+      { does: "You act like the child you were." },
+      { truer: "बचपन की बात है।" },
+      { thought: "Tell [Person 9]." },
+      { thought: "" },
+    ];
+    for (const change of wrong) expect(read({ drives: [{ ...drive, ...change }] })).toEqual({ ...week, drives: [] });
+    expect(read({ drives: [drive, { ...drive, thought: "Again" }] }).drives).toEqual([drive]);
+    expect(read({ drives: "none" }).drives).toEqual([]);
+  });
+  it("may speak of what he wrote himself", () => {
+    const drives = [{ ...drive, thought: "My father was right." }];
+    expect(read({ drives }, "My Father shouted").drives).toEqual(drives);
+    expect(read({ noticed: "It may come from your father." })).toBeNull();
+    expect(read({ noticed: "It may come from your father." }, "my father").noticed).toContain("father");
+  });
+  it("can do without a trigger, and without a place it comes from", () => {
+    expect(read({ drives: [{ ...drive, trigger: "", does: " " }] }).drives).toEqual([{ ...drive, trigger: null, does: null }]);
+    const origins = [null, { from: "none", n: 0, words: "" }, { from: "line", n: 3, words: "x" }, { from: "answer", n: 2, words: "x" }, { from: "line", n: 1, words: "a".repeat(161) }];
+    for (const origin of origins) expect(read({ drives: [{ ...drive, origin }] }).drives).toEqual([{ ...drive, origin: null }]);
+    const told = { from: "answer", n: 1, words: "my first job" };
+    expect(read({ drives: [{ ...drive, origin: told }] }).drives[0].origin).toEqual(told);
+  });
+  it("can do without a question", () => {
+    for (const question of ["", undefined, "a".repeat(141), "Did your mother do that?"]) expect(read({ question })).toEqual({ ...week, question: null });
+  });
+});
+
 describe("an answer", () => {
-  it.each(KINDS)("%s goes through as it is", (kind) => expect(readAnswer(kind, copy(ANSWERS[kind]), SENT)).toEqual(ANSWERS[kind]));
+  it.each(KINDS)("%s goes through as it is", (kind) => expect(readAnswer(copy(ASKS[kind]), copy(ANSWERS[kind]), SENT)).toEqual(ANSWERS[kind]));
 
   it("says danger even when everything else is missing", () => {
-    expect(readAnswer("tough", { danger: true }, SENT)).toEqual({ danger: true });
-    expect(readAnswer("good", { danger: true, worked: "" }, SENT)).toEqual({ danger: true });
-    expect(readAnswer("tough", { ...ANSWERS.tough, danger: false }, SENT)).toEqual(ANSWERS.tough);
-    expect(readAnswer("question", { danger: true, question: "" }, SENT)).toEqual({ danger: true });
-    expect(readAnswer("plan", { danger: true }, SENT)).toEqual({ danger: true });
-    expect(readAnswer("plan", { ...ANSWERS.plan, danger: false }, SENT)).toEqual(ANSWERS.plan);
+    expect(readAnswer(ASKS.tough, { danger: true }, SENT)).toEqual({ danger: true });
+    expect(readAnswer(ASKS.good, { danger: true, worked: "" }, SENT)).toEqual({ danger: true });
+    expect(readAnswer(ASKS.tough, { ...ANSWERS.tough, danger: false }, SENT)).toEqual(ANSWERS.tough);
+    expect(readAnswer(ASKS.question, { danger: true, question: "" }, SENT)).toEqual({ danger: true });
+    expect(readAnswer(ASKS.plan, { danger: true }, SENT)).toEqual({ danger: true });
+    expect(readAnswer(ASKS.week, { danger: true, drives: [] }, SENT)).toEqual({ danger: true });
+    expect(readAnswer(ASKS.plan, { ...ANSWERS.plan, danger: false }, SENT)).toEqual(ANSWERS.plan);
   });
   it("loses its Markdown and its line breaks", () =>
-    expect(readAnswer("good", { worked: "**You** said\n`it`.", win: false }, SENT)).toEqual({ worked: "You said it.", win: false }));
+    expect(readAnswer(ASKS.good, { worked: "**You** said\n`it`.", win: false }, SENT)).toEqual({ worked: "You said it.", win: false }));
   it("takes an empty pattern as none", () => {
-    expect(readAnswer("tough", { ...ANSWERS.tough, pattern: "none" }, SENT)).toMatchObject({ pattern: null });
-    expect(readAnswer("week", { ...ANSWERS.week, change: null }, SENT)).toMatchObject({ change: null });
+    expect(readAnswer(ASKS.tough, { ...ANSWERS.tough, pattern: "none" }, SENT)).toMatchObject({ pattern: null });
+    expect(readAnswer(ASKS.week, { ...ANSWERS.week, change: null }, SENT)).toMatchObject({ change: null });
   });
 
   const tough = ANSWERS.tough as object;
   const plan = ANSWERS.plan as PlanAnswer;
-  const wrong: [string, Parameters<typeof readAnswer>[0], unknown][] = [
+  const wrong: [string, Kind, unknown][] = [
     ["not an object", "tough", "no"],
     ["a step that is not in the app", "tough", { ...tough, now: "scream" }],
     ["a way that is not in the app", "tough", { ...tough, way: "wait" }],
@@ -92,7 +139,7 @@ describe("an answer", () => {
     ["no belief behind a pattern", "plan", { ...plan, plans: [{ ...plan.plans[0], belief: "" }] }],
     ["a win that is a word", "good", { worked: "Fine", win: "yes" }],
   ];
-  it.each(wrong)("is no use with %s", (_, kind, value) => expect(readAnswer(kind, value, SENT)).toBeNull());
+  it.each(wrong)("is no use with %s", (_, kind, value) => expect(readAnswer(ASKS[kind], value, SENT)).toBeNull());
 });
 
 it("has two or three practices for every pattern, and uses all of them", () => {

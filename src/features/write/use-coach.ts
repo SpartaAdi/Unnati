@@ -71,9 +71,19 @@ export function useCoach() {
       if (!coach?.read.includes(id)) continue;
       await put("daily_cards", { id: card, coach: null, ...(practice === coach.practice && !practice_done && { practice: null }) });
     }
-    for (const { id: profile, week } of all("profiles")) {
-      if (!week?.read?.includes(id)) continue;
-      await put("profiles", { id: profile, week: { read: [], ...(week.moved !== undefined && { moved: week.moved }) } });
+    for (const { id: profile, week, beliefs } of all("profiles")) {
+      const read = !!week?.read?.includes(id);
+      const quoted = beliefs?.some((d) => d.origin?.id === id);
+      if (!read && !quoted) continue;
+      const moved = week?.moved;
+      await put("profiles", {
+        id: profile,
+        ...(read && { week: { read: [], ...(moved !== undefined && { moved }) } }),
+        // What he confirmed or refused is his, and stays without the quote.
+        beliefs: (beliefs ?? [])
+          .filter((d) => !read || d.mine !== undefined)
+          .map((d) => (d.origin?.id === id ? { ...d, origin: null } : d)),
+      });
     }
   }
 

@@ -4,7 +4,7 @@ import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
 import { tap, title } from "./box";
 
-type Supabase = { db: { as(user: string): { query(sql: string): Promise<unknown> } } };
+export type Supabase = { db: { as(user: string): { query(sql: string, params?: unknown[]): Promise<unknown[]> } } };
 
 /** As if he had said yes at this moment. */
 export async function allow(supabase: Supabase, since = "2026-12-21T03:30:00Z") {
@@ -37,4 +37,32 @@ export const region = (page: Page, name: string) => page.getByRole("region", { n
 export async function startEvening(page: Page) {
   await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
   if ((await title(page).textContent()) === "Let Gemini read my words?") await tap(page, "No, keep them here");
+}
+
+interface Wrote {
+  day: string;
+  time: string;
+  note: string;
+  side?: "good" | "tough";
+  pattern?: string | null;
+  place?: "work" | "home" | null;
+}
+/** An entry from before, straight into the database. */
+export async function wrote(supabase: Supabase, { day, time, note, side = "tough", pattern = null, place = "work" }: Wrote) {
+  const at = new Date(`${day}T${time}:00+05:30`).toISOString();
+  const [{ id }] = (await supabase.db.as(ANNA).query(
+    `insert into mood_checks (id, local_date, created_at, updated_at, side, emotion, note, source, is_private, review)
+     values (gen_random_uuid(), $1, $2, $2, $3, $4, $5, 'check', false, $6) returning id`,
+    [day, at, side, side === "good" ? "Calm" : "Frustrated", note, JSON.stringify({ pattern, place, strength: 2, step: null, lighter: null })],
+  )) as { id: string }[];
+  return id;
+}
+/** A running plan with one line and one thought for each pattern. */
+export async function plan(supabase: Supabase, patterns = ["unheard"]) {
+  const shifts = patterns.map((from) => ({ from, to: "Steady", how: `My own line for ${from}` }));
+  await supabase.db.as(ANNA).query(
+    `insert into sprints (id, local_date, number, pillar, result, feeling_shifts, belief_shifts, starts_on, ends_on, status)
+     values (gen_random_uuid(), '2026-12-14', 1, 'career', 'Calm in every meeting', $1, $2, '2026-12-14', '2027-01-12', 'active')`,
+    [JSON.stringify(shifts), JSON.stringify(patterns.map(() => ({ from: "The plan's thought", to: "The plan's truer one" })))],
+  );
 }

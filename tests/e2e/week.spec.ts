@@ -1,37 +1,24 @@
 import type { Page } from "@playwright/test";
+import type { WeekAnswer } from "../../src/lib/coach/asks";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
 import { comeBack, entries, sheet, tap, title } from "./box";
-import { allow, gemini, region } from "./coach";
+import { allow, gemini, plan, region, type Supabase, wrote } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
 // 2026-12-20 is a Sunday, so on Monday morning there is something to look back on.
 const at = (time: string, day = "2026-12-21") => new Date(`${day}T${time}:00+05:30`);
 const CHANGE = { pattern: "unheard", how: "If I'm cut off, I wait one breath and finish." };
-const WEEK = { ...ANSWERS.week, noticed: "Being cut off keeps coming up.", change: CHANGE };
-type Supabase = { db: { as(user: string): { query(sql: string, params?: unknown[]): Promise<unknown[]> } } };
+const WEEK = { ...(ANSWERS.week as WeekAnswer), noticed: "Being cut off keeps coming up.", change: CHANGE };
 
 /** Four hard moments around 4 pm, and one good one. */
 async function lastWeek(supabase: Supabase) {
-  const wrote = async (day: string, time: string, side: string, note: string, pattern: string | null) =>
-    supabase.db.as(ANNA).query(
-      `insert into mood_checks (id, local_date, created_at, side, emotion, note, source, is_private, review)
-       values (gen_random_uuid(), $1, $2, $3, $4, $5, 'check', false, $6)`,
-      [day, at(time, day).toISOString(), side, side === "good" ? "Calm" : "Frustrated", note, JSON.stringify({ pattern, place: "work", strength: 2, step: null, lighter: null })],
-    );
-  await wrote("2026-12-15", "15:50", "tough", "They cut me off in the review", "unheard");
-  await wrote("2026-12-16", "16:00", "tough", "They cut me off again", "unheard");
-  await wrote("2026-12-17", "16:05", "tough", "They cut me off on the call", "unheard");
-  await wrote("2026-12-18", "16:20", "tough", "My idea was talked over", "unheard");
-  await wrote("2026-12-19", "11:30", "good", "A long walk", null);
-}
-async function plan(supabase: Supabase, patterns = ["unheard"]) {
-  const shifts = patterns.map((from) => ({ from, to: "Steady", how: `My own line for ${from}` }));
-  await supabase.db.as(ANNA).query(
-    `insert into sprints (id, local_date, number, pillar, result, feeling_shifts, belief_shifts, starts_on, ends_on, status)
-     values (gen_random_uuid(), '2026-12-14', 1, 'career', 'Calm in every meeting', $1, $2, '2026-12-14', '2027-01-12', 'active')`,
-    [JSON.stringify(shifts), JSON.stringify(patterns.map(() => ({ from: "a", to: "b" })))],
-  );
+  const pattern = "unheard";
+  await wrote(supabase, { day: "2026-12-15", time: "15:50", note: "They cut me off in the review", pattern });
+  await wrote(supabase, { day: "2026-12-16", time: "16:00", note: "They cut me off again", pattern });
+  await wrote(supabase, { day: "2026-12-17", time: "16:05", note: "They cut me off on the call", pattern });
+  await wrote(supabase, { day: "2026-12-18", time: "16:20", note: "My idea was talked over", pattern });
+  await wrote(supabase, { day: "2026-12-19", time: "11:30", note: "A long walk", side: "good" });
 }
 async function open(page: Page, path = "/growth", now = at("08:00")) {
   await page.clock.install({ time: now });
