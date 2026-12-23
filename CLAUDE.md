@@ -3,7 +3,7 @@
 # Unnati
 
 A private app for one person: notice a feeling, handle it well, keep the proof.
-Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`. Plans: `docs/superpowers/plans/`.
+Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`, then by `2026-12-23-unnati-reads-my-words-design.md`. Plans: `docs/superpowers/plans/`.
 
 ## Must stay true
 
@@ -45,11 +45,15 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - "On" in Me means that the database accepted this device. Signing out switches it off.
 
 **Understanding his words**
-- His words are read on the device and never sent to Google. Its free tier may use them and let people read them. `src/lib/coach/digest.ts` holds counts and labels only, and the server refuses anything else.
-- Gemini is asked once an evening. No billing account, ever, without the owner's yes. Tomorrow's card never waits for it.
+- His words reach Google only through `askCoach` (`src/lib/coach/ask.ts`), which hides names, contacts and amounts on the device first. Its free tier may use them and let people read them.
+- `maySend` (`src/lib/coach/material.ts`) decides: only after his Yes, only what he wrote since then, never a private entry or one he keeps here, and nothing at all until 4 am on a day with a private entry.
+- Gemini gets the six fixed requests in `src/lib/coach/asks.ts` and nothing else, at most 40 a day. The server checks each one again and stores nothing. No billing account, ever, without the owner's yes.
+- Nothing waits for Gemini for more than a few seconds, and every place works without it. He never sees an error from it, nor a placeholder like `[Person 1]`.
+- What Gemini says never overwrites what he said himself. An answer that comes after he changed, kept or deleted the entry is dropped.
 - The safety check runs before anything else, in every text box: `LongText` does it unless `ownCheck` is set, which only entries do. Unsafe words become one private entry and are saved nowhere else. Private entries are never counted, asked about or coached.
 - The word list always misses some, so "Talk to someone" stays in the tough flow and in Me. Add missed phrases to `tests/unit/coach/safety.test.ts` first, with an everyday look-alike.
-- Never copy his words into another table to show them later (`daily_cards` holds only his focus, Gemini's note and Done). Look them up, so a deleted entry is gone everywhere.
+- An entry holds his words and the reply to them. Never copy his words into another table to show them later. Look them up, so a deleted entry is gone everywhere.
+- His answers in the setup stay on the device until the plan is made or the day ends, and are never saved.
 - The reader learns only from what he corrected (`review.told`), never from its own guesses.
 - He says whether it was good or tough. The app only guesses what it was about, and one tap corrects it.
 - `npm run reader` makes `weights.data.ts` from `tools/reader/examples.jsonl`. Never move a line from `exam.jsonl` into the examples.

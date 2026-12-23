@@ -245,3 +245,42 @@ An independent reader checked this design and found ten gaps. These are the answ
 8. Your list of names matters most for Hindi script and small letters.
 9. Deleting an entry clears every Gemini card and review that read it, even if other entries were in it too.
 10. The 6 pm reminder opens Today.
+
+## 14. Proposed, not approved: What drives me
+
+**Nothing here is built until the owner says yes.** It answers his wish of 23 December: see the beliefs, triggers and patterns he does not know about, understand why they drive him, and change them.
+
+Already part of the approved design, and built in part 1: every tough reply names what is under the feeling, and the 30-day plan names the belief behind each pattern with a truer one.
+
+**What he would see:** one page in Growth, "What drives me", with at most three patterns. For each:
+
+```
+ Not heard                                     7 times in 30 days
+
+ Sets it off     Being cut off, mostly at work, mostly after 4 pm
+ The thought     "If they don't agree, I failed."
+ What I do       I go quiet, then replay it at home
+ What it costs   It stays with me for about 9 hours
+ May come from   You said: "At home, nobody asked what I thought."
+ Truer           My job is to be clear. They can decide.
+ Proof           3 times you said it the same day. [ show them ]
+ Try next        If I'm cut off, I wait one breath and finish.
+
+ [ That's me ]   ( Not me )
+```
+
+**Rules**
+- A pattern needs at least three entries on three different days. Before that the page says what is still missing, and guesses nothing.
+- Each line shows the entries it stands on, one tap away. No entry, no line.
+- Counts, times and hours come from the app. Gemini only words the thought, what he does and the truer thought.
+- "May come from" uses only what he wrote himself. Gemini never guesses about his childhood, his parents or a diagnosis.
+- "Not me" removes a line, and Gemini is told not to say it again. Only what he confirms is used for his focus, practices and plan.
+- Once a week at most, with the weekly review. It is not a page to visit daily.
+
+**Two additions**
+- **One question a week** that goes one layer deeper: "When did you first feel this?" It can be skipped, and is never asked after a tough entry.
+- **Then and now:** after 30 days, how long hard moments stay with him, and how often he said it the same day, against the first two weeks.
+
+**The case against it:** a page of explanations can become one more thing to think about, for someone who replays things. That is why it has three patterns at most, one thing to try under each, and changes once a week. And an app can be wrong about why. If something from the past keeps hurting, a therapist can do what this page cannot.
+
+**Needs:** the beliefs and triggers fit in columns that `profiles` already has. It would be built with part 3, since it uses the weekly request, which would then carry more fields.
