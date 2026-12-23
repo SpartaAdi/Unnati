@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { DEFAULT_TIMES } from "@/lib/reminders/slots";
 import { todayPlan } from "@/lib/today-plan";
 
 const at = (time: string, day = "2026-12-21") => new Date(`${day}T${time}:00+05:30`);
@@ -6,6 +7,7 @@ const plan = (time: string, { card = null, checks = [], evening = false }: Parti
   todayPlan({
     now: at(time),
     timeZone: "Asia/Kolkata",
+    times: DEFAULT_TIMES,
     hasCard: card !== null,
     cardDone: card === "done",
     checks: checks.map((c) => at(c).toISOString()),
@@ -25,13 +27,31 @@ it("offers the morning card as soon as he is up, until it is read", () => {
 it("is quiet after a check-in, until the next time", () => {
   expect(plan("12:00", { checks: ["10:10"] })).toEqual({ open: null, next: "2 pm" });
   expect(plan("14:01", { checks: ["10:10"] }).open).toBe("check");
-  expect(plan("14:10", { checks: ["13:15"] })).toEqual({ open: null, next: "6 pm" }); // just before counts
+  expect(plan("14:10", { checks: ["12:30"] })).toEqual({ open: null, next: "6 pm" }); // just before counts
+  expect(plan("14:10", { checks: ["12:29"] }).open).toBe("check");
+});
+it("follows the times he chose", () => {
+  const mine = (time: string) =>
+    todayPlan({
+      now: at(time),
+      timeZone: "Asia/Kolkata",
+      times: [540, 870, 1080, 1320],
+      hasCard: false,
+      cardDone: false,
+      checks: [at("09:10").toISOString()],
+      eveningDone: false,
+    });
+  expect(mine("08:59")).toEqual({ open: null, next: "9 am" });
+  expect(mine("14:29")).toEqual({ open: null, next: "2:30 pm" });
+  expect(mine("14:30")).toEqual({ open: "check", next: "6 pm" });
+  expect(mine("21:30").open).toBe("check");
+  expect(mine("22:00").open).toBe("evening");
 });
 it("never lists the ones he missed", () => {
   expect(plan("18:30").open).toBe("check");
   expect(plan("21:00").open).toBe("evening");
 });
 it("keeps the evening open until 4 am", () => {
-  expect(todayPlan({ now: at("00:30", "2026-12-22"), timeZone: "Asia/Kolkata", hasCard: true, cardDone: false, checks: [], eveningDone: false }).open).toBe("evening");
+  expect(todayPlan({ now: at("00:30", "2026-12-22"), timeZone: "Asia/Kolkata", times: DEFAULT_TIMES, hasCard: true, cardDone: false, checks: [], eveningDone: false }).open).toBe("evening");
   expect(plan("21:30", { evening: true })).toEqual({ open: null, next: null });
 });

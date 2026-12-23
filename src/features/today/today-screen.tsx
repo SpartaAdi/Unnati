@@ -9,9 +9,10 @@ import { EntryList } from "@/features/entries/entry-list";
 import { useWrite } from "@/features/write/write-provider";
 import { coachingPaused } from "@/lib/coach/safety";
 import { useRecords, useSettings } from "@/lib/data-provider";
-import { addDays, dayAndHour, eveningDate, hourLabel, type LocalDate, localDate, localMinutes } from "@/lib/day";
+import { addDays, dayAndHour, eveningDate, type LocalDate, localDate, localMinutes } from "@/lib/day";
 import type { Mark } from "@/lib/ridge";
-import { CHECK_TIMES, todayPlan } from "@/lib/today-plan";
+import { checkQuestion, type Times } from "@/lib/reminders/slots";
+import { todayPlan } from "@/lib/today-plan";
 import { useNow } from "@/lib/use-now";
 import { EveningDialog } from "./evening";
 import { Focus, MorningCard } from "./morning";
@@ -20,19 +21,12 @@ import { useCard, useCardDone } from "./use-card";
 
 const CARD = "rounded-[28px] border border-ink/10 p-6";
 
-/** "How has it been since 10?" */
-function question(minutes: number) {
-  const last = CHECK_TIMES.findLast((t) => t <= minutes) ?? CHECK_TIMES[0];
-  const before = CHECK_TIMES[CHECK_TIMES.indexOf(last) - 1];
-  return before === undefined ? "How is it going so far?" : `How has it been since ${hourLabel(before).split(" ")[0]}?`;
-}
-
-function CheckCard({ minutes }: { minutes: number }) {
+function CheckCard({ minutes, times }: { minutes: number; times: Times }) {
   const { open } = useWrite();
   return (
     <section aria-labelledby="check-card" className={CARD}>
       <h2 id="check-card" className="text-2xl font-semibold leading-tight">
-        {question(minutes)}
+        {checkQuestion(times, minutes >= times[2] ? 2 : minutes >= times[1] ? 1 : 0)}
       </h2>
       <div className="mt-5">
         <SideButtons onPick={(side) => open({ kind: "feel", side })} />
@@ -93,7 +87,7 @@ function OfferPlan() {
 
 /** One card at a time, then what is still open, then what he wrote. */
 function Day({ now, today }: { now: Date; today: LocalDate }) {
-  const { timeZone } = useSettings();
+  const { timeZone, times } = useSettings();
   const checks = useRecords("mood_checks");
   const evenings = useRecords("evenings");
   const { worthShowing } = useCard(today);
@@ -103,6 +97,7 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
   const { open, next } = todayPlan({
     now,
     timeZone,
+    times,
     hasCard: worthShowing,
     cardDone,
     checks: checks.filter((c) => c.local_date === today).map((c) => c.created_at),
@@ -113,7 +108,7 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
     <div className="mx-auto grid max-w-6xl gap-10 px-6 lg:grid-cols-[65fr_35fr] lg:gap-14 lg:px-14 lg:pt-6">
       <div className="flex min-w-0 flex-col gap-8">
         {open === "morning" && <MorningCard date={today} onDone={finishCard} />}
-        {open === "check" && <CheckCard minutes={localMinutes(now, timeZone)} />}
+        {open === "check" && <CheckCard minutes={localMinutes(now, timeZone)} times={times} />}
         {open === "evening" && <EveningCard onStart={() => setClosing(evening)} />}
         {!open && <p className="text-muted">{night ? "Day closed. Rest well." : `Next check-in at ${next}`}</p>}
         {open !== "morning" && !night && worthShowing && <Focus date={today} />}

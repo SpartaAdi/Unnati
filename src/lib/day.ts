@@ -54,6 +54,13 @@ export function hourLabel(minutes: number): string {
   return `${hour % 12 || 12} ${hour < 12 ? "am" : "pm"}`;
 }
 
+/** 840 becomes "2 pm", 870 becomes "2:30 pm" */
+export function clockLabel(minutes: number): string {
+  const [hour, half] = hourLabel(minutes).split(" ");
+  const rest = minutes % 60;
+  return rest ? `${hour}:${String(rest).padStart(2, "0")} ${half}` : `${hour} ${half}`;
+}
+
 /** "Tuesday, 3 pm" */
 export function dayAndHour(at: Date, timeZone: string): string {
   const day = new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "long" }).format(at);

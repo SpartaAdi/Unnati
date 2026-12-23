@@ -13,6 +13,7 @@ import {
 import { canStore, forgetSession, getClient, lastUser, signInWith, USER_KEY } from "./auth/session";
 import { DEFAULT_TIME_ZONE, isTimeZone, type LocalDate } from "./day";
 import type { RecordOf, TableName } from "./records";
+import { slotTimes } from "./reminders/slots";
 import { draftNames } from "./store/drafts";
 import { dayId, openStore, type LocalStore } from "./store/local-store";
 import { atMost } from "./at-most";
@@ -206,6 +207,9 @@ export function useSettings() {
   const zone = saved?.time_zone;
   return {
     timeZone: zone && isTimeZone(zone) ? zone : DEFAULT_TIME_ZONE,
+    times: slotTimes(saved?.slot_times),
+    repeatMinutes: saved?.repeat_minutes ?? null,
+    repeatCount: saved?.repeat_count ?? 1,
     async change(fields: Partial<RecordOf<"app_settings">>) {
       if (userId) await put("app_settings", { ...fields, id: await dayId(userId, "app_settings", "only") });
     },

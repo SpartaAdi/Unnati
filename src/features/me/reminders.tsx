@@ -1,0 +1,115 @@
+"use client";
+
+import { useId, useState } from "react";
+import { FIELD } from "@/components/ui/field";
+import { useSession, useSettings } from "@/lib/data-provider";
+import { fromClock, type Times, timesProblem, toClock } from "@/lib/reminders/slots";
+
+const NAMES = ["First", "Second", "Third", "Evening"];
+const AGAIN = [5, 10, 15] as const;
+
+/** Saves as soon as the four times make sense. Until then it keeps what he typed and says what is wrong. */
+function TimeFields() {
+  const { times, change } = useSettings();
+  const [typed, setTyped] = useState<string[] | null>(null);
+  const id = useId();
+  const shown = typed ?? times.map(toClock);
+  const problem = typed && timesProblem(typed.map(fromClock) as Times);
+
+  function edit(slot: number, value: string) {
+    const next = shown.with(slot, value);
+    setTyped(next);
+    if (!timesProblem(next.map(fromClock) as Times)) void change({ slot_times: next });
+  }
+  return (
+    <div>
+      <div className="grid grid-cols-2 gap-4">
+        {NAMES.map((name, slot) => (
+          <div key={name} className="min-w-0">
+            <label htmlFor={`${id}${slot}`} className="block font-semibold">
+              {name}
+            </label>
+            <input
+              id={`${id}${slot}`}
+              type="time"
+              value={shown[slot]}
+              onChange={(e) => edit(slot, e.target.value)}
+              onBlur={() => problem || setTyped(null)}
+              aria-describedby={problem ? `${id}problem` : undefined}
+              className={`${FIELD} min-w-0`}
+            />
+          </div>
+        ))}
+      </div>
+      <p id={`${id}problem`} role="status" className="mt-3 empty:hidden">
+        {problem && `Not saved yet. ${problem}`}
+      </p>
+    </div>
+  );
+}
+
+function Repeats() {
+  const { repeatMinutes, repeatCount, change } = useSettings();
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <label htmlFor={id} className="block font-semibold">
+          If I miss one
+        </label>
+        <select
+          id={id}
+          value={repeatMinutes ?? 0}
+          onChange={(e) => {
+            const minutes = AGAIN.find((m) => m === Number(e.target.value)) ?? null;
+            void change({ repeat_minutes: minutes, repeat_count: minutes && repeatCount });
+          }}
+          className={FIELD}
+        >
+          <option value={0}>Don&apos;t remind me again</option>
+          {AGAIN.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              Again after {minutes} minutes
+            </option>
+          ))}
+        </select>
+      </div>
+      {repeatMinutes && (
+        <div>
+          <label htmlFor={`${id}count`} className="block font-semibold">
+            How often
+          </label>
+          <select
+            id={`${id}count`}
+            value={repeatCount}
+            onChange={(e) => change({ repeat_count: e.target.value === "2" ? 2 : 1 })}
+            className={FIELD}
+          >
+            <option value={1}>Once</option>
+            <option value={2}>Twice</option>
+          </select>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Reminders() {
+  const id = useId();
+  const { status } = useSession();
+  return (
+    <section aria-labelledby={id} className="flex w-full max-w-sm flex-col gap-5">
+      <div>
+        <h2 id={id} className="text-xl font-semibold">
+          Reminders
+        </h2>
+        <p className="mt-1 text-[15px] text-muted">Three check-ins and the evening. Skipped if you have just written.</p>
+      </div>
+      {/* A change made before the saved data is open would be lost. */}
+      <fieldset disabled={status !== "ready"} className="flex min-w-0 flex-col gap-5">
+        <TimeFields />
+        <Repeats />
+      </fieldset>
+    </section>
+  );
+}
