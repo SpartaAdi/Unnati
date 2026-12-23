@@ -41,6 +41,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - A lock screen is public: a reminder never holds a feeling, a count or a word of his. The function reaches the database only through named SQL functions, and none returns his words.
 - `push_devices` and `reminder_log` are for the server only, so they are not in `src/lib/records.ts`. No device address or key in logs or replies.
 - `EARLY` (90 minutes) is one number for Today and the reminders. An entry that recent counts as the check-in.
+- Send ordinary push messages, not Declarative Web Push: with that, a tap in Safari loads the page and closes the box he is writing in.
 - "On" in Me means that the database accepted this device. Signing out switches it off.
 
 **Understanding his words**

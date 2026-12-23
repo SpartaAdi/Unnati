@@ -61,16 +61,16 @@ test.beforeEach(async ({ supabase }) => {
 });
 type Supabase = { db: { as(user: string): { query<R>(sql: string): Promise<R[]> } } };
 const devices = async ({ db }: Supabase) =>
-  (await db.as(SERVICE).query<{ r: { user_id: string; devices: { endpoint: string; origin: string }[] }[] }>("select public.reminder_facts() as r"))[0].r;
+  (await db.as(SERVICE).query<{ r: { user_id: string; devices: { endpoint: string }[] }[] }>("select public.reminder_facts() as r"))[0].r;
 
-test("switching on saves the device, sends one to look at, and stays on", async ({ page, supabase, baseURL }) => {
+test("switching on saves the device, sends one to look at, and stays on", async ({ page, supabase }) => {
   await pretend(page);
   await page.goto("/me");
   await expect(on(page)).toHaveCount(0);
   await turnOnButton(page).click();
   await expect(on(page)).toBeVisible();
   await expect.poll(() => supabase.pushes).toEqual([PHONE]);
-  expect(await devices(supabase)).toMatchObject([{ user_id: ANNA, devices: [{ endpoint: PHONE, origin: baseURL }] }]);
+  expect(await devices(supabase)).toMatchObject([{ user_id: ANNA, devices: [{ endpoint: PHONE }] }]);
   await page.reload();
   await expect(on(page)).toBeVisible();
   await page.waitForLoadState("networkidle");
@@ -115,6 +115,47 @@ test("a new address is saved the next time the app opens", async ({ page, supaba
   await expect.poll(async () => (await devices(supabase))[0].devices.map((d) => d.endpoint)).toEqual([MOVED]);
   await page.goto("/me");
   await expect(on(page)).toBeVisible();
+});
+
+test.describe("when Apple or Google has dropped the address", () => {
+  test.use({ expectedErrors: [FAILED_REQUEST] });
+  const dropped = async (page: Page, supabase: Supabase) => {
+    await page.goto("/me");
+    await turnOnButton(page).click();
+    await expect(section(page).getByText("Sent.")).toBeVisible();
+    await supabase.db.as(SERVICE).query(`select public.forget_device('${PHONE}')`);
+    await page.evaluate((next) => localStorage.setItem("phone:next", next), MOVED);
+  };
+  const saved = (supabase: Supabase) => async () => (await devices(supabase))[0]?.devices.map((d) => d.endpoint);
+
+  test("sending one gets a new address, and arrives", async ({ page, supabase }) => {
+    await pretend(page);
+    await dropped(page, supabase);
+    await section(page).getByRole("button", { name: "Send one now" }).click();
+    await expect.poll(() => supabase.pushes).toEqual([PHONE, MOVED]);
+    await expect(section(page).getByText("Sent.")).toBeVisible();
+    await expect(on(page)).toBeVisible();
+    expect(await saved(supabase)()).toEqual([MOVED]);
+  });
+  test("opening the app gets a new address", async ({ page, supabase }) => {
+    await pretend(page);
+    await dropped(page, supabase);
+    await page.goto("/today");
+    await expect.poll(saved(supabase)).toEqual([MOVED]);
+    await page.goto("/me");
+    await expect(on(page)).toBeVisible();
+  });
+  test("so does coming back to it hours later", async ({ page, supabase }) => {
+    await page.clock.install();
+    await pretend(page);
+    await dropped(page, supabase);
+    await comeBack(page);
+    await page.waitForTimeout(300);
+    expect(await saved(supabase)()).toBeUndefined(); // not on every return
+    await page.clock.fastForward("07:00:00");
+    await comeBack(page);
+    await expect.poll(saved(supabase)).toEqual([MOVED]);
+  });
 });
 
 test("a subscription from the first version doesn't get in the way", async ({ page, supabase }) => {

@@ -14,15 +14,15 @@ alter table public.app_settings
   );
 
 create table public.push_devices (
-  -- Only the push services of Apple, Google and Mozilla, so the sender can't be pointed anywhere else.
+  -- Only the push services of Apple, Google, Mozilla and Microsoft, so the sender can't be pointed anywhere else.
   endpoint text primary key check (
-    endpoint ~ '^https://([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com)/'
+    endpoint ~ '^https://([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)/'
     and char_length(endpoint) <= 1000
   ),
   user_id uuid not null references auth.users (id) on delete cascade,
   p256dh text not null check (char_length(p256dh) <= 200),
   auth text not null check (char_length(auth) <= 200),
-  -- Where the app was opened. A tap on the reminder goes back there.
+  -- Where the app was opened. A preview and the live site are two devices to the phone, and this tells them apart.
   origin text not null check (origin ~ '^(https://[a-z0-9.-]+|http://localhost)(:[0-9]+)?$'),
   label text check (char_length(label) <= 40),
   created_at timestamptz not null default now()
@@ -45,14 +45,23 @@ revoke all on public.push_devices, public.reminder_log from anon, authenticated,
 
 -- For someone signed in ------------------------------------------------------
 
+-- Answers whether this address was already saved. If the app thought so and it was not, then the sender
+-- has dropped it, because Apple or Google refused it, and the phone needs a new one.
 create function public.save_device(endpoint text, p256dh text, auth text, origin text, label text)
-returns void language sql security definer set search_path = '' as $$
+returns boolean language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  known boolean := exists (
+    select 1 from public.push_devices d where d.endpoint = $1 and d.user_id = (select auth.uid())
+  );
+begin
   insert into public.push_devices as d (endpoint, user_id, p256dh, auth, origin, label)
   values ($1, (select auth.uid()), $2, $3, $4, $5)
   on conflict (endpoint) do update
     set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth,
         origin = excluded.origin, label = excluded.label;
-$$;
+  return known;
+end $$;
 
 create function public.remove_device(endpoint text)
 returns void language sql security definer set search_path = '' as $$
@@ -89,7 +98,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   )), '[]')
   from (
     select user_id, jsonb_agg(jsonb_build_object(
-      'endpoint', endpoint, 'p256dh', p256dh, 'auth', auth, 'origin', origin
+      'endpoint', endpoint, 'p256dh', p256dh, 'auth', auth
     ) order by created_at) as devices
     from public.push_devices group by user_id
   ) d
@@ -121,6 +130,14 @@ end $$;
 create function public.claim_reminder(user_id uuid, local_date date, slot smallint, attempt smallint)
 returns boolean language plpgsql security definer set search_path = '' as $$
 begin
+  -- Repeats come within the hour. Anything later means that he moved the time, or changed time zone,
+  -- after this one had already come, and it must not come back.
+  if exists (
+    select 1 from public.reminder_log l
+    where l.user_id = $1 and l.local_date = $2 and l.slot = $3 and l.sent_at < now() - interval '1 hour'
+  ) then
+    return false;
+  end if;
   insert into public.reminder_log values ($1, $2, $3, $4) on conflict do nothing;
   return found;
 end $$;

@@ -1,4 +1,6 @@
 import type { BrowserContext, Page, Worker } from "@playwright/test";
+import { reminderMessage } from "../../src/lib/reminders/message.ts";
+import { DEFAULT_TIMES } from "../../src/lib/reminders/slots.ts";
 import { box, plus, sheet } from "./box";
 import { expect, started, test } from "./test";
 
@@ -14,14 +16,9 @@ interface WorkerScope {
   opened?: string;
 }
 
-const ORIGIN = "http://localhost";
-const said = (title: string, body: string, path: string) => ({
-  web_push: 8030,
-  notification: { title, body, lang: "en", tag: "unnati", navigate: `${ORIGIN}${path}`, mutable: true },
-});
-const CHECK = said("Mood Check", "How is it going so far?", "/pulse");
-const LATER = said("Mood Check", "How has it been since 10?", "/pulse");
-const EVENING = said("Close the day", "A few minutes, then rest.", "/today");
+const CHECK = reminderMessage(0, DEFAULT_TIMES);
+const LATER = reminderMessage(1, DEFAULT_TIMES);
+const EVENING = reminderMessage(3, DEFAULT_TIMES);
 
 /** Plays the part of Apple or Google, and of his finger. */
 async function phone(page: Page, context: BrowserContext, path = "/today") {
@@ -123,11 +120,21 @@ test("a tap opens the app when it is closed", async ({ page, context }) => {
   await expect.poll(() => worker.evaluate(() => (self as unknown as WorkerScope).opened)).toBe("/pulse");
 });
 
+test("a tap opens the box even if the open page can't answer yet", async ({ page, context }) => {
+  const { push, tap } = await phone(page, context);
+  await push(CHECK);
+  await page.goto("/icons/icon.svg"); // a page without the app in it, like one that is still loading
+  await tap();
+  await expect(box(page)).toBeVisible({ timeout: 10_000 });
+  await expect(page).toHaveURL(/\/today$/);
+});
+
 test("a message it can't read still shows something calm", async ({ page, context }) => {
   const { push, shown } = await phone(page, context);
   await push("not json");
   expect(await shown()).toEqual(["Unnati: "]);
-  await push({ web_push: 8030, notification: { title: "Mood Check", body: "x", navigate: "https://example.com/elsewhere" } });
+  await push("null");
+  await push({ title: "Mood Check", body: "x", open: "https://example.com/elsewhere" });
   expect(await shown()).toEqual(["Mood Check: x"]);
 });
 

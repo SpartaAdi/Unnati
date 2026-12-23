@@ -29,7 +29,7 @@ const devices = [phone, mac];
 
 let supabase: Awaited<ReturnType<typeof startFakeSupabase>>;
 let answers: Record<string, number | "no answer">;
-let sent: { endpoint: string; headers: Headers; message: { notification: { title: string; body: string; navigate: string } } }[];
+let sent: { endpoint: string; headers: Headers; message: { title: string; body: string; open: string } }[];
 let logged: string[];
 
 beforeAll(async () => {
@@ -93,17 +93,7 @@ describe("the timer", () => {
     expect(await timer("10:00")).toEqual({ sent: 2 });
     expect(sent.map((s) => s.endpoint).sort()).toEqual([mac.endpoint, phone.endpoint].sort());
     for (const { message, headers } of sent) {
-      expect(message).toEqual({
-        web_push: 8030,
-        notification: {
-          title: "Mood Check",
-          body: "How is it going so far?",
-          lang: "en",
-          tag: "unnati",
-          navigate: `${ORIGIN}/pulse`,
-          mutable: true,
-        },
-      });
+      expect(message).toEqual({ title: "Mood Check", body: "How is it going so far?", open: "/pulse" });
       expect([headers.get("ttl"), headers.get("topic"), headers.get("urgency")]).toEqual(["1800", "unnati", "normal"]);
       const claims = JSON.parse(Buffer.from(/t=[^.]+\.([^.]+)/.exec(headers.get("authorization")!)![1], "base64url").toString());
       expect(claims.sub).toBe("https://unnati-rouge.vercel.app");
@@ -131,7 +121,19 @@ describe("the timer", () => {
       .query("insert into app_settings (id, local_date, slot_times) values (gen_random_uuid(), $1, $2)", [DAY, ["10:00", "14:20", "18:00", "21:00"]]);
     expect(await timer("14:20")).toEqual({ sent: 0 });
     expect(await timer("18:00")).toEqual({ sent: 1 });
-    expect(sent.at(-1)!.message.notification.body).toBe("How has it been since 2:20?");
+    expect(sent.at(-1)!.message.body).toBe("How has it been since 2:20?");
+  });
+
+  it("does not repeat a check-in from earlier when he moves its time", async () => {
+    await register(ANNA, phone);
+    await timer("14:00");
+    await supabase.db.exec("update public.reminder_log set sent_at = now() - interval '110 minutes'");
+    await supabase.db.as(ANNA).query(
+      `insert into app_settings (id, local_date, slot_times, repeat_minutes, repeat_count)
+       values (gen_random_uuid(), $1, $2, 10, 1)`,
+      [DAY, ["10:00", "15:40", "18:00", "21:00"]],
+    );
+    expect([await timer("15:40"), await timer("15:50")]).toEqual([{ sent: 0 }, { sent: 0 }]);
   });
 
   it("follows his settings, and is quiet after he has written", async () => {
@@ -204,13 +206,13 @@ describe("the test from Me", () => {
     const answer = await test("anna@example.com", phone.endpoint);
     expect(await answer.json()).toEqual({ sent: 1 });
     expect(answer.headers.get("access-control-allow-origin")).toBe("*");
-    expect(sent.map((s) => [s.endpoint, s.message.notification.title])).toEqual([[phone.endpoint, "Reminders are on"]]);
+    expect(sent.map((s) => [s.endpoint, s.message.title])).toEqual([[phone.endpoint, "Reminders are on"]]);
     expect(await timer("10:00")).toEqual({ sent: 2 }); // it does not use up a reminder
   });
   it("cannot reach someone else's device", async () => {
     await register(ANNA, phone);
     await register(BEN, mac);
-    expect((await test("ben@example.com", phone.endpoint)).status).toBe(404);
+    expect((await test("ben@example.com", phone.endpoint)).status).toBe(410);
     expect(sent).toEqual([]);
   });
   it.each([
@@ -223,7 +225,13 @@ describe("the test from Me", () => {
   });
   it.each(["", "[", "null", "{}", '{"endpoint":5}'])("refuses a request that makes no sense: %j", async (body) => {
     await register(ANNA, phone);
-    expect((await ask("12:00", { headers: { authorization: tokenOf("anna@example.com") }, body })).status).toBe(404);
+    expect((await ask("12:00", { headers: { authorization: tokenOf("anna@example.com") }, body })).status).toBe(410);
+  });
+  it.each([404, 410])("says when the address is no longer any good (%i)", async (status) => {
+    await register(ANNA, phone);
+    answers[phone.endpoint] = status;
+    expect((await test("anna@example.com", phone.endpoint)).status).toBe(410);
+    expect(await left()).toEqual([]);
   });
   it("says when it did not arrive", async () => {
     await register(ANNA, phone);

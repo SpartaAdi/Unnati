@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-23-unnati-one-box-design.md` section 7.
 
+> **Changed after the review (2026-12-23):** the message is an ordinary push, not Declarative Web Push, because in Safari a tap on a declarative one loads the page and closes an open box. `save_device` answers whether the address was known, so the app can replace one that Apple or Google dropped. A slot that came more than an hour ago cannot come back that day.
+
 ## Global constraints
 
 - `CLAUDE.md` holds. Only `src/lib/day.ts` turns a time into a date. Opening Me makes no network request.

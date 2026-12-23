@@ -69,28 +69,21 @@ it("lets a late evening and its repeats end at midnight", () => {
 });
 
 describe("what it says", () => {
-  const origin = "https://unnati.example";
   const times: Times = [600, 870, 1080, 1260];
-  const all = ([0, 1, 2, 3] as Slot[]).map((slot) => reminderMessage(slot, times, origin));
+  const all = ([0, 1, 2, 3] as Slot[]).map((slot) => reminderMessage(slot, times));
 
   it("is the question Today asks, and nothing more", () => {
-    const text = ({ notification: n }: (typeof all)[number]) => [n.title, n.body, n.navigate];
-    expect(all.map(text)).toEqual([
-      ["Mood Check", "How is it going so far?", `${origin}/pulse`],
-      ["Mood Check", "How has it been since 10?", `${origin}/pulse`],
-      ["Mood Check", "How has it been since 2:30?", `${origin}/pulse`],
-      ["Close the day", "A few minutes, then rest.", `${origin}/today`],
+    // Nothing else either. With `web_push: 8030`, Safari would load the page on a tap and close the box he is writing in.
+    expect(all).toEqual([
+      { title: "Mood Check", body: "How is it going so far?", open: "/pulse" },
+      { title: "Mood Check", body: "How has it been since 10?", open: "/pulse" },
+      { title: "Mood Check", body: "How has it been since 2:30?", open: "/pulse" },
+      { title: "Close the day", body: "A few minutes, then rest.", open: "/today" },
     ]);
-    expect(text(testMessage(origin))).toEqual(["Reminders are on", "This is how they look.", `${origin}/today`]);
-  });
-  it("is in the format that iPhone can show by itself", () => {
-    for (const message of [...all, testMessage(origin)]) {
-      expect(message).toMatchObject({ web_push: 8030, notification: { lang: "en", tag: "unnati", mutable: true } });
-      expect(message.notification).not.toHaveProperty("app_badge");
-    }
+    expect(testMessage).toEqual({ title: "Reminders are on", body: "This is how they look.", open: "/today" });
   });
   it("never names a feeling", () => {
-    const said = JSON.stringify([...all, testMessage(origin)]).toLowerCase();
+    const said = JSON.stringify([...all, testMessage]).toLowerCase();
     for (const feeling of Object.values(FEELINGS).flat()) expect(said).not.toContain(feeling.toLowerCase());
   });
 });

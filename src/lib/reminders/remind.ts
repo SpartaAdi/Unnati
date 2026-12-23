@@ -14,7 +14,7 @@ export interface Env {
   /** Its secret key. */
   key: string;
   now(): Date;
-  /** Reaches the push services of Apple, Google and Mozilla. */
+  /** Reaches the push services, such as Apple's and Google's. */
   send: typeof fetch;
 }
 
@@ -22,7 +22,6 @@ interface Device {
   endpoint: string;
   p256dh: string;
   auth: string;
-  origin: string;
 }
 interface Person {
   user_id: string;
@@ -83,8 +82,9 @@ async function runTest(token: string, endpoint: string | null, env: Env): Promis
   const { id } = (await who.json()) as { id: string };
   const people = await rpc<Person[]>(env, "reminder_facts");
   const device = people.find((p) => p.user_id === id)?.devices.find((d) => d.endpoint === endpoint);
-  if (!device) return reply(404, { error: "Unknown device" });
-  const outcome = await deliver(device, testMessage(device.origin), await signingPair(env), env);
+  const outcome = device ? await deliver(device, testMessage, await signingPair(env), env) : "gone";
+  // The app then asks the phone for a new address.
+  if (outcome === "gone") return reply(410, { error: "Unknown device" });
   return reply(200, { sent: outcome === "sent" ? 1 : 0 });
 }
 
@@ -110,7 +110,7 @@ async function remind(person: Person, pair: Pair, env: Env): Promise<number> {
   // The database lets only one caller through, so overlapping runs can't both send.
   if (!(await rpc<boolean>(env, "claim_reminder", claim))) return 0;
   const outcomes = await Promise.all(
-    person.devices.map((device) => deliver(device, reminderMessage(due.slot, times, device.origin), pair, env)),
+    person.devices.map((device) => deliver(device, reminderMessage(due.slot, times), pair, env)),
   );
   const sent = outcomes.filter((o) => o === "sent").length;
   if (!sent && outcomes.includes("failed")) await rpc(env, "release_reminder", claim); // the next run tries again

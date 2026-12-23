@@ -72,6 +72,12 @@ describe("devices", () => {
     await save(ANNA, MAC);
     expect((await facts())[0].devices.map((d) => d.endpoint).sort()).toEqual([MAC, PHONE].sort());
   });
+  it("says whether the address was still known, so that the app can replace one that was dropped", async () => {
+    expect([await save(ANNA, PHONE), await save(ANNA, PHONE)]).toEqual([false, true]);
+    await call(SERVICE, "forget_device", [PHONE]);
+    expect(await save(ANNA, PHONE)).toBe(false);
+    expect(await save(BEN, PHONE)).toBe(false); // someone else's device is not mentioned
+  });
   it("belongs to whoever signed in on it last", async () => {
     await save(ANNA, PHONE);
     await save(BEN, PHONE);
@@ -95,10 +101,11 @@ describe("devices", () => {
     "https://web.push.apple.com.example.com/x",
     "https://example.com/web.push.apple.com/",
     "https://evilpush.apple.com/x",
+    "https://evilnotify.windows.com/x",
   ])("refuses %s", async (endpoint) => {
     await expect(save(ANNA, endpoint)).rejects.toThrow(/check constraint/);
   });
-  it.each([PHONE, MAC, "https://updates.push.services.mozilla.com/wpush/v2/x"])("takes %s", async (endpoint) => {
+  it.each([PHONE, MAC, "https://updates.push.services.mozilla.com/wpush/v2/x", "https://wns2-am3p.notify.windows.com/w/?token=x"])("takes %s", async (endpoint) => {
     await expect(save(ANNA, endpoint)).resolves.not.toThrow();
   });
 });
@@ -127,7 +134,7 @@ describe("what the sender learns", () => {
       repeat_count: 2,
       last_wrote: "2026-12-21T06:00:00.000Z",
       closed: [DAY],
-      devices: [{ endpoint: PHONE, p256dh: "p256", auth: "auth", origin: "https://unnati.example" }],
+      devices: [{ endpoint: PHONE, p256dh: "p256", auth: "auth" }],
     });
   });
   it("works for someone who has saved nothing yet", async () => {
@@ -157,6 +164,13 @@ describe("sending once", () => {
   it("lets only the first caller send", async () => {
     expect([await claim(), await claim()]).toEqual([true, false]);
     expect([await claim(1), await claim(0, 1), await claim(0, 0, BEN)]).toEqual([true, true, true]);
+  });
+  it("does not bring a check-in back later that day, not even its repeat", async () => {
+    await claim(1);
+    await db.exec("update public.reminder_log set sent_at = now() - interval '59 minutes'");
+    expect(await claim(1, 1)).toBe(true); // the latest a repeat can be
+    await db.exec("update public.reminder_log set sent_at = now() - interval '61 minutes'");
+    expect([await claim(1, 2), await claim(2)]).toEqual([false, true]);
   });
   it("can be undone when nobody got it", async () => {
     await claim();

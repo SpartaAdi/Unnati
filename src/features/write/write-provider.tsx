@@ -51,8 +51,10 @@ export function WriteProvider({ children }: { children: React.ReactNode }) {
   // A tap on a reminder while the app is already open. If he is in the middle of something, that comes first.
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
-    const onMessage = ({ data }: MessageEvent<{ open?: string } | null>) => {
-      if ((data?.open !== "/pulse" && data?.open !== "/today") || document.querySelector("dialog[open]")) return;
+    const onMessage = ({ data, ports }: MessageEvent<{ open?: string } | null>) => {
+      if (data?.open !== "/pulse" && data?.open !== "/today") return;
+      ports[0]?.postMessage("here"); // without an answer, the worker loads the page
+      if (document.querySelector("dialog[open]")) return;
       go("today");
       if (data.open === "/pulse") setStart({ kind: "write" });
     };

@@ -83,7 +83,8 @@ The 6 to 8 question interview is replaced: on the free tier those answers could 
 **How it works**
 - Supabase's timer calls one small Supabase function every 5 minutes. The function works out what is due, claims it so it can never go twice, and sends it to every device.
 - The function gets times only: when he last wrote and which evenings are closed. Never words, sides, feelings, or whether an entry is private.
-- One message format, Declarative Web Push, for all devices. On iPhone and in Safari the system can show it without the app's worker. The worker, when awake, first clears the older banner, because iPhone does not replace banners by itself (WebKit bugs 258922 and 319860, both open in 2026).
+- An ordinary push message for all devices, shown by the app's worker. The worker first clears the older banner, because iPhone does not replace banners by itself (WebKit bugs 258922 and 319860, both open in 2026).
+- If Apple or Google drops a device's address, the app gets a new one the next time he opens it.
 - Both keys are made by the database and the function on first use, and kept in Supabase Vault. Nobody copies a key.
 - The sender's contact address is the app's web address, not his email.
 
@@ -91,6 +92,7 @@ The 6 to 8 question interview is replaced: on the free tier those answers could 
 - Vercel Schedules: on the free plan at most every 15 minutes, up to 15 minutes late, and Vercel would need the key that opens the whole database.
 - Supabase's timer calling the app on Vercel (the 2026-12-22 design): the preview is behind Vercel's login, so it could only be tried after launch, and it needs the same key.
 - The phone reminding by itself: web apps cannot schedule notifications.
+- Declarative Web Push: the system could show it without the worker, but in Safari a tap then loads the page and closes the box he is writing in (read in WebKit's source, 2026-12-23).
 
 A 2024 study (jmir.org/2024/1/e50275) found that neither the number of check-ins a day nor their length changed how many people completed. Four short ones is a choice for calm, not a finding.
 

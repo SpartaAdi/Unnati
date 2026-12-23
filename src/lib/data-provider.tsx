@@ -47,6 +47,8 @@ interface Session {
 const NOTHING: Unsaved = { waiting: 0, text: false };
 /** How long signing out waits for a server that may not answer. */
 const PATIENCE_MS = 3_000;
+/** How often this device's reminder address is checked. */
+const KEEP_MS = 6 * 60 * 60_000;
 
 const SessionContext = createContext<Session | null>(null);
 const OpenContext = createContext<Open | null>(null);
@@ -102,12 +104,22 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     };
   }, [enter]);
 
-  // Once per opening, when the server is known to answer.
-  const kept = useRef(false);
+  // On opening, and on coming back after some hours, because a phone can keep the app open for days.
+  const kept = useRef(0);
   useEffect(() => {
-    if (sync !== "synced" || kept.current) return;
-    kept.current = true;
-    void keepDevice();
+    if (sync !== "synced") return; // only when the server is known to answer
+    const keep = () => {
+      if (document.visibilityState !== "visible" || Date.now() - kept.current < KEEP_MS) return;
+      kept.current = Date.now();
+      void keepDevice();
+    };
+    keep();
+    window.addEventListener("focus", keep);
+    document.addEventListener("visibilitychange", keep);
+    return () => {
+      window.removeEventListener("focus", keep);
+      document.removeEventListener("visibilitychange", keep);
+    };
   }, [sync]);
 
   const signIn = useCallback(

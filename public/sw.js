@@ -36,23 +36,24 @@ self.addEventListener("notificationclick", (event) => {
 const DOORS = ["/pulse", "/today"];
 
 async function remind(data) {
-  const { title = "Unnati", body = "", navigate } = read(data);
-  // iPhone would keep the older banner next to the new one.
-  for (const old of await self.registration.getNotifications()) old.close();
+  const { title = "Unnati", body = "", open } = read(data);
+  // iPhone would keep the older banner next to the new one. If this fails, the new one still comes.
+  const older = await self.registration.getNotifications().catch(() => []);
+  older.forEach((banner) => banner.close());
   await self.registration.showNotification(title, {
     body,
     lang: "en",
     tag: "unnati",
     renotify: true,
     icon: "/icons/icon-192.png",
-    data: { path: DOORS.find((path) => navigate?.endsWith(path)) ?? "/today" },
+    data: { path: DOORS.includes(open) ? open : "/today" },
   });
 }
 
 /** A message that can't be read must still show something, or the phone stops delivering them. */
 function read(data) {
   try {
-    return data.json().notification ?? {};
+    return data.json() ?? {};
   } catch {
     return {};
   }
@@ -64,7 +65,19 @@ async function openApp(path) {
   const app = windows.find((w) => w.focused) ?? windows.find((w) => w.visibilityState === "visible") ?? windows[0];
   if (!app) return self.clients.openWindow(path);
   await app.focus().catch(() => {});
-  app.postMessage({ open: path });
+  if (await answers(app, path)) return;
+  await app.navigate(path).catch(() => self.clients.openWindow(path));
+}
+
+/** A page that is still loading, or that the phone has put away, can't answer. */
+const ANSWER_MS = 3_000;
+function answers(app, path) {
+  return new Promise((done) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => done(true);
+    setTimeout(() => done(false), ANSWER_MS);
+    app.postMessage({ open: path }, [port2]);
+  });
 }
 
 /** The network if it is quick, otherwise the saved copy. A late reply still brings in a new version. */
