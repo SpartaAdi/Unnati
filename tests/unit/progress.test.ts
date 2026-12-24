@@ -107,6 +107,9 @@ describe("EQ score", () => {
   it("leaves out what he put aside himself, and what is private", () => {
     const situations = [hard(1, { closed_at: null, choice: null }), hard(1, { is_private: true })];
     expect(eq({ ...base, situations }, ZONE, at("2026-12-05"))?.parts.recovery).toBeNull();
+    // Before a meeting: a fear, but nothing hard that he carries.
+    const meeting = hard(null, { mood_check_id: null, feared: "I'll freeze", choice: null });
+    expect(eq({ ...base, situations: [meeting] }, ZONE, at("2026-12-05"))?.parts).toEqual(eq(base, ZONE, at("2026-12-05"))?.parts);
   });
 
   it("scores what he meant to say and did, but not what he chose only today", () => {

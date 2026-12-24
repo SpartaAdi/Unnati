@@ -22,6 +22,8 @@ export interface Line {
   side: Side;
   feeling: string | null;
   text: string;
+  /** "What do I think will go wrong?" */
+  feared?: string;
   /** "How did it go?" */
   went?: string;
 }
@@ -186,7 +188,8 @@ const isLine = (more: Record<string, (item: unknown) => boolean> = {}) => (v: un
     feeling: orNull(isFeeling),
     text: isText(ENTRY),
   };
-  return has(v, isRow(v) && Object.hasOwn(v, "went") ? { ...fields, went: isText(ENTRY) } : fields);
+  const also = ["feared", "went"].filter((key) => isRow(v) && Object.hasOwn(v, key));
+  return has(v, { ...fields, ...Object.fromEntries(also.map((key) => [key, isText(ENTRY)])) });
 };
 const isScores = (v: unknown) =>
   has(v, Object.fromEntries(PILLAR_KEYS.map((p) => [p, (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 10])));

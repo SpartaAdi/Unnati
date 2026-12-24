@@ -147,17 +147,20 @@ function linesOf(all: Material, date: LocalDate, days: number, room = ROOM): { l
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   for (const entry of newest) {
     if (!maySend(entry, all.since) || !entry.side) continue;
-    const went = all.situations.find((s) => s.mood_check_id === entry.id && !s.is_private && s.outcome?.trim())?.outcome;
+    const mine = all.situations.filter((s) => s.mood_check_id === entry.id && !s.is_private);
+    const said = (key: "feared" | "outcome") => mine.map((s) => s[key]).find((text) => text?.trim() && !soundsUnsafe(text));
+    const [feared, went] = [said("feared"), said("outcome")];
     const pattern = entry.review?.pattern;
     const line = {
       when: when(entry, date, all.timeZone),
       side: entry.side,
       feeling: LABELS.includes(entry.emotion) ? entry.emotion : null,
       text: entry.note,
-      ...(went && !soundsUnsafe(went) && { went }),
+      ...(feared && { feared }),
+      ...(went && { went }),
       about: isPattern(pattern) ? pattern : null,
     };
-    left -= line.text.length + (line.went?.length ?? 0);
+    left -= line.text.length + (feared?.length ?? 0) + (went?.length ?? 0);
     if (left < 0) break;
     lines.push(line);
     read.push(entry.id);

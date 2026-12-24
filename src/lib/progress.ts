@@ -4,6 +4,7 @@
  */
 import { addDays, type LocalDate, localDate, type Part, partOfDay, weekday } from "./day";
 import type { RecordOf, TableName } from "./records";
+import { isMeeting } from "./situations";
 
 type Counted = Extract<TableName, "mood_checks" | "situations" | "good_things" | "wins" | "evenings" | "daily_cards">;
 export type Everything = { [T in Counted]: RecordOf<T>[] };
@@ -100,7 +101,7 @@ export function eq(all: Everything, timeZone: string, at: Date, { days = 14, lea
   // Something still open counts by its age, so what he leaves lying is not hidden.
   const ended = (s: Situation) => (s.closed_at && Date.parse(s.closed_at) <= at.getTime() ? Date.parse(s.closed_at) : null);
   const age = (s: Situation) => ((ended(s) ?? at.getTime()) - Date.parse(s.created_at)) / HOUR_MS;
-  const hard = during(open(all.situations)).filter((s) => s.status === "open" || cleared(s));
+  const hard = during(open(all.situations)).filter((s) => !isMeeting(s) && (s.status === "open" || cleared(s)));
   const hours = hard.map(age).sort((a, b) => a - b);
   const meant = hard.filter((s) => (s.choice === "say" || s.choice === "do") && (ended(s) !== null || age(s) > 24));
   // A calm entry about something that used to be hard is a win, whether he kept it as one or not.

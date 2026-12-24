@@ -24,7 +24,12 @@ function eachText(ask: Ask, change: (text: string) => string): Ask {
   });
   const thought = <T extends { thought: string }>(t: T): T => ({ ...t, thought: change(t.thought) });
   const told = (all: Told[]) => all.map((t) => ({ question: change(t.question), answer: change(t.answer) }));
-  const line = <T extends Line>(l: T): T => ({ ...l, text: change(l.text), ...(l.went !== undefined && { went: change(l.went) }) });
+  const line = <T extends Line>(l: T): T => ({
+    ...l,
+    text: change(l.text),
+    ...(l.feared !== undefined && { feared: change(l.feared) }),
+    ...(l.went !== undefined && { went: change(l.went) }),
+  });
   switch (ask.kind) {
     case "question":
     case "plan":

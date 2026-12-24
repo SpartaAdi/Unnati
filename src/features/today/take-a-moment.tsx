@@ -5,9 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Picks } from "@/components/ui/chips";
 import { Dialog } from "@/components/ui/dialog";
 import { Line } from "@/components/ui/line";
+import { Fear, Proof } from "@/features/write/proof";
 import { useWrite } from "@/features/write/write-provider";
 import { questionFor } from "@/lib/coach/questions";
-import type { LocalDate } from "@/lib/day";
+import { useSettings, useStore } from "@/lib/data-provider";
+import { type LocalDate, localDate } from "@/lib/day";
 import { useCard, useDidIt } from "./use-card";
 
 const MEETING = 30;
@@ -39,6 +41,8 @@ function Moment({ date, bare, onDone }: { date: LocalDate; bare: boolean; onDone
   const { card, practice } = useCard(date);
   const [, sayDone] = useDidIt(date);
   const { open: openBox } = useWrite();
+  const { put } = useStore();
+  const { timeZone } = useSettings();
   const [seconds, setSeconds] = useState<number | null>(null);
   const [over, setOver] = useState(false);
   const meeting = seconds === MEETING;
@@ -51,6 +55,23 @@ function Moment({ date, bare, onDone }: { date: LocalDate; bare: boolean; onDone
         </Button>
         <p className="mt-8 mb-3 font-semibold">Or sit quietly</p>
         <Picks label="Sit quietly" options={MINUTES} onPick={(minutes) => setSeconds(Number(minutes) * 60)} />
+      </>
+    );
+  if (over && meeting && !bare)
+    return (
+      <>
+        <p role="status" className="mb-6 text-lg">
+          Ready.
+        </p>
+        <Proof />
+        <Fear
+          draftKey="meeting"
+          hint="You can skip this. I'll ask how it went."
+          onDone={async (feared) => {
+            if (feared) await put("situations", { feared, due_on: localDate(new Date(), timeZone), status: "open", is_private: false });
+            onDone();
+          }}
+        />
       </>
     );
   if (over)

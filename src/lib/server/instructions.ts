@@ -119,7 +119,13 @@ const knows = ({ digest, plan, missed, practice, mine, noticed }: Known) =>
   ].join("\n");
 
 const entry = (l: Line) =>
-  `${l.when}. ${l.side}${l.feeling ? `, ${l.feeling}` : ""}\n${material(l.text)}${l.went ? `\nHow it went: ${material(l.went)}` : ""}`;
+  [
+    `${l.when}. ${l.side}${l.feeling ? `, ${l.feeling}` : ""}\n${material(l.text)}`,
+    l.feared && `They feared: ${material(l.feared)}`,
+    l.went && `How it went: ${material(l.went)}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
 
 export function inputFor(ask: Ask): string {
   switch (ask.kind) {

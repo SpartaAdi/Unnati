@@ -57,12 +57,12 @@ describe("asking", () => {
     await askCoach(
       {
         ...ASKS.evening,
-        lines: [{ ...ASKS.evening.lines[0], text: "Neha left", went: "I called Neha" }],
+        lines: [{ ...ASKS.evening.lines[0], text: "Neha left", went: "I called Neha", feared: "Neha hates me" }],
         known: { ...ASKS.evening.known, noticed: "Neha comes up often" },
       },
       () => [],
     );
-    expect(sent().lines[0]).toMatchObject({ text: "[Person 1] left", went: "I called [Person 1]" });
+    expect(sent().lines[0]).toMatchObject({ text: "[Person 1] left", went: "I called [Person 1]", feared: "[Person 1] hates me" });
     expect((sent().known as { noticed: string }).noticed).toBe("[Person 1] comes up often");
   });
 

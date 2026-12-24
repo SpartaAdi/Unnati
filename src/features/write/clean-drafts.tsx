@@ -14,6 +14,7 @@ const BELONGS: Record<string, TableName> = {
   say: "situations",
   do: "situations",
   outcome: "situations",
+  fear: "situations",
   good: "good_things",
   win: "wins",
 };

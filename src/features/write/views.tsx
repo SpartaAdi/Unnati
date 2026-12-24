@@ -27,6 +27,7 @@ import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { addDays, localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
 import { linkedTo } from "@/lib/situations";
+import { Fear, Pair, Proof } from "./proof";
 import { type As, type Saved, useCoach } from "./use-coach";
 
 type Check = RecordOf<"mood_checks">;
@@ -284,34 +285,38 @@ export function Plan({
   const play = pattern && PLAYBOOK[pattern];
   const ready = play ? (choice === "say" ? play.say : [play.action]) : [];
   return (
-    <LongText
-      draftKey={`${choice}:${situation.id}`}
-      initialText={(situation.choice === choice && situation.words) || idea}
-      label={choice === "say" ? "Your words" : "Your one thing"}
-      suggestions={ready}
-      max={500}
-      buttons={({ submit, empty, tooLong }) => (
-        <div className="flex flex-col items-start gap-6">
-          <Chips<When> label="When?" options={WHEN} value={when} onPick={setWhen} />
-          <Button
-            disabled={empty || tooLong}
-            onClick={() =>
-              submit(async (words) => {
-                const due_on = when === "today" ? today() : addDays(today(), 1);
-                await put("situations", { id: situation.id, choice, words, due_on, status: "open" });
-                onSaved();
-              })
-            }
-          >
-            Save
-          </Button>
-        </div>
-      )}
-    />
+    <>
+      <Proof pattern={pattern} />
+      <LongText
+        draftKey={`${choice}:${situation.id}`}
+        initialText={(situation.choice === choice && situation.words) || idea}
+        label={choice === "say" ? "Your words" : "Your one thing"}
+        suggestions={ready}
+        max={500}
+        buttons={({ submit, empty, tooLong }) => (
+          <div className="flex flex-col items-start gap-6">
+            <Chips<When> label="When?" options={WHEN} value={when} onPick={setWhen} />
+            <Button
+              disabled={empty || tooLong}
+              onClick={() =>
+                submit(async (words) => {
+                  const due_on = when === "today" ? today() : addDays(today(), 1);
+                  await put("situations", { id: situation.id, choice, words, due_on, status: "open" });
+                  onSaved();
+                })
+              }
+            >
+              Save
+            </Button>
+          </div>
+        )}
+      />
+    </>
   );
 }
 
-export function Planned({ situation, onClose }: { situation: Situation; onClose(): void }) {
+export function Planned({ situation, quiet, onClose }: { situation: Situation; quiet: boolean; onClose(): void }) {
+  const { put } = useStore();
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   const copy = async () => {
     try {
@@ -327,18 +332,37 @@ export function Planned({ situation, onClose }: { situation: Situation; onClose(
       <p className="mt-4 text-muted">
         {situation.choice === "say" ? "I'll ask you if you said it." : "I'll ask you if you did it."}
       </p>
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <Button onClick={onClose}>Done</Button>
-        {situation.choice === "say" && (
-          <Button variant="quiet" onClick={copy}>
-            Copy
-          </Button>
+      <div className="mt-6">
+        {quiet ? (
+          <Button onClick={onClose}>Done</Button>
+        ) : (
+          <Fear
+            draftKey={`fear:${situation.id}`}
+            text={situation.feared}
+            onDone={async (feared) => {
+              if (feared !== (situation.feared ?? null)) await put("situations", { id: situation.id, feared });
+              onClose();
+            }}
+          >
+            {situation.choice === "say" && (
+              <Button variant="quiet" onClick={copy}>
+                Copy
+              </Button>
+            )}
+            <span role="status">{copied === "yes" ? "Copied" : copied === "no" ? "Hold the text to copy it." : ""}</span>
+          </Fear>
         )}
-        <span role="status">{copied === "yes" ? "Copied" : copied === "no" ? "Hold the text to copy it." : ""}</span>
       </div>
     </>
   );
 }
+
+type CameTrue = NonNullable<Situation["came_true"]>;
+const CAME: [CameTrue, string][] = [
+  ["no", "No"],
+  ["partly", "Partly"],
+  ["yes", "Yes"],
+];
 
 /** The 60-second reset. It stays open until he says it is gone. */
 export function LetGo({ onClose }: { onClose(): void }) {
@@ -389,41 +413,58 @@ export function Win({ note, from, onClose }: { note: string; from: string; onClo
 
 export function Outcome({ situation, onClose }: { situation: Situation; onClose(): void }) {
   const { put } = useStore();
+  const { feared } = situation;
+  const [came, setCame] = useState(situation.came_true ?? null);
+  const badly = came === "yes" || came === "partly";
   const close = (outcome: string | null) =>
-    put("situations", { id: situation.id, outcome, status: "closed", closed_at: new Date().toISOString() });
+    put("situations", {
+      id: situation.id,
+      outcome,
+      came_true: feared ? came : null,
+      status: "closed",
+      closed_at: new Date().toISOString(),
+    });
   return (
-    <LongText
-      draftKey={`outcome:${situation.id}`}
-      label="How did it go?"
-      buttons={({ submit, empty, tooLong }) => (
-        <div className="flex flex-wrap gap-3">
-          <Button
-            disabled={empty || tooLong}
-            onClick={() =>
-              submit(async (note) => {
-                await close(note);
-                await put("wins", { note, situation_id: situation.id, source: "suggested" });
-                onClose();
-              })
-            }
-          >
-            Keep it as a win
-          </Button>
-          <Button
-            variant="quiet"
-            disabled={tooLong}
-            onClick={() =>
-              submit(async (note) => {
-                await close(note || null);
-                onClose();
-              })
-            }
-          >
-            Just close it
-          </Button>
+    <>
+      {feared && (
+        <div className="mb-6 flex flex-col gap-6">
+          <Pair of={{ ...situation, outcome: null }} />
+          <Chips<CameTrue> label="Did it go as you feared?" options={CAME} value={came} onPick={setCame} />
         </div>
       )}
-    />
+      <LongText
+        draftKey={`outcome:${situation.id}`}
+        label={!feared ? "How did it go?" : badly ? "What happened, and how did I handle it?" : "What happened?"}
+        buttons={({ submit, empty, tooLong }) => (
+          <div className="flex flex-wrap gap-3">
+            <Button
+              disabled={empty || tooLong}
+              onClick={() =>
+                submit(async (note) => {
+                  await close(note);
+                  await put("wins", { note, situation_id: situation.id, source: "suggested" });
+                  onClose();
+                })
+              }
+            >
+              Keep it as a win
+            </Button>
+            <Button
+              variant="quiet"
+              disabled={tooLong}
+              onClick={() =>
+                submit(async (note) => {
+                  await close(note || null);
+                  onClose();
+                })
+              }
+            >
+              Just close it
+            </Button>
+          </div>
+        )}
+      />
+    </>
   );
 }
 

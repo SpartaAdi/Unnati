@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { askAbout, linkedTo, openSituations } from "@/lib/situations";
+import { askAbout, isMeeting, linkedTo, openSituations } from "@/lib/situations";
 import { check, situation, win } from "./make";
 
 const TODAY = "2026-12-21";
@@ -14,6 +14,15 @@ it("asks the right question at the right time", () => {
   expect(ask({ choice: "say", due_on: TODAY, local_date: "2026-12-14" })).toBe("week");
   expect(ask({ choice: null, local_date: "2026-12-14" })).toBe("week");
   expect(ask({ choice: "say", due_on: "2027-01-13", local_date: "2026-12-14" })).toBeNull();
+});
+
+it("asks about a meeting, which has no entry, whether it is over", () => {
+  const meeting = situation({ mood_check_id: null, feared: "I'll freeze", due_on: TODAY });
+  expect(isMeeting(meeting)).toBe(true);
+  expect(isMeeting(situation({ mood_check_id: "m", feared: "I'll freeze" }))).toBe(false);
+  expect(isMeeting(situation({ mood_check_id: null, feared: null }))).toBe(false);
+  expect(askAbout(meeting, TODAY, new Date(`${TODAY}T12:00:00Z`))).toBe("met");
+  expect(askAbout({ ...meeting, due_on: "2026-12-22" }, TODAY, new Date(`${TODAY}T12:00:00Z`))).toBeNull();
 });
 
 it("does not ask about something he just wrote", () => {

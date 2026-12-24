@@ -6,6 +6,7 @@ import { PRACTICES } from "./coach/practices";
 import { PILLAR_KEYS, PILLARS } from "./coach/sprint";
 import { dateLabel, type LocalDate, localDate, timeLabel } from "./day";
 import type { Pillar, RecordOf, TableName } from "./records";
+import { isMeeting } from "./situations";
 
 export type Saved = { [T in TableName]: RecordOf<T>[] };
 
@@ -16,6 +17,14 @@ const nameOf = (pattern: string) => (isPattern(pattern) ? PLAYBOOK[pattern].name
 const said = (thought: string, truer: string) => `${thought.replace(/\.$/, "")}. Truer: ${truer}`;
 const list = <T,>(items: T[] | null | undefined, line: (item: T) => string | false | null | undefined): string[] =>
   (items ?? []).map(line).filter((l): l is string => !!l);
+
+const CAME = { no: "No", partly: "Partly", yes: "Yes" };
+const went = (s: RecordOf<"situations">) => [
+  s.feared?.trim() && s.came_true && `  - It went as feared: ${CAME[s.came_true]}`,
+  s.outcome?.trim() && `  - How it went: ${under(s.outcome, 2)}`,
+];
+const meeting = (s: RecordOf<"situations">) =>
+  [`- Before a meeting, I feared: ${under(s.feared!)}`, ...went(s)].filter(Boolean).join("\n");
 
 function entry(c: RecordOf<"mood_checks">, saved: Saved, timeZone: string): string {
   const time = timeLabel(new Date(c.created_at), timeZone);
@@ -28,7 +37,8 @@ function entry(c: RecordOf<"mood_checks">, saved: Saved, timeZone: string): stri
     .filter((s) => s.mood_check_id === c.id)
     .flatMap((s) => [
       s.choice && `  - ${CHOICES[s.choice]}${s.words?.trim() ? `: ${under(s.words, 2)}` : ""}`,
-      s.outcome?.trim() && `  - How it went: ${under(s.outcome, 2)}`,
+      s.feared?.trim() && `  - I feared: ${under(s.feared, 2)}`,
+      ...went(s),
     ]);
   return [first, ...after].filter(Boolean).join("\n");
 }
@@ -44,6 +54,7 @@ function day(date: LocalDate, saved: Saved, timeZone: string): string {
   ]);
   const lines = [
     ...that(saved.mood_checks).map((c) => entry(c, saved, timeZone)),
+    ...that(saved.situations).filter(isMeeting).map(meeting),
     ...list(that(saved.good_things), (g) => g.note?.trim() && `- Good thing: ${under(g.note)}`),
     ...list(that(saved.wins), (w) => w.note?.trim() && `- Win: ${under(w.note)}`),
     ...list(that(saved.evenings), (e) => e.note?.trim() && `- The day: ${under(e.note)}`),

@@ -158,13 +158,21 @@ describe("the evening and the week", () => {
   });
   it("carry how it went, but only with an entry that goes", () => {
     const situations = [
-      situation({ mood_check_id: morning.id, outcome: "We talked", words: "Can I finish?", status: "closed" }),
-      situation({ mood_check_id: kept.id, outcome: "Secret outcome", status: "closed" }),
-      situation({ mood_check_id: null, outcome: "Nobody's", status: "closed" }),
+      situation({ mood_check_id: morning.id, outcome: "We talked", words: "Can I finish?", status: "closed", feared: "He'll laugh" }),
+      situation({ mood_check_id: kept.id, outcome: "Secret outcome", feared: "Secret fear", status: "closed" }),
+      situation({ mood_check_id: null, outcome: "Nobody's", feared: "Nobody's fear", status: "closed" }),
     ];
     const sent = JSON.stringify(eveningAsk(all({ checks: [morning, kept], situations }), DAY)!.ask);
     expect(sent).toContain("We talked");
+    expect(sent).toContain('"feared":"He\'ll laugh"');
     expect(sent).not.toMatch(/Can I finish|Secret|Nobody|Kept|2026|id-/);
+  });
+  it("leave out a fear that is still open and sounds unsafe, and count its length", () => {
+    const line = (feared: string) =>
+      eveningAsk(all({ checks: [morning], situations: [situation({ mood_check_id: morning.id, feared })] }), DAY)?.ask.lines[0];
+    expect(line("He'll laugh")).toMatchObject({ feared: "He'll laugh" });
+    expect(line("I want to end my life")).not.toHaveProperty("feared");
+    expect(line("x".repeat(40_000))).toBeUndefined();
   });
   it("are not made when nothing may go", () => {
     expect(eveningAsk(all({ checks: [kept] }), DAY)).toBeNull();
@@ -186,7 +194,9 @@ describe("the evening and the week", () => {
     expect(lines.every((l) => checks.some((c) => c.note === l.text))).toBe(true);
   });
   it("count nothing that he keeps here", () => {
-    const situations = [situation({ mood_check_id: kept.id }), situation({ mood_check_id: morning.id })];
+    // Nor what he wrote before a meeting: it is nothing hard that he carries.
+    const meeting = situation({ mood_check_id: null, feared: "I'll freeze" });
+    const situations = [situation({ mood_check_id: kept.id }), situation({ mood_check_id: morning.id }), meeting];
     const { known } = eveningAsk(all({ checks: [morning, kept], situations }), DAY)!.ask as unknown as { known: { digest: object } };
     expect(known.digest).toMatchObject({ tough: 1, open: 1 });
   });

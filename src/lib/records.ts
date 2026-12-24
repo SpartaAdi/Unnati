@@ -103,6 +103,10 @@ interface Content {
     outcome: string;
     closed_at: Time;
     is_private: boolean;
+    /** What he thinks will go wrong. Without an entry it is about a meeting. */
+    feared: string;
+    /** Did it go as he feared? */
+    came_true: "no" | "partly" | "yes";
   };
   good_things: { note: string };
   evenings: {
@@ -184,6 +188,8 @@ export const CONTENT_FIELDS: { [T in TableName]: (keyof Content[T] & string)[] }
     "outcome",
     "closed_at",
     "is_private",
+    "feared",
+    "came_true",
   ],
   good_things: ["note"],
   evenings: ["note", "fact_story", "conduct", "suggested_win", "is_private"],

@@ -24,6 +24,12 @@ it("brings what his last week showed, in every request about his days", () => {
   expect(inputFor({ ...ASKS.evening, known: { ...ASKS.evening.known, noticed: null } })).not.toContain("last week");
 });
 
+it("sees what he feared next to how it went", () => {
+  const input = evening({ ...line("today, night", "One"), feared: "He'll laugh", went: "He nodded" });
+  expect(input).toMatch(/They feared: <<<\nHe'll laugh\n>>>\nHow it went: <<<\nHe nodded\n>>>/);
+  expect(evening(line("today, night", "One"))).not.toContain("feared");
+});
+
 it("is told not to bring back an old problem", () => {
   expect(instructionsFor("evening")).toMatch(/not come up in the last seven days/);
 });

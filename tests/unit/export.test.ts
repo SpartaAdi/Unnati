@@ -21,7 +21,9 @@ describe("everything as text", () => {
           check({ id: "b", ...on("2026-12-22", "09:05"), side: "good", emotion: "Calm", note: "A long walk" }),
         ],
         situations: [
-          situation({ ...on("2026-12-21", "15:22"), mood_check_id: "a", choice: "say", words: "Let me finish.", status: "closed", closed_at: on("2026-12-21", "18:00").created_at, outcome: "They listened" }),
+          situation({ ...on("2026-12-21", "15:22"), mood_check_id: "a", choice: "say", words: "Let me finish.", status: "closed", closed_at: on("2026-12-21", "18:00").created_at, outcome: "They listened", feared: "They'll laugh", came_true: "partly" }),
+          situation({ ...on("2026-12-22", "10:00"), mood_check_id: null, feared: "I'll freeze.\nIn front of all.", came_true: "no", outcome: "I spoke first", status: "closed" }),
+          situation({ ...on("2026-12-22", "11:00"), mood_check_id: null, feared: "Too long", status: "open" }),
         ],
         good_things: [good({ ...on("2026-12-21", "21:00"), note: "Tea at home" })],
         wins: [win({ ...on("2026-12-22"), note: "I finished my point" })],
@@ -41,6 +43,11 @@ Focus: One calm line
 Practice: Walk for five minutes between meetings. Done.
 
 - 9:05 am, good, Calm: A long walk
+- Before a meeting, I feared: I'll freeze.
+  In front of all.
+  - It went as feared: No
+  - How it went: I spoke first
+- Before a meeting, I feared: Too long
 - Win: I finished my point
 
 ## Monday 21 December 2026
@@ -48,6 +55,8 @@ Practice: Walk for five minutes between meetings. Done.
 - 3:20 pm, tough, Frustrated, Not heard, at work: They cut me off.
   Twice.
   - Say it: Let me finish.
+  - I feared: They'll laugh
+  - It went as feared: Partly
   - How it went: They listened
 - Good thing: Tea at home
 - The day: Long day

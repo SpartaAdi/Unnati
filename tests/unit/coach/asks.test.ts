@@ -45,6 +45,7 @@ describe("a request", () => {
       { ...ASKS.tough, known: { ...ASKS.tough.known, plan: [text] } },
       { ...ASKS.plan, told: [{ question: "Why?", answer: text }] },
       { ...ASKS.evening, lines: [{ ...ASKS.evening.lines[0], went: text }] },
+      { ...ASKS.evening, lines: [{ ...ASKS.evening.lines[0], feared: text }] },
       { ...ASKS.tough, known: { ...ASKS.tough.known, mine: [{ pattern: "unfair", thought: text }] } },
       { ...ASKS.tough, known: { ...ASKS.tough.known, noticed: text } },
       { ...ASKS.week, told: [{ question: "Why?", answer: text }] },

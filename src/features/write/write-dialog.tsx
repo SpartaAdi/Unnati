@@ -11,6 +11,7 @@ import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
 import { useHelp } from "@/lib/help-context";
 import type { RecordOf } from "@/lib/records";
+import { isMeeting } from "@/lib/situations";
 import { useNow } from "@/lib/use-now";
 import { Again, Moment, ReplyPage } from "./reply";
 import { type Saved, useCoach } from "./use-coach";
@@ -51,7 +52,9 @@ const first = (start: Start, checks: Check[], situations: RecordOf<"situations">
     return opened ? { at: "entry", id: start.id, opened } : null;
   }
   if (start.kind === "outcome") return { at: "outcome", id: start.id };
-  const id = situations.find((s) => s.id === start.id)?.mood_check_id ?? "";
+  const open = situations.find((s) => s.id === start.id);
+  if (open && isMeeting(open)) return { at: "outcome", id: open.id };
+  const id = open?.mood_check_id ?? "";
   return toughReply(checks.find((c) => c.id === id)) ? { at: "reply", id, maybe: [], until: 0 } : { at: "ways", id };
 };
 
@@ -120,7 +123,7 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
   }
 
   const content = (): { title: string; body: React.ReactNode } | null | undefined => {
-    if (paused && ADVICE.includes(view.at)) {
+    if (paused && (ADVICE.includes(view.at) || (view.at === "outcome" && situation?.feared))) {
       const fresh = start?.kind === "write" || start?.kind === "feel";
       return { title: fresh ? "Saved." : "This can wait.", body: <Paused /> };
     }
@@ -161,7 +164,7 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
       case "outcome":
         return (
           situation && {
-            title: situation.choice === "do" ? "You did it." : "You said it.",
+            title: isMeeting(situation) ? "The meeting is over." : situation.choice === "do" ? "You did it." : "You said it.",
             body: <Outcome situation={situation} onClose={onClose} />,
           }
         );
@@ -224,7 +227,7 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
           }
         );
       case "planned":
-        return situation ? { title: "Saved.", body: <Planned situation={situation} onClose={onClose} /> } : null;
+        return situation ? { title: "Saved.", body: <Planned situation={situation} quiet={paused} onClose={onClose} /> } : null;
       case "win":
         return {
           title: "Same situation, new behaviour.",
@@ -247,7 +250,8 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
   };
   const shown = start ? content() : null;
   return (
-    <Dialog page open={!!shown} onClose={onClose} title={shown?.title ?? ""}>
+    // With a fear to answer, the question comes before the box.
+    <Dialog page open={!!shown} onClose={onClose} title={shown?.title ?? ""} reading={view.at === "outcome" && !!situation?.feared}>
       {shown && <div key={view.at}>{shown.body}</div>}
       {shown && !paused && HARD.includes(view.at) && <TalkToSomeone className="mt-6" />}
     </Dialog>

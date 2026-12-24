@@ -9,8 +9,11 @@ export const openSituations = (all: Situation[]): Situation[] =>
     .filter((s) => s.status === "open" && !s.is_private)
     .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 
-/** finish: no way out chosen yet. still: is it still on your mind? week: a week old, let it go? */
-export type Ask = "finish" | "said" | "did" | "still" | "week";
+/** What he feared before a meeting. It has no entry and is nothing hard that he carries. */
+export const isMeeting = (s: Situation): boolean => !s.mood_check_id && !!s.feared;
+
+/** finish: no way out chosen yet. met: is the meeting over? still: is it still on your mind? week: a week old, let it go? */
+export type Ask = "finish" | "met" | "said" | "did" | "still" | "week";
 
 const JUST_NOW_MS = 60 * 60_000;
 
@@ -19,6 +22,7 @@ export function askAbout(s: Situation, today: LocalDate, now: Date): Ask | null 
   if (now.getTime() - Date.parse(s.updated_at) < JUST_NOW_MS) return null;
   if (s.due_on && s.due_on > today) return null;
   if (s.local_date <= addDays(today, -7)) return "week";
+  if (isMeeting(s)) return "met";
   if (!s.choice) return "finish";
   return { say: "said", do: "did", let_go: "still" }[s.choice] as Ask;
 }
