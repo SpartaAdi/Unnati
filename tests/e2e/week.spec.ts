@@ -3,7 +3,7 @@ import type { WeekAnswer } from "../../src/lib/coach/asks";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
 import { comeBack, entries, sheet, tap, title } from "./box";
-import { allow, gemini, plan, region, type Supabase, wrote } from "./coach";
+import { allow, gemini, plan, region, type Supabase, wrote, weekly } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
 // 2026-12-20 is a Sunday, so on Monday morning there is something to look back on.
@@ -25,8 +25,6 @@ async function open(page: Page, path = "/growth", now = at("08:00")) {
   await page.goto(path);
   await started(page);
 }
-/** The morning card asks for itself, also while Growth is open. */
-const weekly = <T extends { kind: string }>(asked: T[]) => asked.filter((a) => a.kind === "week");
 const week = (page: Page) => region(page, "Your week");
 const saved = (supabase: Supabase, sql: string) => supabase.db.as(ANNA).query(sql);
 

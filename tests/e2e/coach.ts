@@ -68,3 +68,6 @@ export async function plan(supabase: Supabase, patterns = ["unheard"]) {
     [JSON.stringify(shifts), JSON.stringify(patterns.map(() => ({ from: "The plan's thought", to: "The plan's truer one" })))],
   );
 }
+
+/** The morning card asks for itself, also while Growth is open. */
+export const weekly = <T extends { kind: string }>(asked: T[]) => asked.filter((a) => a.kind === "week");

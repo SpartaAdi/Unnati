@@ -3,7 +3,7 @@ import type { WeekAnswer } from "../../src/lib/coach/asks";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
 import { say, sheet, tap, title } from "./box";
-import { allow, gemini, plan, region, type Supabase, wrote } from "./coach";
+import { allow, gemini, plan, region, type Supabase, wrote, weekly } from "./coach";
 import { expect, started, test } from "./test";
 
 // 2026-12-20 is a Sunday. The page looks back from there, all week.
@@ -153,7 +153,7 @@ test("Gemini's words, with his own as the reason, until that entry goes", async 
   await expect(one).toContainText('You wrote: "nobody asked what I thought"');
   await expect(sheet(page).getByLabel(WEEK.question!)).toBeVisible();
   expect(JSON.stringify(await saved(supabase, "select beliefs, week from profiles"))).not.toContain("nobody asked");
-  expect(asked).toHaveLength(1);
+  expect(weekly(asked)).toHaveLength(1);
   await one.getByRole("button", { name: "3 times in 30 days" }).click();
   await one.getByRole("button", { name: /At home nobody asked/ }).click();
   await sheet(page).last().getByRole("button", { name: "Delete" }).click();
