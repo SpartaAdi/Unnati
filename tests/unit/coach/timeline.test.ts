@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { basedOn, lastDays, moves, weeks } from "@/lib/coach/timeline";
+import { basedOn, lastDays, metCalmly, moves, noticedIn, weeks } from "@/lib/coach/timeline";
+import type { RecordOf } from "@/lib/records";
 import { check, situation } from "./make";
 
 const TODAY = "2026-12-24"; // a Thursday
@@ -59,10 +60,13 @@ describe("week by week", () => {
 });
 
 it("has every one of the last days, also the empty ones, the oldest first", () => {
-  const days = lastDays([calm(TODAY), ...hard("2026-12-23", null, 2), ...hard("2026-12-10"), ...hard("2026-12-25"), check({ local_date: TODAY, is_private: true })], TODAY);
+  const days = lastDays([{ ...calm(TODAY), emotion: "Calm" }, ...hard("2026-12-23", null, 2).map((c) => ({ ...c, emotion: "Low" })), ...hard("2026-12-10"), ...hard("2026-12-25"), check({ local_date: TODAY, is_private: true })], TODAY);
   expect(days).toHaveLength(14);
-  expect(days[0]).toEqual({ date: "2026-12-11", good: 0, tough: 0 });
-  expect(days.slice(-2)).toEqual([{ date: "2026-12-23", good: 0, tough: 2 }, { date: TODAY, good: 1, tough: 0 }]);
+  expect(days[0]).toEqual({ date: "2026-12-11", good: 0, tough: 0, felt: [] });
+  expect(days.slice(-2)).toEqual([
+    { date: "2026-12-23", good: 0, tough: 2, felt: ["Low"] },
+    { date: TODAY, good: 1, tough: 0, felt: ["Calm"] },
+  ]);
 });
 
 it("says which entries a morning card goes by", () => {
@@ -74,4 +78,24 @@ it("says which entries a morning card goes by", () => {
   // Today's come after the card, and 14 days is where it ends.
   expect(on([TODAY, "2026-12-09"])).toBeNull();
   expect(basedOn([check({ local_date: "2026-12-23", is_private: true })], TODAY)).toBeNull();
+});
+
+it("counts what he met calmly, next to the two weeks before", () => {
+  const met = [calm(TODAY, "unheard"), calm("2026-12-11", "unheard"), calm("2026-12-10", "unheard"), calm(TODAY), ...hard(TODAY)];
+  expect(metCalmly(met, TODAY)).toEqual({ times: 2, before: 1 });
+  // Without a word in the two weeks before there is nothing to compare with.
+  expect(metCalmly([calm(TODAY, "unheard")], TODAY)).toEqual({ times: 1, before: null });
+  expect(metCalmly([calm("2026-12-10", "unheard"), calm(TODAY)], TODAY)).toBeNull();
+  expect(metCalmly([check({ local_date: TODAY, side: "good", is_private: true }, { pattern: "unheard" })], TODAY)).toBeNull();
+});
+
+it("finds what Gemini noticed in a week, as long as the entries behind it are there", () => {
+  const entry = check({ local_date: "2026-12-16" }, { pattern: "unheard" });
+  const row = (local_date: string, noticed: string | null, read = [entry.id]) =>
+    ({ id: local_date, local_date, beliefs: null, week: { noticed, read } }) as unknown as RecordOf<"profiles">;
+  const line = weeks([entry], [], TODAY)[0];
+  expect(noticedIn(line, [row("2026-12-20", "Long meetings."), row("2026-12-13", "Older")], [entry])).toBe("Long meetings.");
+  expect(noticedIn(line, [row("2026-12-13", "Older"), row("2026-12-21", "Newer")], [entry])).toBeNull();
+  expect(noticedIn(line, [row("2026-12-20", "Long meetings.", [entry.id, "gone"])], [entry])).toBeNull();
+  expect(noticedIn(line, [row("2026-12-20", null)], [entry])).toBeNull();
 });

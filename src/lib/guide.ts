@@ -4,11 +4,11 @@ import type { Tab } from "./tabs";
 export const GUIDE: Record<Tab, [string, string, string]> = {
   today: [
     "Tap Good or Tough, or + to write. That is the whole check-in.",
-    "For today is one focus, one feeling to watch, and one practice.",
+    "The morning card comes from your last days. Yesterday counts most.",
     "In the evening, close the day. It sets up tomorrow.",
   ],
   growth: [
-    "My 30 days: one area, and what you do next time.",
+    "How I'm changing: your last 14 days, and week by week.",
     "What drives me: the thought behind what keeps coming up. Only you decide if it is true.",
     "Wins: the same old situation, handled in a new way.",
   ],
@@ -48,9 +48,9 @@ export const ANSWERS: Answer[] = [
   },
   {
     id: "focus",
-    ask: "Where does my focus come from, and can I change it?",
-    answer: "You set it when you close the day. Without that, the app picks one from what keeps coming up. Tap Edit next to For today to change it.",
-    also: "today edit suggestion",
+    ask: "Where do my morning card and focus come from?",
+    answer: "From what you wrote: the last two days count most, the two weeks before less. The focus you set in the evening always wins. Tap Edit next to For today to change it.",
+    also: "today edit suggestion change read based feel remember yesterday",
   },
   {
     id: "practice",
@@ -117,6 +117,12 @@ export const ANSWERS: Answer[] = [
     ask: "What is What drives me?",
     answer: "A thought that may stand behind what keeps coming up. That's me keeps it, Not me drops it for good.",
     also: "belief beliefs pattern why trigger root deep",
+  },
+  {
+    id: "changing",
+    ask: "How do I see how I'm changing?",
+    answer: "In Growth. Good and tough for 14 days, what comes up more or less, how soon you close hard things, and each week in one line. It is counted from your entries, so a deleted one is gone there too.",
+    also: "profile timeline time record change improving improve better trend history chart",
   },
   {
     id: "week",

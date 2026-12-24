@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTab } from "@/components/shell/tab-context";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Line } from "@/components/ui/line";
@@ -23,7 +24,8 @@ export function MorningCard({ date, fresh, onDone }: { date: LocalDate; fresh: R
   const now = useCard(date);
   // An answer that comes too late waits for "For today". Nothing changes while he reads.
   const [kept, keep] = useState<Pick<typeof now, "card" | "practice"> | null>(null);
-  if (fresh === "late" && !kept) keep({ card: now.card, practice: now.practice });
+  const { tab } = useTab();
+  if (fresh === "late" && tab === "today" && !kept) keep({ card: now.card, practice: now.practice });
   const { card, practice } = kept ?? now;
   return (
     <section aria-labelledby="morning-card" className="rounded-[28px] border border-ink/10 px-6 py-5 lg:p-8">

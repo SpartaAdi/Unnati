@@ -109,7 +109,7 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
       <div className="flex min-w-0 flex-col gap-8">
         {!paused && <WelcomeBack today={today} />}
         {/* First, so that Done is in reach without scrolling. */}
-        {open === "morning" && <MorningCard date={today} fresh={fresh} onDone={finishCard} />}
+        {open === "morning" && <MorningCard key={today} date={today} fresh={fresh} onDone={finishCard} />}
         {!paused && !restful && <StartHere today={today} />}
         {open === "evening" && <EveningCard onStart={() => setClosing(evening)} />}
         {forToday && <ForToday date={today} />}

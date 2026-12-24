@@ -1,21 +1,23 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { Page } from "@/components/shell/page";
 import { Dialog } from "@/components/ui/dialog";
 import { EntryList } from "@/features/entries/entry-list";
 import { NoteForm } from "@/features/notes/note-form";
 import { PLAYBOOK, STEPS } from "@/lib/coach/playbook";
-import { carried, topPatterns, whatHelps, whereText, WINDOW } from "@/lib/coach/tally";
+import { topPatterns, whatHelps, whereText, WINDOW } from "@/lib/coach/tally";
 import { useRecords, useSettings } from "@/lib/data-provider";
 import { dateLabel, type LocalDate, localDate } from "@/lib/day";
 import { useNow } from "@/lib/use-now";
 import { FourAreas } from "./areas";
+import { Changing } from "./changing";
 import { Drives } from "./drives";
 import { EqScore } from "./eq-score";
 import { HardTimesGrid } from "./hard-times";
+import { Section } from "./section";
 import { SprintCard } from "./sprint-card";
-import { long, times } from "./words";
+import { times } from "./words";
 import { YourWeek } from "./your-week";
 
 export function GrowthScreen() {
@@ -29,6 +31,7 @@ export function GrowthScreen() {
           <div className="flex min-w-0 flex-col gap-10">
             <YourWeek today={today} />
             <SprintCard today={today} />
+            <Changing today={today} />
             <FourAreas today={today} />
             <Drives />
             <Wins />
@@ -45,40 +48,16 @@ export function GrowthScreen() {
   );
 }
 
-function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
-  const id = useId();
-  return (
-    <section aria-labelledby={id}>
-      <div className="flex min-h-11 items-center justify-between gap-4">
-        <h2 id={id} className="text-xl font-semibold">
-          {title}
-        </h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 /** Counts from his own entries. A section appears once it has something to say. */
 function Numbers({ today }: { today: LocalDate }) {
   const checks = useRecords("mood_checks");
-  const situations = useRecords("situations");
-  const coming = topPatterns(checks, today).slice(0, 3);
+  // In the order of the numbers that stand there. What weighs most right now is in "How I'm changing".
+  const coming = topPatterns(checks, today)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3);
   const helps = whatHelps(checks).slice(0, 3);
-  const letGo = carried(situations, today);
   return (
     <>
-      {letGo && (
-        <Section title="How long it stays with me">
-          <p className="mt-1 text-4xl font-bold">{long(letGo.hours)}</p>
-          <p className="mt-2 text-muted">
-            {letGo.before === null
-              ? "From the moment I write it down until I close it."
-              : `It was ${long(letGo.before)} in the two weeks before.`}
-          </p>
-        </Section>
-      )}
       {coming.length > 0 && (
         <Section title="What keeps coming up">
           <ul>

@@ -36,11 +36,10 @@
 **Where it comes from.** One line under the morning card: "From 3 entries yesterday and 9 in the two weeks before. The newest count most."
 
 **What he sees:** "How I'm changing" in Growth.
-- *Today:* good and tough, and what he felt most.
-- *14 days:* one column a day, good above the line and tough below it.
+- *14 days:* one column a day, good above the line and tough below it. Under it one day in words, today first: good, tough, and what he felt. A touch picks another day.
 - *More lately, less lately:* what is moving.
-- *Getting better:* how long hard things stay open, what he met calmly, what made it lighter. Only what the counts show.
-- *Week by week:* one line each. A tap shows what Gemini noticed that week.
+- How long hard things stay open, and how often he met one calmly, next to the two weeks before. What made it lighter stays in "What helps me".
+- *Week by week:* one line each, four weeks first. A tap shows what Gemini noticed that week.
 
 It takes the place of "How long it stays with me". Sorting in "What keeps coming up" follows the number shown.
 

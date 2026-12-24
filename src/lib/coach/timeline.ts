@@ -1,6 +1,7 @@
 /** How things move over time. Counted from his entries each time and never saved, so a deleted entry is gone from here too. */
 import { addDays, type LocalDate, weekday } from "../day";
 import type { RecordOf } from "../records";
+import { usable } from "./drives";
 import { isPattern, type Pattern } from "./playbook";
 import { enoughHours, WINDOW } from "./tally";
 
@@ -74,6 +75,18 @@ export function weeks(checks: Check[], situations: Situation[], today: LocalDate
   });
 }
 
+/** What Gemini noticed in that week, while everything it came from is still there. */
+export const noticedIn = ({ from }: WeekLine, profiles: RecordOf<"profiles">[], checks: Check[]): string | null =>
+  between(profiles, from, addDays(from, WEEK - 1)).findLast((p) => p.week?.noticed && usable(p.week, checks, profiles))?.week?.noticed ?? null;
+
+/** Old situations met in a new way: a good entry about something that is usually hard. Null when there is none in the last two weeks. */
+export function metCalmly(checks: Check[], today: LocalDate): { times: number; before: number | null } | null {
+  const met = (list: Check[]) => list.filter((c) => c.side === "good" && isPattern(c.review?.pattern)).length;
+  const now = met(between(checks, addDays(today, 1 - WINDOW), today));
+  const before = between(checks, addDays(today, 1 - 2 * WINDOW), addDays(today, -WINDOW));
+  return now ? { times: now, before: before.length ? met(before) : null } : null;
+}
+
 /** What the card of a day goes by, in one line. Null when there is nothing. */
 export function basedOn(checks: Check[], day: LocalDate): string | null {
   const yesterday = addDays(day, -1);
@@ -91,11 +104,13 @@ export interface DayLine {
   date: LocalDate;
   good: number;
   tough: number;
+  /** What he felt, in the order he wrote it. */
+  felt: string[];
 }
 /** Every day up to today, also the empty ones, the oldest first. */
 export function lastDays(checks: Check[], today: LocalDate, days = WINDOW): DayLine[] {
   return Array.from({ length: days }, (_, i) => addDays(today, i + 1 - days)).map((date) => {
     const mine = between(checks, date, date);
-    return { date, good: count(mine, "good"), tough: count(mine, "tough") };
+    return { date, good: count(mine, "good"), tough: count(mine, "tough"), felt: [...new Set(mine.flatMap((c) => c.emotion ?? []))] };
   });
 }

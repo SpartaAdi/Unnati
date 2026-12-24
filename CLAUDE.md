@@ -3,7 +3,7 @@
 # Unnati
 
 A private app for one person: notice a feeling, handle it well, keep the proof.
-Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`, then by `2026-12-23-unnati-reads-my-words-design.md` and `2026-12-23-unnati-four-areas-design.md`. Plans: `docs/superpowers/plans/`.
+Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`, then by `2026-12-23-unnati-reads-my-words-design.md`, `2026-12-23-unnati-four-areas-design.md` and `2026-12-24-unnati-profile-over-time-design.md`. Plans: `docs/superpowers/plans/`.
 
 ## Must stay true
 
@@ -24,6 +24,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - Points, levels, days and the EQ score are worked out from his entries each time and never saved.
 - Good and tough count the same, and how he felt never counts. Private entries count nowhere. A break never takes anything away.
 - A part with nothing to count is left out, not shown as zero.
+- How he changes over time (`src/lib/coach/timeline.ts`) is counted each time too: no stored profile, so a deleted entry is gone from it. With one entry a day, the last two days weigh more than the twelve before (`FADE`).
 - The four areas (`src/lib/coach/areas.ts`) are his own scores. `days` beside them is one fact for the area of his plan, left out if he skips it. No points for them, and neither goes to Gemini: the setup sends only the four scores set there.
 
 **Text boxes**
@@ -52,6 +53,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - A Supabase timer calls the function `remind` every 5 minutes. What is due and what it says is decided in `src/lib/reminders/`, which the app, the function and the tests share.
 - A lock screen is public: a reminder never holds a feeling, a count or a word of his. The function reaches the database only through named SQL functions, and none returns his words.
 - `push_devices` and `reminder_log` are for the server only, so they are not in `src/lib/records.ts`. No device address or key in logs or replies.
+- A reminder waits for a closed browser until the next one is due, at most three hours. A repeat stays on the screen, the first one must not: on a Mac, Chrome needs a second permission for that.
 - `EARLY` (90 minutes) is one number for Today and the reminders. An entry that recent counts as the check-in.
 - Send ordinary push messages, not Declarative Web Push: with that, a tap in Safari loads the page and closes the box he is writing in.
 - "On" in Me means that the database accepted this device. Signing out switches it off.
@@ -62,6 +64,8 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - Every request syncs first and looks once more right before it sends (`useGemini().ask`, `lastLook`), because his No can come from the other device. Never add a wait after that last look.
 - Gemini gets the six fixed requests in `src/lib/coach/asks.ts` and nothing else, at most 40 a day. The server checks each one again and stores nothing. No billing account, ever, without the owner's yes.
 - Nothing waits for Gemini for more than a few seconds, and every place works without it. He never sees an error from it, nor a placeholder like `[Person 1]`.
+- The advice for a day goes by the 14 days before it, today and yesterday apart from the rest. An old problem that has not come up for a week stays out, also if his plan is about it.
+- After a skipped evening the morning asks once more (`use-fresh-card.ts`): it holds the card for 4 seconds at most, and a later answer never changes the card he is reading. Don't ask after each entry: that sends the same words five times a day.
 - On `daily_cards`, `focus` is his and `coach` is Gemini's evening answer. Never write one into the other.
 - What Gemini says never overwrites what he said himself. An answer that comes after he changed, kept or deleted the entry is dropped.
 - What drives him (`src/lib/coach/drives.ts`) is his only after "That's me", and only then goes along with other requests. "Not me" is final for that thought. The app counts, Gemini only finds words.

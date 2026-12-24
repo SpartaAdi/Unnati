@@ -25,6 +25,8 @@ async function open(page: Page, path = "/growth", now = at("08:00")) {
   await page.goto(path);
   await started(page);
 }
+/** The morning card asks for itself, also while Growth is open. */
+const weekly = <T extends { kind: string }>(asked: T[]) => asked.filter((a) => a.kind === "week");
 const week = (page: Page) => region(page, "Your week");
 const saved = (supabase: Supabase, sql: string) => supabase.db.as(ANNA).query(sql);
 
@@ -67,8 +69,8 @@ test("one request for both devices, and Use this changes the plan once", async (
   const askedThere = await gemini(other.context());
   await open(other);
   await expect(week(other)).toContainText(WEEK.noticed);
-  expect([asked.length, askedThere.length]).toEqual([1, 0]);
-  expect(asked[0].lines).toHaveLength(5);
+  expect([weekly(asked).length, weekly(askedThere).length]).toEqual([1, 0]);
+  expect(weekly(asked)[0].lines).toHaveLength(5);
 
   await expect(week(page)).toContainText(CHANGE.how);
   await week(page).getByRole("button", { name: "Use this" }).click();
@@ -156,7 +158,7 @@ test("deleting an entry that was read takes Gemini's part away and keeps the cou
   await page.clock.setSystemTime(at("10:30"));
   await page.clock.runFor(21_000);
   await page.waitForLoadState("networkidle");
-  expect(asked).toHaveLength(1);
+  expect(weekly(asked)).toHaveLength(1);
 });
 
 test("a private entry today hides it", async ({ page, supabase }) => {
@@ -177,13 +179,13 @@ test.describe("when Gemini is down", () => {
     await lastWeek(supabase);
     const asked = await gemini(context, () => ({ status: 502, json: { error: "No answer" } }));
     await open(page);
-    await expect.poll(() => asked.length).toBe(1);
+    await expect.poll(() => weekly(asked).length).toBe(1);
     await expect(week(page)).toContainText("1 good, 4 tough.");
     for (const time of ["08:30", "09:05", "10:10", "11:15", "12:20"]) {
       await page.clock.setSystemTime(at(time));
       await page.clock.runFor(21_000);
       await page.waitForLoadState("networkidle");
     }
-    expect(asked).toHaveLength(3);
+    expect(weekly(asked)).toHaveLength(3);
   });
 });

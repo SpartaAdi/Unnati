@@ -12,16 +12,17 @@ Each plan ends in working, tested software. A plan is written just before it is 
 | **3b. Gemini reads my words** ([plan](2026-12-23-unnati-reads-my-words.md)) | [its own design](../specs/2026-12-23-unnati-reads-my-words-design.md) | Get a reply to what really happened, a focus and practice from the first day, a 30-day plan from your own words, a weekly review, and a page that shows what drives you | Go-ahead for seven columns and one changed database function, later for the reminder function; your verdict on 30 examples |
 | **4. Progress and tools** ([plan](2026-12-23-unnati-progress-and-tools.md)) | 6, 7 | See points, days and an EQ score, take a moment before a meeting, borrow confidence, compare day 1 with day 30, look things up, cover a page, take a copy of everything | Nothing. No new table: all of it is worked out from the entries |
 | **4b. My four areas** ([plan](2026-12-23-unnati-four-areas.md)) | [its own design](../specs/2026-12-23-unnati-four-areas-design.md) | See Health, Relationships, Career and Money from week to week, with one fact beside the score | Nothing. No database change |
+| **4c. Profile over time** | [its own design](../specs/2026-12-24-unnati-profile-over-time-design.md) | Get a morning card made from your last days, see how you change over 14 days and week by week, and get reminders that wait for a closed Mac and come again | Go-ahead to replace the function `remind` once more |
 | **5. Launch** | 6 | Use it on the real address | See below |
 | *Seven days of real use* | | | |
 
-Everything up to plan 4b is built.
+Everything up to plan 4c is built. The changed `remind` is not live yet.
 
 ## Launch
 
 Each step needs the owner's yes. In this order:
 
-1. **Replace the live function `remind`**, so the 10 am reminder names the practice and the 6 pm one asks about it. Done on 23 December 2026, version 2. To go back, deploy the files as they were before commit `82c3d26`.
+1. **Replace the live function `remind`**, so the 10 am reminder names the practice and the 6 pm one asks about it. Done on 23 December 2026, version 2. To go back, deploy the files as they were before commit `82c3d26`. **Once more** for plan 4c, so a reminder waits until the next one is due instead of 30 minutes, and a repeat stays on the screen. To go back, deploy the files as they were before commit `eca6051`.
 2. **Put the new app on the live address.** The old addresses open the new places, and the new worker clears the old app's saved files. On the first start the old app may still show once: close it and open it again.
 3. **Stop the first version's reminders.** One device is still registered there.
 4. **Switch reminders on in the live app on each device**, then remove the preview's rows from `push_devices` (its `origin` tells them apart). To a phone, the preview and the live address are two apps, so every reminder would come twice.

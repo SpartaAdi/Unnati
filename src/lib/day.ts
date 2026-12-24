@@ -104,6 +104,11 @@ export function dateLabel(date: LocalDate): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(at);
 }
 
+/** "14 Dec" */
+export function shortDate(date: LocalDate): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${date}T00:00:00Z`));
+}
+
 export type Part = "morning" | "afternoon" | "evening" | "night";
 export function partOfDay(at: Date, timeZone: string): Part {
   const hour = localMinutes(at, timeZone) / 60;

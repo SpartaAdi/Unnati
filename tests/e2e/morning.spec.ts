@@ -65,6 +65,23 @@ test("a slow answer is not waited for, and never changes the card he is reading"
   await expect(region(page, "For today")).toContainText(ANSWERS.evening.focus);
 });
 
+test("an answer that comes while he is in Growth is on the card when he gets to it", async ({ page, context, supabase }) => {
+  await allow(supabase, YES);
+  await wrote(supabase, { day: "2026-12-21", time: "15:00", note: "They cut me off again", pattern: "unheard" });
+  let answer = () => {};
+  const late = new Promise<void>((done) => (answer = done));
+  const asked = await gemini(context, () => ({ after: late }));
+  await page.clock.install({ time: at("10:00") });
+  await page.goto("/growth");
+  await started(page);
+  await expect.poll(() => evenings(asked).length).toBe(1);
+  await page.clock.runFor(4_100);
+  answer();
+  await expect.poll(() => supabase.db.as(ANNA).query("select 1 from daily_cards where coach is not null")).toHaveLength(1);
+  await page.getByRole("link", { name: "Today" }).filter({ visible: true }).click();
+  await expect(morning(page)).toContainText(ANSWERS.evening.focus);
+});
+
 test("what he wrote after closing the day is read too", async ({ page, context, supabase }) => {
   await allow(supabase, YES);
   const id = await wrote(supabase, { day: "2026-12-21", time: "15:00", note: "They cut me off again", pattern: "unheard" });
