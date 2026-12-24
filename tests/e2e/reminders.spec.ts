@@ -57,7 +57,8 @@ test("repeats are off until he asks for them", async ({ page, supabase }) => {
   await again.selectOption("Don't remind me again");
   await expect
     .poll(() => supabase.db.as(ANNA).query(settings))
-    .toEqual([{ slot_times: null, repeat_minutes: null, repeat_count: null }]);
+    // The count stays. It says that he chose, so nothing switches repeats on again by itself.
+    .toEqual([{ slot_times: null, repeat_minutes: null, repeat_count: 2 }]);
 });
 
 test("nothing can be changed before it can be saved", async ({ browser, baseURL }) => {

@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FIELD } from "@/components/ui/field";
-import { useSession, useSettings } from "@/lib/data-provider";
-import { type DeviceState, deviceState, onDeviceChange, sendOne, turnOff, turnOn } from "@/lib/reminders/device";
+import { useSession, useSettings, useStore } from "@/lib/data-provider";
+import { type DeviceState, deviceState, onDeviceChange, onlyWhileOpen, sendOne, turnOff, turnOn } from "@/lib/reminders/device";
 import { fromClock, type Times, timesProblem, toClock } from "@/lib/reminders/slots";
 
 const NAMES = ["First", "Second", "Third", "Evening"];
 const AGAIN = [5, 10, 15] as const;
+/** From the start: a reminder that he misses comes again. */
+const USUAL = { repeat_minutes: 10, repeat_count: 2 } as const;
 
 /** Saves as soon as the four times make sense. Until then it keeps what he typed and says what is wrong. */
 function TimeFields() {
@@ -64,7 +66,8 @@ function Repeats() {
           value={repeatMinutes ?? 0}
           onChange={(e) => {
             const minutes = AGAIN.find((m) => m === Number(e.target.value)) ?? null;
-            void change({ repeat_minutes: minutes, repeat_count: minutes && repeatCount });
+            // The count is saved also with "Don't remind me again". It says that he has chosen.
+            void change({ repeat_minutes: minutes, repeat_count: repeatCount });
           }}
           className={FIELD}
         >
@@ -104,6 +107,9 @@ const WHY_NOT: Partial<Record<DeviceState, string>> = {
 };
 
 function ThisDevice() {
+  const { refresh } = useSession();
+  const { all } = useStore();
+  const { change } = useSettings();
   const [state, setState] = useState<DeviceState | null>(null);
   const [said, setSaid] = useState("");
   const [sending, setSending] = useState(false);
@@ -133,7 +139,13 @@ function ThisDevice() {
     const now = await turnOn();
     if (now === "failed") return setSaid("Couldn't switch it on. Check your connection and try again.");
     setState(now);
-    if (now === "on") await send();
+    if (now !== "on") return;
+    // Only when it is sure that he has not chosen, here or on another device.
+    const usual = refresh().then((fresh) => {
+      const saved = all("app_settings")[0];
+      if (fresh && !saved?.repeat_minutes && !saved?.repeat_count) return change(USUAL);
+    });
+    await Promise.all([send(), usual]);
   }
 
   if (!state) return null;
@@ -157,6 +169,12 @@ function ThisDevice() {
               Turn off
             </Button>
           </div>
+          {onlyWhileOpen() && (
+            <p className="text-[15px] text-muted">
+              Here they come only while this browser is running. To get them with everything closed, open Unnati in Safari, choose
+              File, then Add to Dock, and switch reminders on there. Then turn them off here.
+            </p>
+          )}
         </>
       )}
       {WHY_NOT[state] && <p>{WHY_NOT[state]}</p>}

@@ -187,14 +187,14 @@ export const ANSWERS: Answer[] = [
   {
     id: "reminder-times",
     ask: "How do I change my reminder times?",
-    answer: "In Me, under Reminders. You set three check-ins and the evening, and if you want a second nudge.",
-    also: "reminders notification notifications clock set again nudge",
+    answer: "In Me, under Reminders. You set three check-ins and the evening, and how often a missed one comes again.",
+    also: "reminders notification notifications clock set again nudge repeat alarm",
   },
   {
     id: "reminder-missing",
     ask: "Why did a reminder not come?",
-    answer: "It is skipped if you wrote in the 90 minutes before. If not, check that Me says On for this device.",
-    also: "reminders notification notifications coming missing late skipped arrive",
+    answer: "It is skipped if you wrote in the 90 minutes before. If not, check that Me says On for this device. On a Mac, Chrome has to be running. In Safari, choose File, then Add to Dock: there they come with everything closed.",
+    also: "reminders notification notifications coming missing late skipped arrive mac chrome closed dock",
   },
   {
     id: "reminder-iphone",

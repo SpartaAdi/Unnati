@@ -1,6 +1,6 @@
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { DEFAULT_TIME_ZONE, isTimeZone, type LocalDate } from "../day.ts";
-import { dueReminder } from "./due.ts";
+import { dueReminder, lastsSeconds } from "./due.ts";
 import { practiceOn, type PushMessage, reminderMessage, testMessage } from "./message.ts";
 import { slotTimes } from "./slots.ts";
 
@@ -43,8 +43,8 @@ type Outcome = "sent" | "gone" | "failed";
 
 /** Whom Apple and Google can look up if something is wrong. A web address, so that his email stays private. */
 const CONTACT = "https://unnati-rouge.vercel.app";
-/** A phone that is off for longer than this does not get the reminder late. */
-const LASTS_SECONDS = 30 * 60;
+/** A test is for now, not for later. */
+const TEST_LASTS_SECONDS = 5 * 60;
 const PATIENCE_MS = 10_000;
 
 const CORS = {
@@ -84,7 +84,7 @@ async function runTest(token: string, endpoint: string | null, env: Env): Promis
   const { id } = (await who.json()) as { id: string };
   const people = await rpc<Person[]>(env, "reminder_facts");
   const device = people.find((p) => p.user_id === id)?.devices.find((d) => d.endpoint === endpoint);
-  const outcome = device ? await deliver(device, testMessage, await signingPair(env), env) : "gone";
+  const outcome = device ? await deliver(device, testMessage, TEST_LASTS_SECONDS, await signingPair(env), env) : "gone";
   // The app then asks the phone for a new address.
   if (outcome === "gone") return reply(410, { error: "Unknown device" });
   return reply(200, { sent: outcome === "sent" ? 1 : 0 });
@@ -99,9 +99,11 @@ async function endpointIn(request: Request): Promise<string | null> {
 /** Sends what is due for one person. Returns how many devices got it. */
 async function remind(person: Person, pair: Pair, env: Env): Promise<number> {
   const times = slotTimes(person.slot_times);
+  const now = env.now();
+  const timeZone = person.time_zone && isTimeZone(person.time_zone) ? person.time_zone : DEFAULT_TIME_ZONE;
   const due = dueReminder({
-    now: env.now(),
-    timeZone: person.time_zone && isTimeZone(person.time_zone) ? person.time_zone : DEFAULT_TIME_ZONE,
+    now,
+    timeZone,
     times,
     repeat: person.repeat_minutes ? { minutes: person.repeat_minutes, count: person.repeat_count ?? 1 } : null,
     lastWrote: person.last_wrote ? new Date(person.last_wrote) : null,
@@ -111,17 +113,18 @@ async function remind(person: Person, pair: Pair, env: Env): Promise<number> {
   const claim = { user_id: person.user_id, local_date: due.date, slot: due.slot, attempt: due.attempt };
   // The database lets only one caller through, so overlapping runs can't both send.
   if (!(await rpc<boolean>(env, "claim_reminder", claim))) return 0;
-  const message = reminderMessage(due.slot, times, practiceOn(due.date, person.practices));
-  const outcomes = await Promise.all(person.devices.map((device) => deliver(device, message, pair, env)));
+  const message = reminderMessage(due.slot, times, practiceOn(due.date, person.practices), due.attempt);
+  const lasts = lastsSeconds({ now, timeZone, times, slot: due.slot });
+  const outcomes = await Promise.all(person.devices.map((device) => deliver(device, message, lasts, pair, env)));
   const sent = outcomes.filter((o) => o === "sent").length;
   if (!sent && outcomes.includes("failed")) await rpc(env, "release_reminder", claim); // the next run tries again
   return sent;
 }
 
-async function deliver(device: Device, message: PushMessage, pair: Pair, env: Env): Promise<Outcome> {
+async function deliver(device: Device, message: PushMessage, ttl: number, pair: Pair, env: Env): Promise<Outcome> {
   try {
     const { method, headers, body } = await buildPushPayload(
-      { data: JSON.stringify(message), options: { ttl: LASTS_SECONDS, topic: "unnati", urgency: "normal" } },
+      { data: JSON.stringify(message), options: { ttl, topic: "unnati", urgency: "high" } },
       { endpoint: device.endpoint, expirationTime: null, keys: { p256dh: device.p256dh, auth: device.auth } },
       { subject: CONTACT, ...pair },
     );

@@ -36,7 +36,7 @@ self.addEventListener("notificationclick", (event) => {
 const DOORS = ["/pulse", "/today"];
 
 async function remind(data) {
-  const { title = "Unnati", body = "", open } = read(data);
+  const { title = "Unnati", body = "", open, stay } = read(data);
   // iPhone would keep the older banner next to the new one. If this fails, the new one still comes.
   const older = await self.registration.getNotifications().catch(() => []);
   older.forEach((banner) => banner.close());
@@ -45,6 +45,7 @@ async function remind(data) {
     lang: "en",
     tag: "unnati",
     renotify: true,
+    requireInteraction: stay === true,
     icon: "/icons/icon-192.png",
     data: { path: DOORS.includes(open) ? open : "/today" },
   });

@@ -80,6 +80,58 @@ test("switching on saves the device, sends one to look at, and stays on", async 
   expect(supabase.pushes).toEqual([PHONE, PHONE]);
 });
 
+const repeats = (supabase: { db: { as(user: string): { query(sql: string): Promise<unknown[]> } } }) =>
+  supabase.db.as(ANNA).query("select repeat_minutes, repeat_count from app_settings");
+
+test("switching on also switches repeats on, where he can see and change them", async ({ page, supabase }) => {
+  await pretend(page);
+  await page.goto("/me");
+  await turnOnButton(page).click();
+  await expect(section(page).getByLabel("If I miss one")).toHaveValue("10");
+  await expect(section(page).getByLabel("How often")).toHaveValue("2");
+  await expect.poll(() => repeats(supabase)).toEqual([{ repeat_minutes: 10, repeat_count: 2 }]);
+});
+
+test("repeats that he switched off stay off", async ({ page, supabase, otherDevice }) => {
+  const other = await otherDevice();
+  await other.goto("/me");
+  await section(other).getByLabel("If I miss one").selectOption("Again after 5 minutes");
+  await section(other).getByLabel("If I miss one").selectOption("Don't remind me again");
+  await expect.poll(() => repeats(supabase)).toEqual([{ repeat_minutes: null, repeat_count: 1 }]);
+  await pretend(page);
+  await page.goto("/me");
+  await turnOnButton(page).click();
+  await expect(section(page).getByText("Sent.")).toBeVisible();
+  await expect(section(page).getByLabel("If I miss one")).toHaveValue("0");
+  await page.waitForLoadState("networkidle");
+  expect(await repeats(supabase)).toEqual([{ repeat_minutes: null, repeat_count: 1 }]);
+});
+
+const as = (page: Page, userAgent: string) =>
+  page.addInitScript((userAgent) => Object.defineProperty(navigator, "userAgent", { get: () => userAgent }), userAgent);
+const CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36";
+const SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
+
+test("Chrome on a Mac says that it has to be open, and what works without it", async ({ page }, info) => {
+  test.skip(info.project.name.startsWith("iphone"), "a Mac has no touch screen");
+  await pretend(page);
+  await as(page, CHROME);
+  await page.goto("/me");
+  const hint = section(page).getByText(/Add to Dock/);
+  await expect(hint).toHaveCount(0);
+  await turnOnButton(page).click();
+  await expect(hint).toBeVisible();
+});
+
+test("Safari on a Mac needs no such hint", async ({ page }) => {
+  await pretend(page);
+  await as(page, SAFARI);
+  await page.goto("/me");
+  await turnOnButton(page).click();
+  await expect(on(page)).toBeVisible();
+  await expect(section(page).getByText(/Add to Dock/)).toHaveCount(0);
+});
+
 test("one test message at a time, however often he presses", async ({ page, supabase }) => {
   await pretend(page);
   await page.goto("/me");

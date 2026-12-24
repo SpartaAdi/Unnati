@@ -137,6 +137,10 @@ function toText(bytes: ArrayBuffer | null): string {
 const isIPhone = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
+/** Safari's reminders come through macOS itself. Every other browser on a Mac gets them only while it runs. */
+export const onlyWhileOpen = (): boolean =>
+  /Macintosh/.test(navigator.userAgent) && !isIPhone() && /Chrom|Firefox/.test(navigator.userAgent);
+
 function label(): string {
   if (isIPhone()) return /iPhone/.test(navigator.userAgent) ? "iPhone" : "iPad";
   return /Macintosh|Android|Windows/.exec(navigator.userAgent)?.[0].replace("Macintosh", "Mac") ?? "Other";

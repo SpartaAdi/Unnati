@@ -94,7 +94,7 @@ describe("the timer", () => {
     expect(sent.map((s) => s.endpoint).sort()).toEqual([mac.endpoint, phone.endpoint].sort());
     for (const { message, headers } of sent) {
       expect(message).toEqual({ title: "Mood Check", body: "How is it going so far?", open: "/pulse" });
-      expect([headers.get("ttl"), headers.get("topic"), headers.get("urgency")]).toEqual(["1800", "unnati", "normal"]);
+      expect([headers.get("ttl"), headers.get("topic"), headers.get("urgency")]).toEqual(["10800", "unnati", "high"]);
       const claims = JSON.parse(Buffer.from(/t=[^.]+\.([^.]+)/.exec(headers.get("authorization")!)![1], "base64url").toString());
       expect(claims.sub).toBe("https://unnati-rouge.vercel.app");
     }
@@ -132,6 +132,15 @@ describe("the timer", () => {
     await card(DAY, "thank", true);
     await timer("18:00");
     expect(sent[0].message).toMatchObject({ body: "How has it been since 2?", open: "/pulse" });
+  });
+
+  it("only a repeat stays on the screen", async () => {
+    await register(ANNA, phone);
+    await supabase.db
+      .as(ANNA)
+      .query("insert into app_settings (id, local_date, repeat_minutes, repeat_count) values (gen_random_uuid(), $1, 10, 2)", [DAY]);
+    for (const time of ["10:00", "10:10", "10:20", "10:30"]) await timer(time);
+    expect(sent.map((s) => (s.message as { stay?: true }).stay)).toEqual([undefined, true, true]);
   });
 
   it("sends nothing when nothing is due", async () => {

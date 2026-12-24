@@ -40,9 +40,12 @@ async function phone(page: Page, context: BrowserContext, path = "/today") {
       const { registration } = self as unknown as WorkerScope;
       return (await registration.getNotifications()).map((n) => `${n.title}: ${n.body}`);
     });
+  const stays = () =>
+    worker.evaluate(async () => (await (self as unknown as WorkerScope).registration.getNotifications()).map((n) => n.requireInteraction));
   return {
     worker,
     shown,
+    stays,
     async push(data: unknown) {
       const before = await shown();
       const text = typeof data === "string" ? data : JSON.stringify(data);
@@ -71,6 +74,21 @@ test("a new reminder takes the place of the old one", async ({ page, context }) 
   expect(await shown()).toEqual(["Mood Check: How is it going so far?"]);
   await push(LATER);
   expect(await shown()).toEqual(["Mood Check: How has it been since 10?"]);
+});
+
+test("a reminder comes while no window of the app is open", async ({ page, context }) => {
+  const { push, shown } = await phone(page, context);
+  await page.goto("about:blank");
+  await push(CHECK);
+  expect(await shown()).toEqual(["Mood Check: How is it going so far?"]);
+});
+
+test("the first one goes by itself, a repeat stays until he touches it", async ({ page, context }) => {
+  const { push, stays } = await phone(page, context);
+  await push(CHECK);
+  expect(await stays()).toEqual([false]);
+  await push({ ...LATER, stay: true });
+  expect(await stays()).toEqual([true]);
 });
 
 test("a tap opens the box in the open app, without loading it again", async ({ page, context }) => {

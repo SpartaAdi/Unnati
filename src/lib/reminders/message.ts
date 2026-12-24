@@ -11,6 +11,11 @@ export interface PushMessage {
   body: string;
   /** Where a tap goes. */
   open: "/pulse" | "/today";
+  /**
+   * It stays on the screen until he touches it. Only a repeat does: for this kind Chrome on a Mac needs a second
+   * permission, and without it nothing shows at all. The first one must not depend on that.
+   */
+  stay?: true;
 }
 
 interface Todays {
@@ -27,7 +32,11 @@ export function practiceOn(
 }
 
 /** Anyone can see a lock screen, so there is never a feeling or a word of his in here. */
-export function reminderMessage(slot: Slot, times: Times, practice: Todays | null): PushMessage {
+export function reminderMessage(slot: Slot, times: Times, practice: Todays | null, attempt = 0): PushMessage {
+  return { ...first(slot, times, practice), ...(attempt > 0 && { stay: true }) };
+}
+
+function first(slot: Slot, times: Times, practice: Todays | null): PushMessage {
   if (slot === EVENING_SLOT) return { title: "Close the day", body: "A few minutes, then rest.", open: "/today" };
   if (practice && !practice.done && slot !== 1) {
     const line = PRACTICES[practice.key];

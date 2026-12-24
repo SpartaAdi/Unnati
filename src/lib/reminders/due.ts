@@ -11,6 +11,15 @@ export interface Due {
 /** After this it is too late to be useful. */
 const LATE = 30;
 const MINUTE = 60_000;
+/** A Mac may sleep, or its browser may be closed. Then it comes later, up to this many minutes. */
+const LONGEST = 180;
+const MIDNIGHT = 24 * 60;
+
+/** How long Apple or Google keeps one for a device it can't reach: until the next one, or the end of the day. */
+export function lastsSeconds(p: { now: Date; timeZone: string; times: Times; slot: Slot }): number {
+  const left = (p.times[p.slot + 1] ?? MIDNIGHT) - localMinutes(p.now, p.timeZone);
+  return Math.min(LONGEST, left) * 60;
+}
 
 export function dueReminder(p: {
   now: Date;
