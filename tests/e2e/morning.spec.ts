@@ -163,3 +163,80 @@ test("the evening's Remember does not change while he looks at it", async ({ pag
   await expect.poll(() => supabase.db.as(ANNA).query("select 1 from daily_cards where coach is not null")).toHaveLength(1);
   await expect(page.getByRole("dialog")).toContainText(own);
 });
+
+test("advice from the version before keeps the app's own Feel and Remember, and is asked for once more", async ({ page, context, supabase }) => {
+  const id = await wrote(supabase, { day: "2026-12-21", time: "15:00", note: "They cut me off again", pattern: "unheard" });
+  const { feel: _, remember: __, ...old } = ANSWERS.evening as unknown as Record<string, unknown>;
+  await supabase.db
+    .as(ANNA)
+    .query("insert into daily_cards (id, local_date, coach) values (gen_random_uuid(), $1, $2)", [TODAY, JSON.stringify({ ...old, focus: "From before", read: [id] })]);
+  const asked = await gemini(context);
+  await open(page);
+  await expect(morning(page)).toContainText("From before");
+  await expect(morning(page)).toContainText("RememberMy job is to be clear. They can decide.");
+  await expect(morning(page)).toContainText("FeelGrounded");
+  await allow(supabase, YES);
+  await page.reload();
+  await expect(morning(page)).toContainText(ANSWERS.evening.focus);
+  expect(evenings(asked)).toHaveLength(1);
+});
+
+test("what he writes after midnight counts for that morning", async ({ page, context, supabase }) => {
+  await allow(supabase, YES);
+  await wrote(supabase, { day: "2026-12-21", time: "15:00", note: "They cut me off again", pattern: "unheard" });
+  await wrote(supabase, { day: TODAY, time: "00:40", note: "Can't sleep, it keeps replaying", pattern: "replaying" });
+  const asked = await gemini(context);
+  await open(page);
+  await expect(morning(page)).toContainText("From 2 entries yesterday.");
+  expect(evenings(asked)[0].lines.map((l) => [l.when, l.text])).toEqual([
+    ["today, night", "Can't sleep, it keeps replaying"],
+    ["today, afternoon", "They cut me off again"],
+  ]);
+});
+
+test.describe("an app that stays open", () => {
+  test.use({ expectedErrors: [FAILED_REQUEST] });
+
+  test("tries again by itself, and shows the answer once he has looked away", async ({ page, context, supabase }) => {
+    await allow(supabase, YES);
+    await wrote(supabase, { day: "2026-12-21", time: "15:00", note: "They cut me off again", pattern: "unheard" });
+    let works = false;
+    const asked = await gemini(context, () => (works ? {} : { status: 502, json: { error: "No answer" } }));
+    await open(page);
+    await expect(morning(page)).toContainText("let me finish this point");
+    await expect.poll(() => evenings(asked).length).toBe(1);
+    works = true;
+    await page.clock.setSystemTime(at("10:11"));
+    await page.clock.runFor(16_000);
+    await expect.poll(() => supabase.db.as(ANNA).query("select 1 from daily_cards where coach is not null")).toHaveLength(1);
+    await expect(morning(page)).toContainText("let me finish this point"); // he is reading it
+    const tab = (name: string) => page.getByRole("link", { name }).filter({ visible: true });
+    await tab("Growth").click();
+    await tab("Today").click();
+    await expect(morning(page)).toContainText(ANSWERS.evening.focus);
+    expect(evenings(asked)).toHaveLength(2);
+  });
+});
+
+test("nothing is asked while the app is not on the screen", async ({ page, context, supabase }) => {
+  await allow(supabase, YES);
+  await wrote(supabase, { day: "2026-12-21", time: "15:00", note: "They cut me off again", pattern: "unheard" });
+  const asked = await gemini(context);
+  await page.addInitScript(() => {
+    let state = "hidden";
+    Object.defineProperty(document, "visibilityState", { get: () => state });
+    Object.assign(window, {
+      show() {
+        state = "visible";
+        document.dispatchEvent(new Event("visibilitychange"));
+      },
+    });
+  });
+  await open(page, "05:00");
+  await page.waitForLoadState("networkidle");
+  expect(evenings(asked)).toHaveLength(0);
+  await page.clock.setSystemTime(at("08:00"));
+  await page.evaluate(() => (window as unknown as { show(): void }).show());
+  await expect(morning(page)).toContainText(ANSWERS.evening.focus);
+  expect(evenings(asked)).toHaveLength(1);
+});

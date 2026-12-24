@@ -1,5 +1,5 @@
 /** What of his entries goes into a request. Everything that must never be sent stops here. */
-import { addDays, type LocalDate, partOfDay } from "../day";
+import { addDays, eveningDate, type LocalDate, localDate, partOfDay } from "../day";
 import type { RecordOf } from "../records";
 import type { AskOf, Known, Line, Told } from "./asks";
 import { digest, staysHere } from "./digest";
@@ -72,13 +72,16 @@ const safeThoughts = (thoughts: { pattern: Pattern; thought: string }[], most: n
 
 /** From longer ago it says little about now. */
 const FRESH_DAYS = 28;
-/** Gemini's own words about his last week, as long as everything they came from may still be sent. */
+/**
+ * Gemini's own words about his last week, as long as everything they came from may still be sent. They can speak of
+ * a belief, so they wait until he has said "That's me" to every one of that week.
+ */
 function noticedIn(all: Material, date: LocalDate): string | null {
   const from = addDays(date, 1 - FRESH_DAYS);
   const found = all.profiles
     .filter((p) => p.local_date >= from && p.local_date <= date)
     .sort((a, b) => b.local_date.localeCompare(a.local_date))
-    .find(({ week }) => week?.noticed?.trim() && week.read?.length && week.read.every((id) => textOf(id, all) !== null));
+    .find(({ week, beliefs }) => week?.noticed?.trim() && week.read?.length && week.read.every((id) => textOf(id, all) !== null) && (beliefs ?? []).every((b) => b.mine));
   const said = found?.week?.noticed ?? null;
   return said && !soundsUnsafe(said) ? said : null;
 }
@@ -99,7 +102,7 @@ function known(all: Material, date: LocalDate): Known {
       .map(({ pattern, way }) => ({ pattern, way })),
     practice: card?.practice ? { key: card.practice, done: card.practice_done } : null,
     mine: safeThoughts(confirmed(all.profiles), 3),
-    noticed: noticedIn(all, date),
+    noticed: null,
   };
 }
 
@@ -162,13 +165,24 @@ function linesOf(all: Material, date: LocalDate, days: number, room = ROOM): { l
   return { lines, read };
 }
 
-/** The entries that the advice for the day after `date` goes by. */
-export const eveningRead = (all: Material, date: LocalDate): string[] => linesOf(all, date, WINDOW).read;
+/** For the advice, a night belongs to the evening before it: what he writes at 1 am is his newest word, not tomorrow's. */
+export const byEvening = (checks: Check[], timeZone: string): Check[] =>
+  checks.map((c) => {
+    const at = new Date(c.created_at);
+    return localDate(at, timeZone) === c.local_date ? { ...c, local_date: eveningDate(at, timeZone) } : c;
+  });
+const evenings = (all: Material): Material => ({ ...all, checks: byEvening(all.checks, all.timeZone) });
 
-export function eveningAsk(all: Material, date: LocalDate): Made<"evening"> | null {
+/** The entries that the advice for the day after `date` goes by. */
+export const eveningRead = (all: Material, date: LocalDate): string[] => linesOf(evenings(all), date, WINDOW).read;
+
+export function eveningAsk(saved: Material, date: LocalDate): Made<"evening"> | null {
+  const all = evenings(saved);
   const { lines, read } = linesOf(all, date, WINDOW);
   if (!lines.length) return null;
-  return { ask: { kind: "evening", lines: lines.map(({ about: _, ...line }) => line), known: known(all, date) }, read };
+  // The only request that is made anew right before it goes, so only here can such a text not be outdated.
+  const noticed = noticedIn(all, date);
+  return { ask: { kind: "evening", lines: lines.map(({ about: _, ...line }) => line), known: { ...known(all, date), noticed } }, read };
 }
 
 const LEAST = 3;

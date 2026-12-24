@@ -134,13 +134,14 @@ describe("the timer", () => {
     expect(sent[0].message).toMatchObject({ body: "How has it been since 2?", open: "/pulse" });
   });
 
-  it("only a repeat stays on the screen", async () => {
+  it("a repeat is the same message: with the browser closed only the newest one arrives, so it must show anywhere", async () => {
     await register(ANNA, phone);
     await supabase.db
       .as(ANNA)
       .query("insert into app_settings (id, local_date, repeat_minutes, repeat_count) values (gen_random_uuid(), $1, 10, 2)", [DAY]);
     for (const time of ["10:00", "10:10", "10:20", "10:30"]) await timer(time);
-    expect(sent.map((s) => (s.message as { stay?: true }).stay)).toEqual([undefined, true, true]);
+    expect(new Set(sent.map((s) => JSON.stringify(s.message))).size).toBe(1);
+    expect(Object.keys(sent[0].message as object).sort()).toEqual(["body", "open", "title"]);
   });
 
   it("sends nothing when nothing is due", async () => {

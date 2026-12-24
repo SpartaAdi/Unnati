@@ -83,12 +83,10 @@ test("a reminder comes while no window of the app is open", async ({ page, conte
   expect(await shown()).toEqual(["Mood Check: How is it going so far?"]);
 });
 
-test("the first one goes by itself, a repeat stays until he touches it", async ({ page, context }) => {
+test("every reminder is the ordinary kind, which needs no second permission in Chrome on a Mac", async ({ page, context }) => {
   const { push, stays } = await phone(page, context);
-  await push(CHECK);
+  await push({ ...CHECK, stay: true });
   expect(await stays()).toEqual([false]);
-  await push({ ...LATER, stay: true });
-  expect(await stays()).toEqual([true]);
 });
 
 test("a tap opens the box in the open app, without loading it again", async ({ page, context }) => {

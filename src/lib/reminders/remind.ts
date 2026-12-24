@@ -113,7 +113,7 @@ async function remind(person: Person, pair: Pair, env: Env): Promise<number> {
   const claim = { user_id: person.user_id, local_date: due.date, slot: due.slot, attempt: due.attempt };
   // The database lets only one caller through, so overlapping runs can't both send.
   if (!(await rpc<boolean>(env, "claim_reminder", claim))) return 0;
-  const message = reminderMessage(due.slot, times, practiceOn(due.date, person.practices), due.attempt);
+  const message = reminderMessage(due.slot, times, practiceOn(due.date, person.practices));
   const lasts = lastsSeconds({ now, timeZone, times, slot: due.slot });
   const outcomes = await Promise.all(person.devices.map((device) => deliver(device, message, lasts, pair, env)));
   const sent = outcomes.filter((o) => o === "sent").length;

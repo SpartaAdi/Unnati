@@ -128,9 +128,33 @@ describe("the evening and the week", () => {
     expect(noticed({ profiles: [last], since: SINCE })).toBeNull();
     // Then the one before it still counts, if everything behind that one is there.
     expect(noticed({ profiles: [week("2026-12-13", "Older", [old.id]), week("2026-12-20", "Gone", ["id-gone"])] })).toBe("Older");
+    // It can speak of a belief, and a belief goes along only after "That's me".
+    const about = (...mine: (boolean | undefined)[]) =>
+      noticed({ profiles: [{ ...last, beliefs: mine.map((m) => ({ pattern: "unheard", thought: "They think less of me.", mine: m })) } as unknown as typeof last] });
+    expect(about()).toBe("It is the long meetings.");
+    expect(about(true, true)).toBe("It is the long meetings.");
+    expect(about(true, false)).toBeNull();
+    expect(about(undefined)).toBeNull();
     // From long ago it says little about now.
     expect(noticed({ profiles: [week("2026-11-08", "Long ago", [old.id])] })).toBeNull();
     expect(noticed({ profiles: [week("2026-12-20", "I want to end my life", [old.id])] })).toBeNull();
+  });
+  it("are the only ones that bring it: a reply to one entry looks once more at that entry alone", () => {
+    const week = { id: "w", local_date: "2026-12-20", beliefs: null, interview: null, week: { noticed: "It is the long meetings.", read: [before.id] } };
+    const now = all({ checks: [before, morning], ...early, profiles: [week as unknown as Material["profiles"][number]] });
+    expect(eveningAsk(now, DAY)!.ask.known.noticed).toBe("It is the long meetings.");
+    expect(toughAsk(morning, now, DAY)!.ask.known.noticed).toBeNull();
+    expect(weekAsk(now, DAY)?.ask.known.noticed ?? null).toBeNull();
+  });
+  it("take what he wrote after midnight as part of the evening before", () => {
+    const late = at("2026-12-22", "00:40", "Can't sleep");
+    const early = at("2026-12-22", "06:10", "Up early");
+    const made = eveningAsk(all({ checks: [morning, late, early] }), DAY)!;
+    expect(made.ask.lines.map((l) => [l.when, l.text])).toEqual([["today, night", "Can't sleep"], ["today, morning", morning.note]]);
+    expect(made.ask.known.digest.lately.tough).toBe(2);
+    expect(eveningRead(all({ checks: [morning, late, early] }), DAY)).toEqual(made.read);
+    // The next evening it is a day old, not today's.
+    expect(eveningAsk(all({ checks: [late, early] }), "2026-12-22")!.ask.lines.map((l) => l.when)).toEqual(["today, morning", "yesterday, night"]);
   });
   it("carry how it went, but only with an entry that goes", () => {
     const situations = [

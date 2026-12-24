@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTab } from "@/components/shell/tab-context";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -8,6 +8,7 @@ import { Line } from "@/components/ui/line";
 import { LongText } from "@/components/ui/long-text";
 import { PRACTICES } from "@/lib/coach/practices";
 import type { LocalDate } from "@/lib/day";
+import { useVisible } from "@/lib/use-visible";
 import { useCard, useDidIt } from "./use-card";
 import type { useFreshCard } from "./use-fresh-card";
 
@@ -20,22 +21,36 @@ export const PRESS =
 const LINES = "flex flex-col text-[17px] leading-snug";
 
 /** In the morning, once: also how to feel and what to remember. */
+const GLANCE_MS = 3_000;
+
 export function MorningCard({ date, fresh, onDone }: { date: LocalDate; fresh: ReturnType<typeof useFreshCard>; onDone(): void }) {
   const now = useCard(date);
-  // An answer that comes too late waits for "For today". Nothing changes while he reads.
-  const [kept, keep] = useState<Pick<typeof now, "card" | "practice"> | null>(null);
   const { tab } = useTab();
-  if (fresh === "late" && tab === "today" && !kept) keep({ card: now.card, practice: now.practice });
+  const looking = useVisible() && tab === "today";
+  const [seen, setSeen] = useState(false);
+  const [kept, keep] = useState<Pick<typeof now, "card" | "practice"> | null>(null);
+  const reading = fresh === "reading" && !seen;
+  // While he reads, no answer changes the card under his eyes. It is there when he comes back, or in "For today".
+  if (looking && fresh && !reading && !kept) keep({ card: now.card, practice: now.practice });
+  if (!looking && seen) setSeen(false);
+  if (!looking && kept) keep(null);
+  // A glance is not reading yet: right after opening, the first sync can still bring entries from the other device.
+  const shown = looking && !reading;
+  useEffect(() => {
+    if (!shown) return;
+    const timer = setTimeout(() => setSeen(true), GLANCE_MS);
+    return () => clearTimeout(timer);
+  }, [shown]);
   const { card, practice } = kept ?? now;
   return (
     <section aria-labelledby="morning-card" className="rounded-[28px] border border-ink/10 px-6 py-5 lg:p-8">
       <h2 id="morning-card" className="text-2xl font-semibold leading-tight">
         Good morning
       </h2>
-      <p role="status" className={fresh === "reading" ? "mt-4 min-h-60 text-muted" : "sr-only"}>
-        {fresh === "reading" && "Reading your last days…"}
+      <p role="status" className={reading ? "mt-4 min-h-60 text-muted" : "sr-only"}>
+        {reading && "Reading your last days…"}
       </p>
-      {fresh !== "reading" && <Morning card={card} practice={practice} onDone={onDone} />}
+      {!reading && <Morning card={card} practice={practice} onDone={onDone} />}
     </section>
   );
 }

@@ -22,7 +22,7 @@ Everything up to plan 4c is built. The changed `remind` is not live yet.
 
 Each step needs the owner's yes. In this order:
 
-1. **Replace the live function `remind`**, so the 10 am reminder names the practice and the 6 pm one asks about it. Done on 23 December 2026, version 2. To go back, deploy the files as they were before commit `82c3d26`. **Once more** for plan 4c, so a reminder waits until the next one is due instead of 30 minutes, and a repeat stays on the screen. To go back, deploy the files as they were before commit `eca6051`.
+1. **Replace the live function `remind`**, so the 10 am reminder names the practice and the 6 pm one asks about it. Done on 23 December 2026, version 2. To go back, deploy the files as they were before commit `82c3d26`. **Once more** for plan 4c, so a reminder waits until the next one is due instead of 30 minutes. To go back, deploy the files as they were before commit `eca6051`.
 2. **Put the new app on the live address.** The old addresses open the new places, and the new worker clears the old app's saved files. On the first start the old app may still show once: close it and open it again.
 3. **Stop the first version's reminders.** One device is still registered there.
 4. **Switch reminders on in the live app on each device**, then remove the preview's rows from `push_devices` (its `origin` tells them apart). To a phone, the preview and the live address are two apps, so every reminder would come twice.

@@ -35,7 +35,7 @@ test("shows today, 14 days, what moves, and week by week", async ({ page, supaba
   const part = changing(page);
   await expect(part.locator("[data-day-said]")).toHaveText("Today: 1 good, 1 tough. Frustrated, Calm.");
   await expect(part.getByRole("table", { name: "14 days" }).getByRole("row")).toHaveCount(15);
-  await expect(part.getByRole("row", { name: "Monday 14 December" })).toHaveText(/Monday 14 December\s*0\s*2/);
+  await expect(part.getByRole("row", { name: "Monday 14 December" })).toHaveText(/Monday 14 December\s*0\s*2\s*Frustrated/);
   await expect(part).toContainText("More latelyNot heard 3 times in 7 days, was 0");
   await expect(part).toContainText("Less latelyReplaying 0 times in 7 days, was 3");
   await expect(part).toContainText("Met calmlyOnce in two weeks");
@@ -45,6 +45,7 @@ test("shows today, 14 days, what moves, and week by week", async ({ page, supaba
   await weeks.getByRole("button", { name: /14 Dec to 20 Dec/ }).click();
   await expect(part).toContainText("It replays most after calls with the client.");
   await expect(weeks.getByRole("button")).toHaveCount(1); // the others have nothing more to show
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
 test("a touch on a day says what it was", async ({ page, supabase }) => {
@@ -59,6 +60,20 @@ test("a touch on a day says what it was", async ({ page, supabase }) => {
   await expect(said).toHaveText("Friday 11 December: 0 good, 1 tough. Frustrated.");
   await chart.click({ position: { x: box.width - 3, y: 10 } });
   await expect(said).toHaveText("Today: 0 good, 1 tough. Frustrated.");
+});
+
+test("the keyboard picks a day too", async ({ page, supabase }) => {
+  await wrote(supabase, { day: "2026-12-24", time: "11:00", note: "Hard", pattern: "unheard" });
+  await wrote(supabase, { day: "2026-12-23", time: "11:00", note: "Tea", side: "good" });
+  await open(page);
+  const day = changing(page).getByRole("slider", { name: "Day" });
+  await day.focus();
+  await expect(day).toHaveAttribute("aria-valuetext", "Today: 0 good, 1 tough. Frustrated.");
+  await page.keyboard.press("ArrowLeft");
+  await expect(day).toHaveAttribute("aria-valuetext", "Wednesday 23 December: 1 good, 0 tough. Calm.");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowLeft");
+  await expect(changing(page).locator("[data-day-said]")).toHaveText("Friday 11 December: 0 good, 0 tough.");
 });
 
 test("begins at the last day with an entry, and folds older weeks away", async ({ page, supabase }) => {

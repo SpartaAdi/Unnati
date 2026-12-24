@@ -106,12 +106,7 @@ describe("what it says", () => {
     for (const slot of [1, 3] as const) expect(reminderMessage(slot, times, walk)).toEqual(all[slot]);
     for (const slot of [0, 1, 2, 3] as const) expect(reminderMessage(slot, times, { key: "walk", done: true })).toEqual(all[slot]);
   });
-  it("a repeat says the same, and stays until he touches it", () => {
-    for (const slot of [0, 1, 2, 3] as const) {
-      expect(reminderMessage(slot, times, walk, 1)).toEqual({ ...reminderMessage(slot, times, walk), stay: true });
-      expect(reminderMessage(slot, times, walk, 2).stay).toBe(true);
-    }
-  });
+
   it("takes only a practice from the list, of that very day", () => {
     const practices = [{ date: "2026-12-22", practice: "walk", done: false }, { date: DAY, practice: "his boss", done: false }];
     expect(practiceOn("2026-12-22", practices)).toEqual(walk);

@@ -104,36 +104,60 @@ function Days({ days }: { days: DayLine[] }) {
     const { left, width } = e.currentTarget.getBoundingClientRect();
     pick(Math.min(last, Math.max(0, Math.floor(((e.clientX - left) / width) * days.length))));
   };
+  const byKey = (e: React.KeyboardEvent) => {
+    const to = { ArrowLeft: picked - 1, ArrowDown: picked - 1, ArrowRight: picked + 1, ArrowUp: picked + 1, Home: 0, End: last }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    pick(Math.min(last, Math.max(0, to)));
+  };
+  const sentence = `${picked === last ? "Today" : dateLabel(day)}: ${said(days[picked])}.${felt.length ? ` ${felt.join(", ")}.` : ""}`;
   return (
     <div className="mt-2">
-      <table className="sr-only">
-        <caption>14 days</caption>
-        <thead>
-          <tr>
-            {["Day", "Good", "Tough"].map((name) => (
-              <th key={name} scope="col">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {days.map(({ date, good, tough }) => (
-            <tr key={date}>
-              <th scope="row">{dateLabel(date)}</th>
-              <td>{good}</td>
-              <td>{tough}</td>
+      {/* The box hides it, not the table: a table keeps its full width and would make the page wider than the phone. */}
+      <div className="sr-only">
+        <table>
+          <caption>14 days</caption>
+          <thead>
+            <tr>
+              {["Day", "Good", "Tough", "Felt"].map((name) => (
+                <th key={name} scope="col">
+                  {name}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <div aria-hidden="true" className="max-w-md">
+          </thead>
+          <tbody>
+            {days.map(({ date, good, tough, felt }) => (
+              <tr key={date}>
+                <th scope="row">{dateLabel(date)}</th>
+                <td>{good}</td>
+                <td>{tough}</td>
+                <td>{felt.join(", ")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="max-w-md">
         <div className="flex gap-3">
-          <div className="flex flex-col justify-around text-[15px] text-muted">
+          <div aria-hidden="true" className="flex flex-col justify-around text-[15px] text-muted">
             <span>Good</span>
             <span>Tough</span>
           </div>
-          <div data-days className="relative flex flex-1 touch-pan-y" onPointerDown={at} onPointerMove={at}>
+          <div
+            data-days
+            role="slider"
+            tabIndex={0}
+            aria-label="Day"
+            aria-valuemin={1}
+            aria-valuemax={days.length}
+            aria-valuenow={picked + 1}
+            aria-valuetext={sentence}
+            className="relative flex flex-1 touch-pan-y rounded-lg"
+            onPointerDown={at}
+            onPointerMove={at}
+            onKeyDown={byKey}
+          >
             <div className="absolute inset-x-0 top-1/2 h-px bg-muted/50" />
             {days.map(({ date, good, tough }, i) => (
               <div key={date} className={`flex flex-1 flex-col items-center rounded-lg ${i === picked ? "bg-soft" : ""}`}>
@@ -144,8 +168,8 @@ function Days({ days }: { days: DayLine[] }) {
           </div>
         </div>
       </div>
-      <p data-day-said className="mt-2 text-[15px] text-muted">
-        {`${picked === last ? "Today" : dateLabel(day)}: ${said(days[picked])}.${felt.length ? ` ${felt.join(", ")}.` : ""}`}
+      <p data-day-said aria-hidden="true" className="mt-2 text-[15px] text-muted">
+        {sentence}
       </p>
     </div>
   );

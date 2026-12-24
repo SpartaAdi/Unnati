@@ -46,7 +46,7 @@ It takes the place of "How long it stays with me". Sorting in "What keeps coming
 ## Part 2: reminders
 
 - Switching reminders on also switches repeats on: again after 10 minutes, twice. Only if he has never chosen, and it can be changed or switched off right there.
-- A repeat stays on the screen until he touches it. The first one does not: on a Mac, Chrome needs a second permission for that kind, and without it nothing would show at all.
+- A repeat is the same message as the first one. It does not stay on the screen by itself: on a Mac, Chrome needs a second permission for that kind, and without it nothing would show at all. A closed browser gets only the newest message, so that would lose every one of them. (Changed after the review.)
 - A reminder waits until the next one is due, at most three hours. So it comes when the Mac wakes up or Chrome opens.
 - In a browser that has to be running, Me says so, and how to get reminders with it closed: Safari, File, Add to Dock.
 

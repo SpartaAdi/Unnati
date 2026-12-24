@@ -4,10 +4,11 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { STEPS } from "@/lib/coach/playbook";
 import { type Practice, practiceFor } from "@/lib/coach/practices";
 import { confirmed, usable } from "@/lib/coach/drives";
+import { byEvening } from "@/lib/coach/material";
 import { toughReply } from "@/lib/coach/replies";
 import { basedOn } from "@/lib/coach/timeline";
 import { type CardText, mostly, stepOrder, tomorrow } from "@/lib/coach/tally";
-import { usePutDay, useRecords, useSession } from "@/lib/data-provider";
+import { usePutDay, useRecords, useSession, useSettings } from "@/lib/data-provider";
 import { addDays, type LocalDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
 
@@ -28,6 +29,7 @@ export function useCard(date: LocalDate): {
   practice: Practice;
   practiceDone: boolean | null;
 } {
+  const { timeZone } = useSettings();
   const checks = useRecords("mood_checks");
   const situations = useRecords("situations");
   const wins = useRecords("wins");
@@ -60,11 +62,12 @@ export function useCard(date: LocalDate): {
   return {
     card: {
       ...text,
-      ...(coach && { feel: coach.feel, remember: coach.remember, focus: coach.focus }),
+      // Advice from before 24 December 2026 has no `feel` and no `remember`.
+      ...(coach && { feel: coach.feel ?? text.feel, remember: coach.remember ?? text.remember, focus: coach.focus }),
       ...watch,
       ...(saved?.focus && { focus: saved.focus }),
       note: coach?.note ?? null,
-      from: basedOn(checks, date),
+      from: basedOn(byEvening(coach ? checks.filter((c) => coach.read.includes(c.id)) : checks, timeZone), date),
     },
     practice,
     practiceDone: saved?.practice_done ?? null,
