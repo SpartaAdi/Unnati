@@ -155,7 +155,7 @@ test("a fear is kept when he closes the page without Done, but never unsafe word
   await tap(page, "Say it");
   await tap(page, "Save");
   await expect(sheet(page).getByLabel(ASK)).toHaveValue("I want to kill myself");
-  expect(await sql(supabase, "select feared from situations")).toEqual([{ feared: null }]);
+  await expect.poll(() => sql(supabase, "select feared from situations")).toEqual([{ feared: null }]);
   await sheet(page).getByLabel(ASK).fill("He will dismiss it");
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toBeHidden();

@@ -124,6 +124,8 @@ test("a setup left halfway goes on from the scores he gave since", async ({ page
   await scored(supabase, "2026-12-14", {});
   await open(page, "2026-12-28");
   const setUp = page.getByRole("button", { name: "Set up my 30 days" });
+  // His scores are on this device now. Without them the setup begins from others, and has to ask again.
+  await expect(cells(page, "Health").first()).toHaveText("5");
   await setUp.click();
   await tap(page, "No, keep them here");
   await sheet(page).getByRole("slider", { name: "Health" }).fill("2");
