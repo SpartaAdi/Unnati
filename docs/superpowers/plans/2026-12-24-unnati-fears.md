@@ -23,7 +23,7 @@
 
 ### Task 1: columns, counting, copy, Gemini
 
-**Files:** `supabase/migrations/20261224090000_fears.sql`, `src/lib/records.ts`, `src/lib/coach/proof.ts`, `src/lib/situations.ts`, `src/lib/progress.ts`, `src/lib/coach/digest.ts`, `src/lib/export.ts`, `src/lib/coach/material.ts`, `asks.ts`, `ask.ts`, `src/lib/server/instructions.ts`, and their tests.
+**Files:** `supabase/migrations/20261224193445_fears.sql`, `src/lib/records.ts`, `src/lib/coach/proof.ts`, `src/lib/situations.ts`, `src/lib/progress.ts`, `src/lib/coach/digest.ts`, `src/lib/export.ts`, `src/lib/coach/material.ts`, `asks.ts`, `ask.ts`, `src/lib/server/instructions.ts`, and their tests.
 
 **Produces:** `isMeeting(s)`; `Ask` gains `"met"`; `proofs(situations, checks)` newest first; `proofFor(all, checks, pattern?)`; `proofLine(all)`; `Line.feared?`.
 
