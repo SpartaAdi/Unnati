@@ -148,8 +148,10 @@ function linesOf(all: Material, date: LocalDate, days: number, room = ROOM): { l
   for (const entry of newest) {
     if (!maySend(entry, all.since) || !entry.side) continue;
     const mine = all.situations.filter((s) => s.mood_check_id === entry.id && !s.is_private);
-    const said = (key: "feared" | "outcome") => mine.map((s) => s[key]).find((text) => text?.trim() && !soundsUnsafe(text));
-    const [feared, went] = [said("feared"), said("outcome")];
+    const safe = (text?: string | null) => (text?.trim() && !soundsUnsafe(text) ? text : null);
+    // Both from the same one: a fear never stands next to how something else went.
+    const one = mine.find((s) => safe(s.outcome)) ?? mine.find((s) => safe(s.feared));
+    const [feared, went] = [safe(one?.feared), safe(one?.outcome)];
     const pattern = entry.review?.pattern;
     const line = {
       when: when(entry, date, all.timeZone),

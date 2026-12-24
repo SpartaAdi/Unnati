@@ -65,7 +65,7 @@ function Moment({ date, bare, onDone }: { date: LocalDate; bare: boolean; onDone
         </p>
         <Proof />
         <Fear
-          draftKey="meeting"
+          draftKey={`meeting:${date}`}
           hint="You can skip this. I'll ask how it went."
           onDone={async (feared) => {
             if (feared) await put("situations", { feared, due_on: localDate(new Date(), timeZone), status: "open", is_private: false });

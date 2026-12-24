@@ -35,6 +35,16 @@ class Stopped extends Error {
 type Row = AnyRecord & { synced_at: string };
 type Reply = { data: unknown; error: unknown; status: number };
 
+/** Rows in one request must have the same fields: what one of them doesn't know would be emptied by the others. */
+function alike(items: OutboxItem[]): OutboxItem[][] {
+  const groups = new Map<string, OutboxItem[]>();
+  for (const item of items) {
+    const fields = Object.keys(item.record).sort().join();
+    groups.set(fields, [...(groups.get(fields) ?? []), item]);
+  }
+  return [...groups.values()];
+}
+
 const versionOf = ({ table, record }: OutboxItem) => `${table}/${record.id}/${record.updated_at}`;
 
 export function createSync({
@@ -137,7 +147,8 @@ export function createSync({
     for (const table of TABLES) {
       for (const item of items) if (item.table === table && item.onto !== undefined) await sendShared(item);
       const mine = items.filter((item) => item.table === table && item.onto === undefined);
-      for (let i = 0; i < mine.length; i += PUSH_SIZE) await send(table, mine.slice(i, i + PUSH_SIZE));
+      for (const some of alike(mine))
+        for (let i = 0; i < some.length; i += PUSH_SIZE) await send(table, some.slice(i, i + PUSH_SIZE));
     }
   }
 

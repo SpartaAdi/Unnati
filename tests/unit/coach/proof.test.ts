@@ -8,7 +8,7 @@ let n = 0;
 const did = (came_true: Situation["came_true"], more: Partial<Situation> = {}) => {
   const day = `2026-12-${String(++n).padStart(2, "0")}`;
   return situation({
-    local_date: day, closed_at: `${day}T09:00:00Z`, status: "closed", choice: "say", feared: "He will dismiss it", outcome: "He asked for the numbers", came_true, ...more,
+    mood_check_id: null, local_date: day, closed_at: `${day}T09:00:00Z`, status: "closed", choice: "say", feared: "He will dismiss it", outcome: "He asked for the numbers", came_true, ...more,
   });
 };
 
@@ -17,6 +17,9 @@ describe("what counts as proof", () => {
     const [old, late] = [did("no"), did("yes")];
     const no = [did(null), did("no", { feared: null }), did("no", { is_private: true }), did("no", { feared: "  " })];
     expect(proofs([old, ...no, late], [])).toEqual([late, old]);
+  });
+  it("is never one whose entry is gone", () => {
+    expect(proofs([did("no", { mood_check_id: "gone" })], [])).toEqual([]);
   });
   it("is never one from an entry that became private", () => {
     const [mine, hidden] = [check({ id: "a", is_private: false }), check({ id: "b", is_private: true })];

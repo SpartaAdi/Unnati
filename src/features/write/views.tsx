@@ -26,7 +26,7 @@ import { choiceOrder, stepOrder } from "@/lib/coach/tally";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { addDays, localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
-import { linkedTo } from "@/lib/situations";
+import { isMeeting, linkedTo } from "@/lib/situations";
 import { Fear, Pair, Proof } from "./proof";
 import { type As, type Saved, useCoach } from "./use-coach";
 
@@ -411,11 +411,13 @@ export function Win({ note, from, onClose }: { note: string; from: string; onClo
   );
 }
 
+/** A fear is closed only with its answer. Without one, nothing would ever show his words again. */
 export function Outcome({ situation, onClose }: { situation: Situation; onClose(): void }) {
-  const { put } = useStore();
+  const { put, remove } = useStore();
   const { feared } = situation;
   const [came, setCame] = useState(situation.came_true ?? null);
   const badly = came === "yes" || came === "partly";
+  const open = !!feared && !came;
   const close = (outcome: string | null) =>
     put("situations", {
       id: situation.id,
@@ -438,7 +440,7 @@ export function Outcome({ situation, onClose }: { situation: Situation; onClose(
         buttons={({ submit, empty, tooLong }) => (
           <div className="flex flex-wrap gap-3">
             <Button
-              disabled={empty || tooLong}
+              disabled={empty || tooLong || open}
               onClick={() =>
                 submit(async (note) => {
                   await close(note);
@@ -451,7 +453,7 @@ export function Outcome({ situation, onClose }: { situation: Situation; onClose(
             </Button>
             <Button
               variant="quiet"
-              disabled={tooLong}
+              disabled={tooLong || open}
               onClick={() =>
                 submit(async (note) => {
                   await close(note || null);
@@ -461,6 +463,17 @@ export function Outcome({ situation, onClose }: { situation: Situation; onClose(
             >
               Just close it
             </Button>
+            {isMeeting(situation) && (
+              <Button
+                variant="quiet"
+                onClick={async () => {
+                  await remove("situations", situation.id);
+                  onClose();
+                }}
+              >
+                It didn&apos;t happen
+              </Button>
+            )}
           </div>
         )}
       />
@@ -494,9 +507,10 @@ export function Entry({
   const wins = useRecords("wins");
   const linked = linkedTo(opened.id, { situations, wins });
   const [sure, setSure] = useState(false);
-  const open = situations.some((s) => s.mood_check_id === opened.id && s.status === "open");
+  const about = situations.filter((s) => s.mood_check_id === opened.id);
+  const open = about.some((s) => s.status === "open");
   const rest = [
-    linked.some((l) => l.table === "situations") && "What is still open about it",
+    about.length > 0 && (!open && about.some((s) => s.feared) ? "What you feared about it" : "What is still open about it"),
     linked.some((l) => l.table === "wins") && "The win you kept from it",
   ].filter(Boolean);
   return (

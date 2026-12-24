@@ -7,6 +7,8 @@ import { proofFor, proofLine, proofs } from "@/lib/coach/proof";
 import { useRecords } from "@/lib/data-provider";
 import type { RecordOf } from "@/lib/records";
 
+export const FEAR_MAX = 500;
+
 export const useProofs = () => proofs(useRecords("situations"), useRecords("mood_checks"));
 
 /** What he feared, and what happened. */
@@ -67,7 +69,7 @@ export function Fear({
       initialText={text ?? ""}
       label="What do I think will go wrong?"
       hint={hint}
-      max={500}
+      max={FEAR_MAX}
       buttons={({ submit, tooLong }) => (
         <div className="flex flex-wrap items-center gap-3">
           <Button disabled={tooLong} onClick={() => submit(async (words) => void (await onDone(words || null)))}>

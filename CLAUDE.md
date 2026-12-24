@@ -16,6 +16,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - The newest edit wins. A delete is final on every device and blanks every field. The database enforces both (`unnati_guard`).
 - In the four tables that several parts of the app write to (`SHARED` in the store), the newest wins field by field. Such a row is replaced on the server only if it is still the version that was changed here.
 - A new table or column goes in a new migration and in `src/lib/records.ts`. A test compares the two.
+- One device can still run the older app. A field that is missing in a saved row is unknown, not empty: never fill it in or send it. A new column of his words also needs a trigger, so that a delete from the older app takes it along.
 
 **Days**
 - Only `src/lib/day.ts` turns a time into a date, or a date into its last moment (`endOf`). Never slice a UTC string. Use the person's time zone setting, not the device's.

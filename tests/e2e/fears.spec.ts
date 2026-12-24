@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
-import { openOnes, pick, say, sheet, tap, title } from "./box";
+import { comeBack, openOnes, pick, say, sheet, tap, title } from "./box";
 import { region, type Supabase, wrote } from "./coach";
 import { expect, started, test } from "./test";
 
@@ -8,7 +8,10 @@ const ASK = "What do I think will go wrong?";
 const HOW = "Did it go as you feared?";
 const at = (time: string, day = "2026-12-23") => new Date(`${day}T${time}:00+05:30`);
 const sql = (supabase: Supabase, text: string) => supabase.db.as(ANNA).query(text);
-const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+/** Neither the page nor an open dialog can be moved sideways. */
+const fits = (page: Page) =>
+  page.evaluate(() => [document.documentElement, ...document.querySelectorAll("dialog[open]")].every((e) => e.scrollWidth <= e.clientWidth));
+const LONG = "verylongword".repeat(20);
 async function open(page: Page, time = "14:20", place = "/today") {
   await page.clock.install({ time: at(time) });
   await page.goto(place);
@@ -131,7 +134,7 @@ test("before a meeting: breathe, then the fear, and later how it went", async ({
   await page.clock.fastForward("01:30:00");
   await expect(openOnes(page)).toContainText("Is the meeting over?");
   await openOnes(page).getByRole("button", { name: "Yes", exact: true }).click();
-  await expect(title(page)).toHaveText("The meeting is over.");
+  await expect(title(page)).toHaveText("How did the meeting go?");
   await pick(page, "Partly");
   await sheet(page).getByLabel("What happened, and how did I handle it?").fill("They did. I said I would check.");
   await tap(page, "Just close it");
@@ -142,6 +145,43 @@ test("before a meeting: breathe, then the fear, and later how it went", async ({
   expect(await sql(supabase, "select 1 from mood_checks")).toEqual([]);
 });
 
+test("a fear is kept when he closes the page without Done, but never unsafe words", async ({ page, supabase }) => {
+  await open(page);
+  await plan(page);
+  await sheet(page).getByLabel(ASK).fill("I want to kill myself");
+  await tap(page, "Close");
+  await expect(sheet(page)).toBeHidden();
+  await openOnes(page).getByRole("button").first().click();
+  await tap(page, "Say it");
+  await tap(page, "Save");
+  await expect(sheet(page).getByLabel(ASK)).toHaveValue("I want to kill myself");
+  expect(await sql(supabase, "select feared from situations")).toEqual([{ feared: null }]);
+  await sheet(page).getByLabel(ASK).fill("He will dismiss it");
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toBeHidden();
+  await expect.poll(() => sql(supabase, "select feared from situations")).toEqual([{ feared: "He will dismiss it" }]);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes("draft")))).toEqual([]);
+});
+
+test("what he typed before one meeting is not there before one on the next day", async ({ page }) => {
+  const before = async () => {
+    await page.getByRole("button", { name: "Take a moment" }).click();
+    await tap(page, "30 seconds before a meeting");
+    await page.clock.runFor(31_000);
+  };
+  await open(page);
+  await before();
+  await sheet(page).getByLabel(ASK).fill("I will freeze");
+  await tap(page, "Close");
+  await before();
+  await expect(sheet(page).getByLabel(ASK)).toHaveValue("I will freeze");
+  await tap(page, "Close");
+  await page.clock.setFixedTime(at("14:20", "2026-12-24"));
+  await page.reload();
+  await started(page);
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes("draft")))).toEqual([]);
+});
+
 test("a meeting that did not happen is gone, words and all", async ({ page, supabase }) => {
   await feared(supabase, { day: "2026-12-22", fear: "I will freeze" });
   await open(page, "10:30");
@@ -150,14 +190,66 @@ test("a meeting that did not happen is gone, words and all", async ({ page, supa
   await expect.poll(() => sql(supabase, "select feared, status, deleted_at is not null d from situations")).toEqual([{ feared: null, status: null, d: true }]);
 });
 
-test("a tap on the meeting opens its question, not the ways out", async ({ page, supabase }) => {
+test("a tap on the meeting opens its question, and from there it can go again", async ({ page, supabase }) => {
   await feared(supabase, { day: "2026-12-23", fear: "I will freeze" });
   await open(page, "10:40");
   await openOnes(page).getByRole("button", { name: /I will freeze/ }).click();
-  await expect(title(page)).toHaveText("The meeting is over.");
+  await expect(title(page)).toHaveText("How did the meeting go?");
+  await tap(page, "It didn't happen");
+  await expect(sheet(page)).toBeHidden();
+  await expect(openOnes(page)).toHaveCount(0);
+  await expect.poll(() => sql(supabase, "select feared, deleted_at is not null d from situations")).toEqual([{ feared: null, d: true }]);
 });
 
-test("on a day with a private entry nothing is asked and nothing is shown", async ({ page, supabase }) => {
+test("a fear is never closed without its answer", async ({ page, supabase }) => {
+  const entry = await cutOff(supabase, "2026-12-22");
+  await feared(supabase, { day: "2026-12-22", fear: LONG, entry });
+  await open(page, "10:30");
+  expect(await fits(page)).toBe(true);
+  await openOnes(page).getByRole("button", { name: "Yes" }).click();
+  await sheet(page).getByLabel("What happened?").fill("He nodded");
+  await expect(sheet(page).getByRole("button", { name: "It didn't happen" })).toHaveCount(0);
+  for (const name of ["Keep it as a win", "Just close it"]) await expect(sheet(page).getByRole("button", { name })).toBeDisabled();
+  expect(await fits(page)).toBe(true);
+  await pick(page, "No");
+  await tap(page, "Just close it");
+  await expect.poll(() => sql(supabase, "select status, came_true, outcome from situations")).toEqual([{ status: "closed", came_true: "no", outcome: "He nodded" }]);
+});
+
+test("a fear can be taken back, and a second tap changes nothing", async ({ page, supabase }) => {
+  await open(page);
+  await plan(page);
+  await sheet(page).getByLabel(ASK).fill("x".repeat(501));
+  await expect(sheet(page).getByRole("button", { name: "Done" })).toBeDisabled();
+  await sheet(page).getByLabel(ASK).fill("He will dismiss it");
+  await sheet(page).getByRole("button", { name: "Done" }).dblclick();
+  await expect(sheet(page)).toBeHidden();
+  await expect.poll(() => sql(supabase, "select feared from situations")).toEqual([{ feared: "He will dismiss it" }]);
+  await openOnes(page).getByRole("button").first().click();
+  await tap(page, "Say it");
+  await tap(page, "Save");
+  await expect(sheet(page).getByLabel(ASK)).toHaveValue("He will dismiss it");
+  await sheet(page).getByLabel(ASK).fill("");
+  await tap(page, "Done");
+  await expect.poll(() => sql(supabase, "select feared from situations")).toEqual([{ feared: null }]);
+});
+
+test("when the entry is deleted on the other device while he answers, the page closes", async ({ page, supabase }) => {
+  const entry = await cutOff(supabase, "2026-12-22");
+  await feared(supabase, { day: "2026-12-22", fear: "He will dismiss it", entry });
+  await open(page, "10:30");
+  await openOnes(page).getByRole("button", { name: "Yes" }).click();
+  await sheet(page).getByLabel("What happened?").fill("He nod");
+  const blank = (table: string, fields: string) =>
+    sql(supabase, `update ${table} set ${fields.split(" ").map((f) => `${f} = null`)}, deleted_at = now(), updated_at = now()`);
+  await blank("situations", "mood_check_id note choice words due_on status closed_at outcome feared came_true is_private");
+  await blank("mood_checks", "side emotion note source review is_private");
+  await comeBack(page);
+  await expect(sheet(page)).toBeHidden();
+  await expect(openOnes(page)).toHaveCount(0);
+});
+
+test("on a day with a private entry nothing is asked, and there is no proof", async ({ page, supabase }) => {
   const entry = await cutOff(supabase, "2026-12-15");
   await feared(supabase, { day: "2026-12-15", fear: "He will dismiss it", came: "no", went: "He asked for the numbers", entry });
   await feared(supabase, { day: "2026-12-22", fear: "I will freeze" });
@@ -174,6 +266,9 @@ test("on a day with a private entry nothing is asked and nothing is shown", asyn
   await expect(sheet(page).getByRole("status")).toHaveText("Ready.");
   await expect(sheet(page).getByLabel(ASK)).toHaveCount(0);
   await expect(sheet(page)).not.toContainText("Did it anyway");
+  await page.goto("/growth");
+  await expect(region(page, "Wins")).toBeVisible();
+  await expect(page.getByText("Did it anyway")).toHaveCount(0);
 });
 
 test("unsafe words as a fear get human help, and are kept nowhere else", async ({ page, supabase }) => {
@@ -204,9 +299,17 @@ test("Growth shows the pairs, and only what he answered", async ({ page, supabas
   await expect(pairs.getByRole("listitem")).toContainText(["As feared: Yes", "As feared: No"]);
   await expect(pairs).not.toContainText("Nobody knows yet");
   expect(await fits(page)).toBe(true);
-  // One from an entry opens the entry.
+  // Read in full, and from there to the entry it belongs to.
   await pairs.getByRole("button", { name: /He will dismiss it/ }).click();
+  await expect(title(page)).toHaveText("What I feared, what happened");
+  await expect(sheet(page)).toContainText("He asked for the numbers");
+  await expect(sheet(page).getByRole("button", { name: "Delete" })).toHaveCount(0);
+  await tap(page, "Open the entry");
   await expect(title(page)).toHaveText("Your entry");
+  await tap(page, "Delete");
+  await expect(sheet(page)).toContainText("Delete this for good? What you feared about it goes too.");
+  await tap(page, "Delete");
+  await expect(pairs.getByRole("listitem")).toHaveCount(1);
 });
 
 test("a meeting can be deleted there, with the win from it", async ({ page, supabase }) => {
@@ -214,7 +317,7 @@ test("a meeting can be deleted there, with the win from it", async ({ page, supa
   await sql(supabase, `insert into wins (id, local_date, note, situation_id, source) values (gen_random_uuid(), '2026-12-16', 'I spoke first', '${id}', 'suggested')`);
   await open(page, "14:20", "/growth");
   await region(page, PAIRS).getByRole("button", { name: /I will freeze/ }).click();
-  await expect(title(page)).toHaveText("Before a meeting");
+  await expect(title(page)).toHaveText("What I feared, what happened");
   await expect(sheet(page)).toContainText("I spoke first");
   await tap(page, "Delete");
   await expect(sheet(page)).toContainText("Delete this for good? The win you kept from it goes too.");
@@ -235,10 +338,25 @@ test("nothing answered yet: no section, and Me says when it comes", async ({ pag
   await expect(page.getByText("After you said how one fear went")).toBeVisible();
 });
 
-test("a long fear stays inside the page", async ({ page, supabase }) => {
-  const word = "verylongword".repeat(20);
-  await feared(supabase, { day: "2026-12-16", fear: word, came: "no", went: word });
+test("a long fear stays inside the page, everywhere", async ({ page, supabase }) => {
+  await feared(supabase, { day: "2026-12-16", fear: LONG, came: "no", went: LONG });
   await open(page, "14:20", "/growth");
   await expect(region(page, PAIRS)).toBeVisible();
   expect(await fits(page)).toBe(true);
+  await region(page, PAIRS).getByRole("listitem").getByRole("button").click();
+  await expect(sheet(page)).toContainText(LONG);
+  expect(await fits(page)).toBe(true);
+  await page.goto("/today");
+  await say(page, "He cut me off three times in the review");
+  await tap(page, "Say it");
+  await expect(sheet(page).getByRole("region", { name: "From before" })).toContainText(LONG);
+  expect(await fits(page)).toBe(true);
+});
+
+test("the pairs stand in the order of their dates", async ({ page, supabase }) => {
+  const late = await feared(supabase, { day: "2026-12-10", fear: "Answered late", came: "no", went: "Fine" });
+  await sql(supabase, `update situations set closed_at = '2026-12-20T09:00:00Z', updated_at = '2026-12-20T09:00:00Z' where id = '${late}'`);
+  await feared(supabase, { day: "2026-12-15", fear: "Answered soon", came: "no", went: "Fine" });
+  await open(page, "14:20", "/growth");
+  await expect(region(page, PAIRS).getByRole("listitem")).toContainText(["Sunday 20 December", "Tuesday 15 December"]);
 });

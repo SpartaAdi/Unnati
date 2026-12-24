@@ -27,6 +27,17 @@ it("takes no other answer and no endless text", async () => {
   await expect(add(ANNA, { feared: "x".repeat(1501) })).rejects.toThrow(/check constraint/);
 });
 
-it.each([{ feared: "zebra" }, { came_true: "no" }, { outcome: "zebra" }])("a delete leaves nothing behind of %o", async (row) => {
-  await expect(add(ANNA, { ...row, deleted_at: "2026-12-24T06:00:00Z" })).rejects.toThrow(/deleted_is_empty/);
+it("a delete that leaves other words behind is still refused", async () => {
+  await expect(add(ANNA, { outcome: "zebra", deleted_at: "2026-12-24T06:00:00Z" })).rejects.toThrow(/deleted_is_empty/);
+});
+
+it("a delete from a device that does not know the two columns yet takes the fear along", async () => {
+  const id = crypto.randomUUID();
+  await add(ANNA, { id, note: "x", status: "closed", feared: "zebra", came_true: "no", updated_at: "2026-12-24T05:00:00Z" });
+  await db
+    .as(ANNA)
+    .query("update public.situations set note = null, status = null, deleted_at = $2, updated_at = $2 where id = $1", [id, "2026-12-24T06:00:00Z"]);
+  expect(await db.as(ANNA).query("select feared, came_true, deleted_at is not null gone from public.situations")).toEqual([
+    { feared: null, came_true: null, gone: true },
+  ]);
 });

@@ -13,7 +13,7 @@ Each plan ends in working, tested software. A plan is written just before it is 
 | **4. Progress and tools** ([plan](2026-12-23-unnati-progress-and-tools.md)) | 6, 7 | See points, days and an EQ score, take a moment before a meeting, compare day 1 with day 30, look things up, cover a page, take a copy of everything | Nothing. No new table: all of it is worked out from the entries |
 | **4b. My four areas** ([plan](2026-12-23-unnati-four-areas.md)) | [its own design](../specs/2026-12-23-unnati-four-areas-design.md) | See Health, Relationships, Career and Money from week to week, with one fact beside the score | Nothing. No database change |
 | **4c. Profile over time** | [its own design](../specs/2026-12-24-unnati-profile-over-time-design.md) | Get a morning card made from your last days, see how you change over 14 days and week by week, and get reminders that wait for a closed Mac and come again | Go-ahead to replace the function `remind` once more |
-| **4d. What I feared, what happened** ([plan](2026-12-24-unnati-fears.md)) | [its own design](../specs/2026-12-24-unnati-fears-design.md) | Write what could go wrong before you say or do it, say how it went, and see both when you hesitate again | Go-ahead for two columns, then to publish it |
+| **4d. What I feared, what happened** ([plan](2026-12-24-unnati-fears.md)) | [its own design](../specs/2026-12-24-unnati-fears-design.md) | Write what could go wrong before you say or do it, say how it went, and see both when you hesitate again | Go-ahead for two columns and a trigger, then to publish it |
 | **5. Launch** | 6 | Use it on the real address | See below |
 | *Seven days of real use* | | | |
 

@@ -70,6 +70,9 @@ function clean<T extends TableName>(table: T, row: RecordOf<T>): AnyRecord {
   return Object.fromEntries(fields) as AnyRecord;
 }
 
+/** Written by an older version of the app, which did not know every field. What is missing is unknown, not empty. */
+const isOlder = (table: TableName, row: AnyRecord) => CONTENT_FIELDS[table].some((field) => !(field in row));
+
 /** The database sorts the keys of what it keeps, so their order says nothing. */
 const plain = (value: unknown): unknown =>
   Array.isArray(value)
@@ -96,6 +99,9 @@ function joined(mine: AnyRecord, replaced: Replaced, theirs: AnyRecord): { recor
 }
 
 const emptyContent = (table: TableName) => Object.fromEntries(CONTENT_FIELDS[table].map((f) => [f, null]));
+
+/** How far a table has been read, with these fields. With a new field it is read again from the start. */
+const cursorOf = (table: TableName) => `cursor:${table}:${CONTENT_FIELDS[table]}`;
 
 const PREFIX = "unnati-";
 
@@ -233,8 +239,8 @@ export async function openStore(userId: string, now: () => Date = () => new Date
         if (previous?.deleted_at) throw new EntryDeleted();
         const updated_at = nextTime(previous);
         result = {
-          ...emptyContent(table),
           ...(previous ?? {
+            ...emptyContent(table),
             id,
             local_date: input.local_date ?? localDate(now(), timeZone()),
             created_at: updated_at,
@@ -281,9 +287,11 @@ export async function openStore(userId: string, now: () => Date = () => new Date
             else await tx.objectStore("outbox").delete(key);
             continue;
           }
+          // The same version, but with fields that this device could not read before.
+          const more = !!mine && isOlder(table, mine) && time(row.updated_at) === time(mine.updated_at);
           const wins = row.deleted_at
             ? !mine?.deleted_at || time(row.updated_at) > time(mine.updated_at)
-            : !mine || (!mine.deleted_at && time(row.updated_at) > time(mine.updated_at));
+            : !mine || (!mine.deleted_at && (time(row.updated_at) > time(mine.updated_at) || more));
           if (!wins) continue;
           await save(key, clean(table, row));
           await tx.objectStore("outbox").delete(key);
@@ -318,9 +326,9 @@ export async function openStore(userId: string, now: () => Date = () => new Date
       });
     },
 
-    cursor: async (table) => (await withDb((d) => d.get("meta", `cursor:${table}`))) ?? null,
+    cursor: async (table) => (await withDb((d) => d.get("meta", cursorOf(table)))) ?? null,
     setCursor: async (table, syncedAt) => {
-      await withDb((d) => d.put("meta", syncedAt, `cursor:${table}`));
+      await withDb((d) => d.put("meta", syncedAt, cursorOf(table)));
     },
 
     subscribe(listener) {

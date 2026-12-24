@@ -164,7 +164,7 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
       case "outcome":
         return (
           situation && {
-            title: isMeeting(situation) ? "The meeting is over." : situation.choice === "do" ? "You did it." : "You said it.",
+            title: isMeeting(situation) ? "How did the meeting go?" : situation.choice === "do" ? "You did it." : "You said it.",
             body: <Outcome situation={situation} onClose={onClose} />,
           }
         );

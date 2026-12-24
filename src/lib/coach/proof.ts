@@ -5,11 +5,11 @@ import type { Pattern } from "./playbook";
 type Situation = RecordOf<"situations">;
 type Check = RecordOf<"mood_checks">;
 
-/** Every fear that he answered, the newest first. None from an entry that is private. */
+/** Every fear that he answered, the newest first. None from an entry that is private or gone. */
 export function proofs(situations: Situation[], checks: Check[]): Situation[] {
-  const hidden = new Set(checks.filter((c) => c.is_private).map((c) => c.id));
+  const seen = new Set(checks.filter((c) => !c.is_private).map((c) => c.id));
   return situations
-    .filter((s) => s.feared?.trim() && s.came_true && s.closed_at && !s.is_private && !hidden.has(s.mood_check_id ?? ""))
+    .filter((s) => s.feared?.trim() && s.came_true && s.closed_at && !s.is_private && (!s.mood_check_id || seen.has(s.mood_check_id)))
     .sort((a, b) => Date.parse(b.closed_at!) - Date.parse(a.closed_at!));
 }
 

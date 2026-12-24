@@ -174,6 +174,13 @@ describe("the evening and the week", () => {
     expect(line("I want to end my life")).not.toHaveProperty("feared");
     expect(line("x".repeat(40_000))).toBeUndefined();
   });
+  it("never put a fear next to how another one went", () => {
+    const [one, two] = [{ feared: "He'll laugh" }, { outcome: "We talked", status: "closed" as const }];
+    const situations = [one, two].map((s) => situation({ mood_check_id: morning.id, ...s }));
+    const [line] = eveningAsk(all({ checks: [morning], situations }), DAY)!.ask.lines;
+    expect(line).toMatchObject({ went: "We talked" });
+    expect(line).not.toHaveProperty("feared");
+  });
   it("are not made when nothing may go", () => {
     expect(eveningAsk(all({ checks: [kept] }), DAY)).toBeNull();
     expect(eveningAsk(all({ checks: [morning], since: null }), DAY)).toBeNull();

@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import { createClient } from "@supabase/supabase-js";
+import { openDB } from "idb";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchWithin } from "@/lib/fetch-within";
 import type { RecordOf } from "@/lib/records";
@@ -26,7 +27,7 @@ afterEach(async () => {
 });
 
 /** One phone or Mac: its own storage, its own session, its own clock. */
-async function device({ skew = 0, email = "anna@example.com", userId = ANNA, patience = 20_000 } = {}) {
+async function device({ where = crypto.randomUUID() as string, skew = 0, email = "anna@example.com", userId = ANNA, patience = 20_000 } = {}) {
   const memory = new Map<string, string>();
   const client = createClient(server.url, "public-key", {
     global: { fetch: fetchWithin(patience) },
@@ -47,15 +48,15 @@ async function device({ skew = 0, email = "anna@example.com", userId = ANNA, pat
   await signIn();
   // Two devices of one person live in one test process, so the database name must differ.
   const real = indexedDB.open;
-  const prefix = crypto.randomUUID();
   const opening = vi
     .spyOn(indexedDB, "open")
-    .mockImplementation((n, v) => real.call(indexedDB, prefix + n, v));
+    .mockImplementation((n, v) => real.call(indexedDB, where + n, v));
   const store = await openStore(userId, () => new Date(Date.now() + skew));
   opening.mockRestore();
   const states: [SyncState, number][] = [];
   const sync = createSync({ store, client, userId, onState: (...s) => states.push(s) });
   const made = {
+    where,
     store,
     sync,
     client,
@@ -143,6 +144,55 @@ describe("two devices", () => {
       ]);
     },
   );
+});
+
+describe("a device that comes from an older version of the app", () => {
+  const NEW = ["feared", "came_true"];
+  /** What the old app would have left on this device: rows without the new fields, read up to now. */
+  async function older(from: Awaited<ReturnType<typeof device>>) {
+    const db = await openDB(`${from.where}unnati-${ANNA}`);
+    for (const key of await db.getAllKeys("records")) {
+      const row = await db.get("records", key);
+      if ((key as string[])[0] === "situations") for (const field of NEW) delete row[field];
+      await db.put("records", row, key);
+    }
+    for (const key of await db.getAllKeys("meta")) {
+      const [name, table] = String(key).split(":");
+      const at = await db.get("meta", key);
+      await db.delete("meta", key);
+      await db.put("meta", at, `${name}:${table}`);
+    }
+    db.close();
+  }
+  const feared = (d: Awaited<ReturnType<typeof device>>) => d.store.all("situations").map((s) => s.feared ?? null);
+
+  it("gets what it could not read before", async () => {
+    const [phone, mac] = [await device(), await device()];
+    await phone.store.put("situations", { feared: "I'll freeze", status: "open" });
+    await phone.sync.now();
+    await mac.sync.now();
+    await older(mac);
+    const again = await device({ where: mac.where });
+    expect(feared(again)).toEqual([null]);
+    await again.sync.now();
+    expect(feared(again)).toEqual(["I'll freeze"]);
+  });
+
+  it("never empties on the server what it has not read yet", async () => {
+    const [phone, mac] = [await device(), await device()];
+    const { id } = await phone.store.put("situations", { feared: "I'll freeze", status: "open" });
+    await phone.sync.now();
+    await mac.sync.now();
+    await older(mac);
+    const again = await device({ where: mac.where });
+    await again.store.put("situations", { id, status: "closed" });
+    // Sent in one go with one that has every field.
+    await again.store.put("situations", { feared: "Another one", status: "open" });
+    await again.sync.now();
+    await phone.sync.now();
+    for (const d of [phone, again]) expect(feared(d)).toEqual(["I'll freeze", "Another one"]);
+    expect(phone.store.all("situations")[0].status).toBe("closed");
+  });
 });
 
 describe("one row, changed on two devices", () => {
