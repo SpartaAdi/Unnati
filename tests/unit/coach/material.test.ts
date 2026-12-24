@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readAsk } from "@/lib/coach/asks";
-import { eveningAsk, goodAsk, type Material, maySend, stillThere, toughAsk, weekAsk } from "@/lib/coach/material";
+import { eveningAsk, eveningRead, goodAsk, type Material, maySend, stillThere, toughAsk, weekAsk } from "@/lib/coach/material";
 import { check, situation } from "./make";
 
 const SINCE = "2026-12-20T00:00:00.000Z";
@@ -103,11 +103,34 @@ describe("the evening and the week", () => {
     expect(made.read).toEqual([late.id, night.id, morning.id, before.id]);
     expect(readAsk(JSON.parse(JSON.stringify(made.ask)))).not.toBeNull();
   });
-  it("reach back 7 and 30 days", () => {
-    const checks = [at("2026-11-21", "10:00", "Thirty-one"), at("2026-11-22", "10:00", "Thirty"), old, at("2026-12-15", "10:00", "Seven")];
+  it("reach back 14 and 30 days", () => {
+    const checks = [at("2026-11-21", "10:00", "Thirty-one"), at("2026-11-22", "10:00", "Thirty"), at("2026-12-07", "10:00", "Fifteen"), at("2026-12-08", "10:00", "Fourteen")];
     const long = { checks, since: "2026-01-01T00:00:00.000Z" };
     expect(eveningAsk(all(long), DAY)!.read).toEqual([checks[3].id]);
     expect(weekAsk(all(long), DAY)!.read).toEqual([checks[3].id, checks[2].id, checks[1].id]);
+  });
+  it("read the same entries that the answer is kept with", () => {
+    const now = all({ checks: [before, kept, morning, night, old], ...early });
+    expect(eveningRead(now, DAY)).toEqual(eveningAsk(now, DAY)!.read);
+    expect(eveningRead(now, "2026-12-20")).toEqual([before.id, old.id]);
+    expect(eveningRead(all({ checks: [morning], since: null }), DAY)).toEqual([]);
+  });
+  it("bring what his last week showed, unless something it came from may not go", () => {
+    const week = (day: string, noticed: string | null, read: string[]) =>
+      ({ id: `w-${day}`, local_date: day, beliefs: null, interview: null, week: { noticed, read } }) as unknown as Material["profiles"][number];
+    const noticed = (fields: Partial<Material>) => eveningAsk(all({ checks: [old, before, morning], ...early, ...fields }), DAY)!.ask.known.noticed;
+    const last = week("2026-12-20", "It is the long meetings.", [before.id, old.id]);
+    expect(noticed({})).toBeNull();
+    expect(noticed({ profiles: [week("2026-12-13", "Older", [old.id]), last, week("2026-12-21", null, [])] })).toBe("It is the long meetings.");
+    // One is gone, or he keeps it here, or it is from before a second yes.
+    expect(noticed({ profiles: [last], checks: [before, morning] })).toBeNull();
+    expect(noticed({ profiles: [last], checks: [{ ...old, review: { ...old.review!, kept: true } }, before, morning] })).toBeNull();
+    expect(noticed({ profiles: [last], since: SINCE })).toBeNull();
+    // Then the one before it still counts, if everything behind that one is there.
+    expect(noticed({ profiles: [week("2026-12-13", "Older", [old.id]), week("2026-12-20", "Gone", ["id-gone"])] })).toBe("Older");
+    // From long ago it says little about now.
+    expect(noticed({ profiles: [week("2026-11-08", "Long ago", [old.id])] })).toBeNull();
+    expect(noticed({ profiles: [week("2026-12-20", "I want to end my life", [old.id])] })).toBeNull();
   });
   it("carry how it went, but only with an entry that goes", () => {
     const situations = [

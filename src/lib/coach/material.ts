@@ -70,6 +70,19 @@ const safeThoughts = (thoughts: { pattern: Pattern; thought: string }[], most: n
     .slice(0, most)
     .map(({ pattern, thought }) => ({ pattern, thought }));
 
+/** From longer ago it says little about now. */
+const FRESH_DAYS = 28;
+/** Gemini's own words about his last week, as long as everything they came from may still be sent. */
+function noticedIn(all: Material, date: LocalDate): string | null {
+  const from = addDays(date, 1 - FRESH_DAYS);
+  const found = all.profiles
+    .filter((p) => p.local_date >= from && p.local_date <= date)
+    .sort((a, b) => b.local_date.localeCompare(a.local_date))
+    .find(({ week }) => week?.noticed?.trim() && week.read?.length && week.read.every((id) => textOf(id, all) !== null));
+  const said = found?.week?.noticed ?? null;
+  return said && !soundsUnsafe(said) ? said : null;
+}
+
 function known(all: Material, date: LocalDate): Known {
   const from = addDays(date, 1 - WINDOW);
   const card = all.cards
@@ -86,6 +99,7 @@ function known(all: Material, date: LocalDate): Known {
       .map(({ pattern, way }) => ({ pattern, way })),
     practice: card?.practice ? { key: card.practice, done: card.practice_done } : null,
     mine: safeThoughts(confirmed(all.profiles), 3),
+    noticed: noticedIn(all, date),
   };
 }
 
@@ -148,8 +162,11 @@ function linesOf(all: Material, date: LocalDate, days: number, room = ROOM): { l
   return { lines, read };
 }
 
+/** The entries that the advice for the day after `date` goes by. */
+export const eveningRead = (all: Material, date: LocalDate): string[] => linesOf(all, date, WINDOW).read;
+
 export function eveningAsk(all: Material, date: LocalDate): Made<"evening"> | null {
-  const { lines, read } = linesOf(all, date, 7);
+  const { lines, read } = linesOf(all, date, WINDOW);
   if (!lines.length) return null;
   return { ask: { kind: "evening", lines: lines.map(({ about: _, ...line }) => line), known: known(all, date) }, read };
 }

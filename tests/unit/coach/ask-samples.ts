@@ -8,6 +8,7 @@ export const known: Known = {
   missed: [{ pattern: "unfair", way: "let_go" }],
   practice: { key: "walk", done: false },
   mine: [{ pattern: "held_back", thought: "If I speak up, they think less of me." }],
+  noticed: "Being cut off sets it off, mostly in long meetings.",
 };
 const scores = { health: 5, relationships: 6, career: 7, money: 8 };
 const told = [{ question: "What do you want to change?", answer: "I keep things in." }];
@@ -66,6 +67,8 @@ export const ANSWERS: Answers = {
   },
   good: { worked: "You said it the same day, in one line.", win: true },
   evening: {
+    feel: "Grounded",
+    remember: "You asked, and it was fine.",
     focus: "If someone cuts in, I finish my line.",
     emotion: "Frustrated",
     how: "Drop your shoulders before you answer.",

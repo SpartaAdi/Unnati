@@ -16,7 +16,12 @@ export type Got<K extends Kind> = { answer: Answers[K]; why?: undefined } | { an
 
 /** Every text of his in a request, in a fixed order, through `change`. Labels and counts stay as they are. */
 function eachText(ask: Ask, change: (text: string) => string): Ask {
-  const of = (known: Known): Known => ({ ...known, plan: known.plan.map(change), mine: known.mine.map(thought) });
+  const of = (known: Known): Known => ({
+    ...known,
+    plan: known.plan.map(change),
+    mine: known.mine.map(thought),
+    noticed: known.noticed && change(known.noticed),
+  });
   const thought = <T extends { thought: string }>(t: T): T => ({ ...t, thought: change(t.thought) });
   const told = (all: Told[]) => all.map((t) => ({ question: change(t.question), answer: change(t.answer) }));
   const line = <T extends Line>(l: T): T => ({ ...l, text: change(l.text), ...(l.went !== undefined && { went: change(l.went) }) });

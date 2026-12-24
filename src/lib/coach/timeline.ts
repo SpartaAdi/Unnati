@@ -74,6 +74,19 @@ export function weeks(checks: Check[], situations: Situation[], today: LocalDate
   });
 }
 
+/** What the card of a day goes by, in one line. Null when there is nothing. */
+export function basedOn(checks: Check[], day: LocalDate): string | null {
+  const yesterday = addDays(day, -1);
+  const late = between(checks, yesterday, yesterday).length;
+  const before = between(checks, addDays(day, -WINDOW), addDays(day, -2)).length;
+  if (!late && !before) return null;
+  const all = (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`;
+  const which = !late
+    ? `${all(before)} in the last two weeks`
+    : `${all(late)} yesterday${before ? ` and ${before} in the two weeks before` : ""}`;
+  return `From ${which}.${late + before > 1 && before ? " The newest count most." : ""}`;
+}
+
 export interface DayLine {
   date: LocalDate;
   good: number;

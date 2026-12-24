@@ -37,6 +37,8 @@ export interface Known {
   practice: { key: Practice; done: boolean | null } | null;
   /** The thoughts he confirmed with "That's me". */
   mine: Thought[];
+  /** What Gemini noticed in his last week. */
+  noticed: string | null;
 }
 interface Setup {
   scores: Scores;
@@ -104,6 +106,9 @@ export interface PlanAnswer {
   focus: string;
 }
 export interface EveningAnswer {
+  /** The good feeling to aim for. */
+  feel: Feeling;
+  remember: string;
   focus: string;
   emotion: Feeling;
   how: string;
@@ -171,6 +176,7 @@ const isKnown = (v: unknown) =>
     missed: (m) => isList(m, 0, 5, (one) => has(one, { pattern: orNull(isPattern), way: isWay })),
     practice: orNull((p) => has(p, { key: isPractice, done: orNull((d) => typeof d === "boolean") })),
     mine: (m) => isList(m, 0, 3, isThought),
+    noticed: orNull(isText(600)),
   });
 const isLine = (more: Record<string, (item: unknown) => boolean> = {}) => (v: unknown) => {
   const fields = {
@@ -293,6 +299,8 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
         ? { danger: true }
         : { worked: text(value.worked, 140), win: one(value.win, (v): v is boolean => typeof v === "boolean") },
     evening: () => ({
+      feel: one(value.feel, (v): v is Feeling => FEELINGS.good.includes(v as never)),
+      remember: text(value.remember, 160),
       focus: text(value.focus, 140),
       emotion: one(value.emotion, isFeeling),
       how: text(value.how, 140),

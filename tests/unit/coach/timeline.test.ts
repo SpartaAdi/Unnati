@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lastDays, moves, weeks } from "@/lib/coach/timeline";
+import { basedOn, lastDays, moves, weeks } from "@/lib/coach/timeline";
 import { check, situation } from "./make";
 
 const TODAY = "2026-12-24"; // a Thursday
@@ -63,4 +63,15 @@ it("has every one of the last days, also the empty ones, the oldest first", () =
   expect(days).toHaveLength(14);
   expect(days[0]).toEqual({ date: "2026-12-11", good: 0, tough: 0 });
   expect(days.slice(-2)).toEqual([{ date: "2026-12-23", good: 0, tough: 2 }, { date: TODAY, good: 1, tough: 0 }]);
+});
+
+it("says which entries a morning card goes by", () => {
+  const on = (days: string[]) => basedOn(days.map((d) => check({ local_date: d })), TODAY);
+  expect(on(["2026-12-23", "2026-12-23", "2026-12-23", "2026-12-22", "2026-12-10"])).toBe("From 3 entries yesterday and 2 in the two weeks before. The newest count most.");
+  expect(on(["2026-12-23"])).toBe("From 1 entry yesterday.");
+  expect(on(["2026-12-22", "2026-12-20"])).toBe("From 2 entries in the last two weeks. The newest count most.");
+  expect(on(["2026-12-20"])).toBe("From 1 entry in the last two weeks.");
+  // Today's come after the card, and 14 days is where it ends.
+  expect(on([TODAY, "2026-12-09"])).toBeNull();
+  expect(basedOn([check({ local_date: "2026-12-23", is_private: true })], TODAY)).toBeNull();
 });

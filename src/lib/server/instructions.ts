@@ -67,12 +67,16 @@ pattern: the closest pattern, or "none".`,
 ${DANGER}
 worked: what they did that helped, so that they can do it again. At most 120 characters. If it was luck or a gift, say what they noticed.
 win: true only when an old trigger came up and they met it more calmly than they usually would.`,
-  evening: `Prepare tomorrow from the last days. The newest entries matter most. Advise, and don't retell what happened.
+  evening: `Prepare what they read tomorrow morning. The entries from today and yesterday decide what it is about. The earlier ones and the counts are background: they show whether something is new or keeps coming back, whether it grows or fades, and what helped.
+What troubles them changes from week to week. Don't bring back a problem that has not come up in the last seven days, also if their plan is about it. If something new fits no pattern, go by their words and not by the closest pattern.
+Advise, and don't retell what happened.
+feel: the good feeling to aim for, the one that answers what was hard.
+remember: one thing to keep in mind, taken from their own entries if you can: something they did, said or noticed that worked. Else a truer thought about what was hard. To "you", at most 130 characters.
 focus: "If ..., I ..." for tomorrow. At most 110 characters.
 emotion: the tough feeling most likely to come up tomorrow.
 how: how to catch it early and steady it, in one sentence. At most 110 characters.
 practice: one for tomorrow. If the last one was not done, a smaller one or the same again is fine.
-note: one or two sentences: what is moving in the right direction, or what to look after. At most 200 characters.`,
+note: one or two sentences about how they are changing: what is moving in the right direction, or what to look after. At most 200 characters.`,
   week: `Look back over the last 30 days and help them see themselves more clearly. Don't retell single moments.
 ${DANGER}
 noticed: what keeps coming up, what sets it off, and which belief may sit under it. Say "may" for the belief. At most 340 characters.
@@ -99,7 +103,7 @@ export const instructionsFor = (kind: Kind) => [RULES, ...LISTS[kind], `Your tas
 /** Between marks that he can't write himself. */
 const material = (text: string) => `<<<\n${text.replace(/<{3,}|>{3,}/g, " ")}\n>>>`;
 const thoughts = (all: Thought[]) => all.map((t) => `${PLAYBOOK[t.pattern].name}: ${material(t.thought)}`).join("\n");
-const knows = ({ digest, plan, missed, practice, mine }: Known) =>
+const knows = ({ digest, plan, missed, practice, mine, noticed }: Known) =>
   [
     "What the app knows",
     ...digestLines(digest),
@@ -107,6 +111,7 @@ const knows = ({ digest, plan, missed, practice, mine }: Known) =>
     ...(missed.length
       ? [`Replies that missed lately: ${missed.map((m) => `${CHOICES[m.way]} for ${m.pattern ? PLAYBOOK[m.pattern].name : "something else"}`).join("; ")}.`]
       : []),
+    ...(noticed ? ["What you noticed when you looked at their last week:", material(noticed)] : []),
     ...(mine.length ? ["Thoughts that they say are theirs, by pattern:", thoughts(mine)] : []),
     ...(practice
       ? [`Last practice: ${PRACTICES[practice.key]} ${practice.done === null ? "Not said if it was done." : practice.done ? "Done." : "Not done."}`]
@@ -131,8 +136,18 @@ export function inputFor(ask: Ask): string {
         `They named the feeling: ${ask.feeling ?? "no"}. The app thinks it is about: ${ask.pattern ?? "not sure"}.`,
         knows(ask.known),
       ].join("\n\n");
-    case "evening":
-      return ["The entries, newest first", ...ask.lines.map(entry), knows(ask.known)].join("\n\n");
+    case "evening": {
+      const isNear = (l: Line) => /^(?:today|yesterday),/.test(l.when);
+      const [near, far] = [ask.lines.filter(isNear), ask.lines.filter((l) => !isNear(l))];
+      return [
+        ...(near.length
+          ? ["Today and yesterday. These decide. Newest first", ...near.map(entry)]
+          : ["Nothing from today and yesterday. Go by the newest of these"]),
+        ...(near.length && far.length ? ["Earlier. Background only. Newest first"] : []),
+        ...far.map(entry),
+        knows(ask.known),
+      ].join("\n\n");
+    }
     case "week":
       return [
         "The entries, newest first",
@@ -177,7 +192,7 @@ export const SHAPES: Record<Kind, object> = {
     ["danger"],
   ),
   good: shape({ danger: YES, worked: TEXT, win: YES }, ["danger"]),
-  evening: shape({ focus: TEXT, emotion: from(FEELINGS.tough), how: TEXT, practice: from(PRACTICE_KEYS), note: TEXT }),
+  evening: shape({ feel: from(FEELINGS.good), remember: TEXT, focus: TEXT, emotion: from(FEELINGS.tough), how: TEXT, practice: from(PRACTICE_KEYS), note: TEXT }),
   week: shape({
     danger: YES,
     noticed: TEXT,

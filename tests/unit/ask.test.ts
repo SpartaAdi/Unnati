@@ -54,8 +54,16 @@ describe("asking", () => {
     expect(sent().told).toEqual([{ question: "Who is [Person 1]?", answer: "[Person 1] is my boss" }]);
     server.mockClear();
     server.mockImplementation(() => Response.json(ANSWERS.evening));
-    await askCoach({ ...ASKS.evening, lines: [{ ...ASKS.evening.lines[0], text: "Neha left", went: "I called Neha" }] }, () => []);
+    await askCoach(
+      {
+        ...ASKS.evening,
+        lines: [{ ...ASKS.evening.lines[0], text: "Neha left", went: "I called Neha" }],
+        known: { ...ASKS.evening.known, noticed: "Neha comes up often" },
+      },
+      () => [],
+    );
     expect(sent().lines[0]).toMatchObject({ text: "[Person 1] left", went: "I called [Person 1]" });
+    expect((sent().known as { noticed: string }).noticed).toBe("[Person 1] comes up often");
   });
 
   it("passes danger on", async () => {
