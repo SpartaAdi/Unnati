@@ -67,7 +67,7 @@ export const ANSWERS: Answer[] = [
   {
     id: "moment",
     ask: "What is Take a moment?",
-    answer: "30 seconds of slow breathing before a meeting, or 5 to 15 quiet minutes with a question to think about.",
+    answer: "30 seconds of slow breathing before a meeting, then what you fear about it if you like. Or 5 to 15 quiet minutes with a question.",
     also: "breathe breathing calm meeting timer quiet pause sit",
   },
   {
@@ -149,10 +149,10 @@ export const ANSWERS: Answer[] = [
     also: "end finish done graduation next then",
   },
   {
-    id: "confidence",
-    ask: "What is Borrow confidence?",
-    answer: "You take what makes you sure of yourself in one area and use it in the area of your plan. It becomes your focus.",
-    also: "sure strong transfer",
+    id: "fears",
+    ask: "What do I think will go wrong?",
+    answer: "Before you say or do something hard, write what you fear. Later say how it went. Next time you hesitate, you see both. That is how confidence grows.",
+    also: "speak fear feared afraid scared confident confidence courage proof happened",
   },
   {
     id: "win",

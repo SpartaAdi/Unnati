@@ -3,7 +3,7 @@
 # Unnati
 
 A private app for one person: notice a feeling, handle it well, keep the proof.
-Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`, then by `2026-12-23-unnati-reads-my-words-design.md`, `2026-12-23-unnati-four-areas-design.md` and `2026-12-24-unnati-profile-over-time-design.md`. Plans: `docs/superpowers/plans/`.
+Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`, then by `2026-12-23-unnati-reads-my-words-design.md`, `2026-12-23-unnati-four-areas-design.md`, `2026-12-24-unnati-profile-over-time-design.md` and `2026-12-24-unnati-fears-design.md`. Plans: `docs/superpowers/plans/`.
 
 ## Must stay true
 
@@ -26,6 +26,8 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - A part with nothing to count is left out, not shown as zero.
 - How he changes over time (`src/lib/coach/timeline.ts`) is counted each time too: no stored profile, so a deleted entry is gone from it. With one entry a day, the last two days weigh more than the twelve before (`FADE`).
 - The four areas (`src/lib/coach/areas.ts`) are his own scores. `days` beside them is one fact for the area of his plan, left out if he skips it. No points for them, and neither goes to Gemini: the setup sends only the four scores set there.
+- What he feared next to what happened (`src/lib/coach/proof.ts`) counts only what he answered, and always all of it, also what went badly. No points for it.
+- A fear before a meeting is a row in `situations` without an entry (`isMeeting`). It is nothing hard that he carries: keep it out of the EQ score, the hours and Gemini.
 
 **Text boxes**
 - Never use `maxLength`, and never set a textarea's value while someone types: dictation gets cut. Show how far over it is instead.

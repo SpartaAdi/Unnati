@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { openOnes, pick, say, sheet, tap, title } from "./box";
-import { type Supabase, wrote } from "./coach";
+import { region, type Supabase, wrote } from "./coach";
 import { expect, started, test } from "./test";
 
 const ASK = "What do I think will go wrong?";
@@ -189,3 +189,56 @@ test("unsafe words as a fear get human help, and are kept nowhere else", async (
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("kill");
 });
 
+
+const PAIRS = "What I feared, what happened";
+
+test("Growth shows the pairs, and only what he answered", async ({ page, supabase }) => {
+  const entry = await cutOff(supabase, "2026-12-15");
+  await feared(supabase, { day: "2026-12-15", fear: "He will dismiss it", came: "no", went: "He asked for the numbers", entry });
+  await feared(supabase, { day: "2026-12-16", fear: "I will freeze", came: "yes", went: "I did, for a moment" });
+  await feared(supabase, { day: "2026-12-17", fear: "Nobody knows yet" });
+  await open(page, "14:20", "/growth");
+  const pairs = region(page, PAIRS);
+  await expect(pairs).toContainText("Did it anyway 2 times. It went as feared once.");
+  await expect(pairs.getByRole("listitem")).toContainText(["I will freeze", "He will dismiss it"]);
+  await expect(pairs.getByRole("listitem")).toContainText(["As feared: Yes", "As feared: No"]);
+  await expect(pairs).not.toContainText("Nobody knows yet");
+  expect(await fits(page)).toBe(true);
+  // One from an entry opens the entry.
+  await pairs.getByRole("button", { name: /He will dismiss it/ }).click();
+  await expect(title(page)).toHaveText("Your entry");
+});
+
+test("a meeting can be deleted there, with the win from it", async ({ page, supabase }) => {
+  const id = await feared(supabase, { day: "2026-12-16", fear: "I will freeze", came: "no", went: "I spoke first" });
+  await sql(supabase, `insert into wins (id, local_date, note, situation_id, source) values (gen_random_uuid(), '2026-12-16', 'I spoke first', '${id}', 'suggested')`);
+  await open(page, "14:20", "/growth");
+  await region(page, PAIRS).getByRole("button", { name: /I will freeze/ }).click();
+  await expect(title(page)).toHaveText("Before a meeting");
+  await expect(sheet(page)).toContainText("I spoke first");
+  await tap(page, "Delete");
+  await expect(sheet(page)).toContainText("Delete this for good? The win you kept from it goes too.");
+  await tap(page, "Delete");
+  await expect(sheet(page)).toBeHidden();
+  await expect(region(page, PAIRS)).toHaveCount(0);
+  await expect
+    .poll(() => sql(supabase, "select feared, outcome from situations union all select note, note from wins"))
+    .toEqual([{ feared: null, outcome: null }, { feared: null, outcome: null }]);
+});
+
+test("nothing answered yet: no section, and Me says when it comes", async ({ page, supabase }) => {
+  await feared(supabase, { day: "2026-12-22", fear: "I will freeze" });
+  await open(page, "14:20", "/growth");
+  await expect(region(page, "Wins")).toBeVisible();
+  await expect(region(page, PAIRS)).toHaveCount(0);
+  await page.goto("/me");
+  await expect(page.getByText("After you said how one fear went")).toBeVisible();
+});
+
+test("a long fear stays inside the page", async ({ page, supabase }) => {
+  const word = "verylongword".repeat(20);
+  await feared(supabase, { day: "2026-12-16", fear: word, came: "no", went: word });
+  await open(page, "14:20", "/growth");
+  await expect(region(page, PAIRS)).toBeVisible();
+  expect(await fits(page)).toBe(true);
+});

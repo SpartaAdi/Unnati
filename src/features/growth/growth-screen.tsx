@@ -14,6 +14,7 @@ import { FourAreas } from "./areas";
 import { Changing } from "./changing";
 import { Drives } from "./drives";
 import { EqScore } from "./eq-score";
+import { Fears } from "./fears";
 import { HardTimesGrid } from "./hard-times";
 import { Section } from "./section";
 import { SprintCard } from "./sprint-card";
@@ -34,6 +35,7 @@ export function GrowthScreen() {
             <Changing today={today} />
             <FourAreas today={today} />
             <Drives />
+            <Fears />
             <Wins />
           </div>
           <div className="flex min-w-0 flex-col gap-10">

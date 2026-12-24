@@ -10,7 +10,6 @@ import { sprintDay } from "@/lib/coach/sprint";
 import { useRecords, useStore } from "@/lib/data-provider";
 import type { LocalDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
-import { BorrowConfidence } from "./confidence";
 import { EarlierPlans, Graduation } from "./graduation";
 import { Belief } from "./plan-page";
 import { Setup } from "./setup";
@@ -49,7 +48,6 @@ export function SprintCard({ today }: { today: LocalDate }) {
 function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: number; onNext: (() => void) | null }) {
   const { put } = useStore();
   const [editing, setEditing] = useState<number | null>(null);
-  const [borrowing, setBorrowing] = useState(false);
   const plans = sprint.feeling_shifts ?? [];
   const beliefs = sprint.belief_shifts ?? [];
   const over = day > DAYS;
@@ -80,18 +78,10 @@ function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: nu
         ))}
       </ul>
       {!over && onNext && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-6">
-          {sprint.pillar && (
-            <Button variant="quiet" onClick={() => setBorrowing(true)}>
-              Borrow confidence
-            </Button>
-          )}
-          <button type="button" onClick={onNext} className="min-h-11 font-semibold text-muted">
-            Start again
-          </button>
-        </div>
+        <button type="button" onClick={onNext} className="mt-4 min-h-11 font-semibold text-muted">
+          Start again
+        </button>
       )}
-      {borrowing && sprint.pillar && <BorrowConfidence pillar={sprint.pillar} onDone={() => setBorrowing(false)} />}
       <Dialog page open={editing !== null} onClose={() => setEditing(null)} title="My plan for next time">
         {editing !== null && plans[editing] && (
           <LongText

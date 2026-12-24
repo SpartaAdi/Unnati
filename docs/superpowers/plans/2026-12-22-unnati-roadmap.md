@@ -10,13 +10,16 @@ Each plan ends in working, tested software. A plan is written just before it is 
 | **2. One box** ([plan](2026-12-23-unnati-one-box.md)) | 4 | Say anything in one box, clear what stays with you, set up tomorrow, see what helps you. Works without Gemini; Gemini adds one evening note | Nothing |
 | **3. Reminders** ([plan](2026-12-23-unnati-reminders.md)) | 5 | Get reminders on iPhone and Mac together, change the times | Go-ahead for two tables, two settings columns, eight database functions, a timer and one Supabase function |
 | **3b. Gemini reads my words** ([plan](2026-12-23-unnati-reads-my-words.md)) | [its own design](../specs/2026-12-23-unnati-reads-my-words-design.md) | Get a reply to what really happened, a focus and practice from the first day, a 30-day plan from your own words, a weekly review, and a page that shows what drives you | Go-ahead for seven columns and one changed database function, later for the reminder function; your verdict on 30 examples |
-| **4. Progress and tools** ([plan](2026-12-23-unnati-progress-and-tools.md)) | 6, 7 | See points, days and an EQ score, take a moment before a meeting, borrow confidence, compare day 1 with day 30, look things up, cover a page, take a copy of everything | Nothing. No new table: all of it is worked out from the entries |
+| **4. Progress and tools** ([plan](2026-12-23-unnati-progress-and-tools.md)) | 6, 7 | See points, days and an EQ score, take a moment before a meeting, compare day 1 with day 30, look things up, cover a page, take a copy of everything | Nothing. No new table: all of it is worked out from the entries |
 | **4b. My four areas** ([plan](2026-12-23-unnati-four-areas.md)) | [its own design](../specs/2026-12-23-unnati-four-areas-design.md) | See Health, Relationships, Career and Money from week to week, with one fact beside the score | Nothing. No database change |
 | **4c. Profile over time** | [its own design](../specs/2026-12-24-unnati-profile-over-time-design.md) | Get a morning card made from your last days, see how you change over 14 days and week by week, and get reminders that wait for a closed Mac and come again | Go-ahead to replace the function `remind` once more |
+| **4d. What I feared, what happened** ([plan](2026-12-24-unnati-fears.md)) | [its own design](../specs/2026-12-24-unnati-fears-design.md) | Write what could go wrong before you say or do it, say how it went, and see both when you hesitate again | Go-ahead for two columns, then to publish it |
 | **5. Launch** | 6 | Use it on the real address | See below |
 | *Seven days of real use* | | | |
 
-Everything up to plan 4c is built, and live since 24 December 2026.
+Everything up to plan 4c is built, and live since 24 December 2026. Plan 4d is built on the branch. It goes live in this order: first the migration `20261224090000_fears.sql`, then `main`. The other way round, the app would save to columns that are not there. "Borrow confidence" went with it.
+
+Three weeks after 4d is live: if fewer than three fears were answered, take it out again.
 
 ## Launch
 

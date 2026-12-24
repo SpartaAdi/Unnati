@@ -428,7 +428,7 @@ export function Outcome({ situation, onClose }: { situation: Situation; onClose(
     <>
       {feared && (
         <div className="mb-6 flex flex-col gap-6">
-          <Pair of={{ ...situation, outcome: null }} />
+          <Pair of={{ feared, outcome: null }} />
           <Chips<CameTrue> label="Did it go as you feared?" options={CAME} value={came} onPick={setCame} />
         </div>
       )}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { aside } from "@/features/write/views";
 import { drivers } from "@/lib/coach/drives";
+import { proofs } from "@/lib/coach/proof";
 import { sprintDay } from "@/lib/coach/sprint";
 import { lastSunday, weekToShow } from "@/lib/coach/week";
 import { useRecords, useSettings } from "@/lib/data-provider";
@@ -92,6 +93,7 @@ function ComesNext() {
       "What drives me",
       "After three hard moments of the same kind, on three days",
     ],
+    !proofs(situations, checks).length && ["What I feared, what happened", "After you said how one fear went"],
     !sprints.some((s) => s.starts_on && sprintDay(s.starts_on, today) > 30) && ["Then and now", "After the 30 days of your plan"],
   ].filter((one) => !!one);
   if (!waiting.length) return null;
