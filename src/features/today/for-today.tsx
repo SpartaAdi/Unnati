@@ -8,6 +8,7 @@ import { LongText } from "@/components/ui/long-text";
 import { PRACTICES } from "@/lib/coach/practices";
 import type { LocalDate } from "@/lib/day";
 import { useCard, useDidIt } from "./use-card";
+import type { useFreshCard } from "./use-fresh-card";
 
 /** "Drop your shoulders" becomes "drop your shoulders", but "I wait" stays. */
 const lower = (text: string) => (/^\p{Lu}\p{Ll}/u.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
@@ -18,13 +19,28 @@ export const PRESS =
 const LINES = "flex flex-col text-[17px] leading-snug";
 
 /** In the morning, once: also how to feel and what to remember. */
-export function MorningCard({ date, onDone }: { date: LocalDate; onDone(): void }) {
-  const { card, practice } = useCard(date);
+export function MorningCard({ date, fresh, onDone }: { date: LocalDate; fresh: ReturnType<typeof useFreshCard>; onDone(): void }) {
+  const now = useCard(date);
+  // An answer that comes too late waits for "For today". Nothing changes while he reads.
+  const [kept, keep] = useState<Pick<typeof now, "card" | "practice"> | null>(null);
+  if (fresh === "late" && !kept) keep({ card: now.card, practice: now.practice });
+  const { card, practice } = kept ?? now;
   return (
     <section aria-labelledby="morning-card" className="rounded-[28px] border border-ink/10 px-6 py-5 lg:p-8">
       <h2 id="morning-card" className="text-2xl font-semibold leading-tight">
         Good morning
       </h2>
+      <p role="status" className={fresh === "reading" ? "mt-4 min-h-60 text-muted" : "sr-only"}>
+        {fresh === "reading" && "Reading your last days…"}
+      </p>
+      {fresh !== "reading" && <Morning card={card} practice={practice} onDone={onDone} />}
+    </section>
+  );
+}
+
+function Morning({ card, practice, onDone }: Pick<ReturnType<typeof useCard>, "card" | "practice"> & { onDone(): void }) {
+  return (
+    <>
       <dl className={`mt-4 gap-3 lg:mt-6 lg:gap-5 lg:text-lg ${LINES}`}>
         <Line short name="Feel">
           <strong className="font-semibold">{card.feel}</strong>
@@ -40,7 +56,8 @@ export function MorningCard({ date, onDone }: { date: LocalDate; onDone(): void 
       <Button className="mt-4 lg:mt-6" onClick={onDone}>
         Done
       </Button>
-    </section>
+      {card.from && <p className="mt-4 text-[15px] text-muted">{card.from}</p>}
+    </>
   );
 }
 

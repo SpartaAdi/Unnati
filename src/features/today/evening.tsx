@@ -7,14 +7,13 @@ import { LongText } from "@/components/ui/long-text";
 import { Allow, ALLOW_TITLE } from "@/features/coach/allow";
 import { useGemini } from "@/features/coach/coach-provider";
 import { useReplies } from "@/features/coach/replies";
-import { useAskDays, useMaterial } from "@/features/coach/use-ask-days";
+import { useAskCard } from "@/features/coach/use-ask-card";
 import type { As } from "@/features/write/use-coach";
 import { Paused } from "@/features/help/help-provider";
 import { aside, Feel, Write } from "@/features/write/views";
-import { eveningAsk } from "@/lib/coach/material";
+import type { EveningAnswer } from "@/lib/coach/asks";
 import type { Side } from "@/lib/coach/playbook";
 import { PRACTICES } from "@/lib/coach/practices";
-import { usable } from "@/lib/coach/drives";
 import { coachingPaused, justTough } from "@/lib/coach/safety";
 import { daySummary } from "@/lib/coach/tally";
 import { usePutDay, useRecords, useSession, useSettings, useStore } from "@/lib/data-provider";
@@ -31,7 +30,11 @@ type Step =
   | { at: "feel"; side: Side }
   | { at: "good" }
   /** Gemini's focus, if it was here in time. Nothing moves on the page if it comes later. */
-  | { at: "tomorrow"; idea: string | null };
+  | { at: "tomorrow"; idea: string | null; remember: string };
+
+interface Asked {
+  answer: EveningAnswer | null;
+}
 
 const TITLES: Record<Step["at"], string> = {
   allow: ALLOW_TITLE,
@@ -61,10 +64,9 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
   const replies = useReplies();
   const now = useNow();
   const paused = !!now && coachingPaused(now, timeZone, all);
-  const { all: saved, put } = useStore();
+  const { put } = useStore();
   const putDay = usePutDay();
-  const askDays = useAskDays();
-  const material = useMaterial();
+  const askCard = useAskCard();
   const next = addDays(date, 1);
   const { card, ownFocus, practice, save } = useCard(next);
   const today = useCard(date);
@@ -85,28 +87,14 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
   }
 
   /** Asked once the day is written down, so that the answer is there by the last step. */
-  const asked = useRef<{ idea: string | null } | null>(null);
+  const asked = useRef<Asked | null>(null);
 
   function ask() {
     if (asked.current || !gemini.on) return;
-    const request: { idea: string | null } = { idea: null };
+    const request: Asked = { answer: null };
     asked.current = request;
-    const tomorrow = () => saved("daily_cards").find((c) => c.local_date === next);
-    const make = (from: Parameters<typeof eveningAsk>[0]) => eveningAsk(from, date);
-    // Closed it halfway and came back, or did it on the other device: the same days have the same answer.
-    const had = tomorrow()?.coach;
-    if (had && usable(had, saved("mood_checks")) && make(material())?.read.join() === had.read.join()) {
-      request.idea = had.focus;
-      return;
-    }
-    // It lands on the card by itself, however late, and never touches his focus.
-    void askDays(make)
-      .then(async (got) => {
-        if (!got) return;
-        const coach = { ...got.answer, read: got.made.read };
-        request.idea = coach.focus;
-        await putDay("daily_cards", next, { coach, ...(tomorrow()?.practice_done == null && { practice: coach.practice }) });
-      })
+    void askCard(next)
+      .then((answer) => (request.answer = answer))
       .catch(() => {});
   }
 
@@ -119,7 +107,10 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
     ask();
     setStep({ at: "good" });
   };
-  const toTomorrow = () => setStep({ at: "tomorrow", idea: asked.current?.idea ?? null });
+  const toTomorrow = () => {
+    const answer = asked.current?.answer;
+    setStep({ at: "tomorrow", idea: answer?.focus ?? null, remember: answer?.remember ?? card.remember });
+  };
 
   async function closeDay(focus: string) {
     // The practice too, because the reminders read it from the card.
@@ -186,7 +177,7 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
       {step.at === "tomorrow" && (
         <>
           <p className="text-muted">Remember</p>
-          <p className="mb-6 break-words text-lg font-semibold">{card.remember}</p>
+          <p className="mb-6 break-words text-lg font-semibold">{step.remember}</p>
           <LongText
             draftKey="focus"
             initialText={ownFocus}

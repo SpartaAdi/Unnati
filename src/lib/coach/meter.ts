@@ -20,6 +20,8 @@ interface Saved {
   waiting?: Record<string, Waiting>;
   /** The tries for the weekly review of one Sunday. */
   week?: { sunday: LocalDate; tries: number; at: string };
+  /** The tries in the morning for one set of entries. */
+  card?: { entries: string; tries: number; at: string };
   /** Gemini saw danger, and he has not seen the help page yet. */
   owed?: boolean;
 }
@@ -112,6 +114,18 @@ export function mayAskWeek(sunday: LocalDate, now = new Date()): boolean {
   const before = saved.week?.sunday === sunday ? saved.week : null;
   if (before && (before.tries >= MOST_ASKS || now.getTime() - Date.parse(before.at) < HOUR_MS)) return false;
   return store({ ...saved, week: { sunday, tries: (before?.tries ?? 0) + 1, at: now.toISOString() } });
+}
+
+const CARD_GAP_MS = 10 * 60_000;
+/** Whether the morning may ask about these entries: at most three times, ten minutes apart. */
+export function mayAskCard(entries: string, now = new Date()): boolean {
+  const before = load().card;
+  return before?.entries !== entries || (before.tries < MOST_ASKS && now.getTime() - Date.parse(before.at) >= CARD_GAP_MS);
+}
+export function noteCard(entries: string, now = new Date()): boolean {
+  const saved = load();
+  const tries = saved.card?.entries === entries ? saved.card.tries : 0;
+  return store({ ...saved, card: { entries, tries: tries + 1, at: now.toISOString() } });
 }
 
 export const helpOwed = (): boolean => !!load().owed;

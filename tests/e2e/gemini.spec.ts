@@ -104,6 +104,8 @@ test("the evening reads his days with names hidden, and tomorrow is ready in the
   const morning = region(page, "Good morning");
   await expect(morning).toContainText("Vikram can wait. Say one line early tomorrow.");
   await expect(morning).toContainText("Frustrated: drop your shoulders before you answer.");
+  await expect(morning).toContainText(COACH.remember);
+  await expect(morning).toContainText("From 2 entries yesterday.");
 });
 
 test("a late answer lands by itself and leaves his focus alone", async ({ page, context, supabase }) => {

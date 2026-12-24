@@ -5,6 +5,7 @@ import { STEPS } from "@/lib/coach/playbook";
 import { type Practice, practiceFor } from "@/lib/coach/practices";
 import { confirmed, usable } from "@/lib/coach/drives";
 import { toughReply } from "@/lib/coach/replies";
+import { basedOn } from "@/lib/coach/timeline";
 import { type CardText, mostly, stepOrder, tomorrow } from "@/lib/coach/tally";
 import { usePutDay, useRecords, useSession } from "@/lib/data-provider";
 import { addDays, type LocalDate } from "@/lib/day";
@@ -16,7 +17,8 @@ import type { RecordOf } from "@/lib/records";
  * Words from his entries are looked up each time, so a deleted entry is gone from here too.
  */
 export function useCard(date: LocalDate): {
-  card: CardText & { note: string | null };
+  /** `from`: which entries it goes by, in one line. */
+  card: CardText & { note: string | null; from: string | null };
   saved: RecordOf<"daily_cards"> | undefined;
   /** What stands in his box in the evening: his own words, or the app's. Gemini's are only offered. */
   ownFocus: string;
@@ -56,7 +58,14 @@ export function useCard(date: LocalDate): {
     ? { watch_emotion: tough.emotion!, watch_how: STEPS[toughReply(tough)?.now ?? stepOrder(checks)[0]].how }
     : coach && { watch_emotion: coach.emotion, watch_how: coach.how };
   return {
-    card: { ...text, ...watch, focus: saved?.focus ?? coach?.focus ?? text.focus, note: coach?.note ?? null },
+    card: {
+      ...text,
+      ...(coach && { feel: coach.feel, remember: coach.remember, focus: coach.focus }),
+      ...watch,
+      ...(saved?.focus && { focus: saved.focus }),
+      note: coach?.note ?? null,
+      from: basedOn(checks, date),
+    },
     practice,
     practiceDone: saved?.practice_done ?? null,
     saved,

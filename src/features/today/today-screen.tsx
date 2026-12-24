@@ -21,6 +21,7 @@ import { ForToday, MorningCard } from "./for-today";
 import { OpenList } from "./open-list";
 import { StartHere } from "./start-here";
 import { useCard, useCardDone } from "./use-card";
+import { useFreshCard } from "./use-fresh-card";
 import { LevelLine, WeekLine, WelcomeBack } from "./lines";
 import { TakeAMoment } from "./take-a-moment";
 
@@ -102,12 +103,13 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
   const restful = night && open !== "evening";
   // From the first day until he closes it. After midnight the new day has not begun yet.
   const forToday = open !== "morning" && !restful && evening === today && !paused;
+  const fresh = useFreshCard(today, evening === today && !night && !cardDone);
   return (
     <div className="grid gap-10 lg:grid-cols-[65fr_35fr] lg:gap-14">
       <div className="flex min-w-0 flex-col gap-8">
         {!paused && <WelcomeBack today={today} />}
         {/* First, so that Done is in reach without scrolling. */}
-        {open === "morning" && <MorningCard date={today} onDone={finishCard} />}
+        {open === "morning" && <MorningCard date={today} fresh={fresh} onDone={finishCard} />}
         {!paused && !restful && <StartHere today={today} />}
         {open === "evening" && <EveningCard onStart={() => setClosing(evening)} />}
         {forToday && <ForToday date={today} />}
