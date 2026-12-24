@@ -49,6 +49,28 @@ describe("what keeps coming up", () => {
     ]);
   });
 
+  it("yesterday outweighs a bad day last week, however much he wrote then", () => {
+    const lastWeek = [1, 2, 3, 4, 5].map(() => check({ local_date: "2026-12-14" }, { pattern: "held_back" }));
+    expect(topPatterns([...lastWeek, check({ local_date: "2026-12-20" }, { pattern: "worried" })], TODAY)[0].pattern).toBe("worried");
+  });
+
+  it("the same thing three days in a row outweighs one new thing today", () => {
+    const days = ["2026-12-20", "2026-12-19", "2026-12-18"].map((local_date) => check({ local_date }, { pattern: "unheard" }));
+    expect(topPatterns([...days, check({}, { pattern: "worried" })], TODAY)[0].pattern).toBe("unheard");
+  });
+
+  it("with one entry a day, the last two days make up more than half", () => {
+    const weigh = (days: number[]) =>
+      days.reduce((sum, back) => {
+        const local_date = new Date(Date.parse(TODAY) - back * 86_400_000).toISOString().slice(0, 10);
+        return sum + topPatterns([check({ local_date }, { pattern: "unheard" })], TODAY)[0].weight;
+      }, 0);
+    const all = Array.from({ length: 14 }, (_, back) => back);
+    expect(weigh([0, 1]) / weigh(all)).toBeGreaterThan(0.5);
+    expect(weigh([13]) / weigh(all)).toBeGreaterThan(0);
+    expect(weigh([13]) / weigh(all)).toBeLessThan(0.01);
+  });
+
   it("leaves out private entries and anything older than the window", () => {
     expect(
       topPatterns(

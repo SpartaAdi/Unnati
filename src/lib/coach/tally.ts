@@ -23,8 +23,8 @@ interface Try<K> {
   helped: boolean;
 }
 
-/** A day later an entry weighs 15% less. */
-const FADE = 0.85;
+/** A day later an entry weighs 35% less: with one a day, the last two days are more than half of it all. */
+const FADE = 0.65;
 export const WINDOW = 14;
 const DAY_MS = 86_400_000;
 
@@ -156,19 +156,21 @@ export function tomorrow(input: {
 }
 
 const ENOUGH_TO_SAY = 3;
+/** The middle one of how long they took to close, in hours. Null when too few are closed to say anything. */
+export function enoughHours(situations: Situation[]): number | null {
+  const hours = situations
+    .filter((s) => s.choice && s.closed_at && !s.is_private)
+    .map((s) => (Date.parse(s.closed_at!) - Date.parse(s.created_at)) / 3_600_000)
+    .sort((a, b) => a - b);
+  return hours.length < ENOUGH_TO_SAY ? null : hours[Math.floor(hours.length / 2)];
+}
 
 /**
  * How many hours something hard usually stays with him before it is closed, in the last two weeks
  * and in the two weeks before. The one number this app is for.
  */
 export function carried(situations: Situation[], today: LocalDate): { hours: number; before: number | null } | null {
-  const middle = (from: LocalDate, to: LocalDate) => {
-    const hours = situations
-      .filter((s) => s.choice && s.closed_at && !s.is_private && s.local_date > from && s.local_date <= to)
-      .map((s) => (Date.parse(s.closed_at!) - Date.parse(s.created_at)) / 3_600_000)
-      .sort((a, b) => a - b);
-    return hours.length < ENOUGH_TO_SAY ? null : hours[Math.floor(hours.length / 2)];
-  };
+  const middle = (from: LocalDate, to: LocalDate) => enoughHours(situations.filter((s) => s.local_date > from && s.local_date <= to));
   const start = addDays(today, -WINDOW);
   const hours = middle(start, today);
   return hours === null ? null : { hours, before: middle(addDays(start, -WINDOW), start) };

@@ -8,11 +8,18 @@ import type { Pillar, RecordOf } from "../records";
 import { FEELINGS, isPattern, isStep, type Pattern, type Place, PLAYBOOK, type Step, STEPS } from "./playbook";
 import { PILLAR_KEYS, PILLARS, sprintDay } from "./sprint";
 import { carried, topPatterns, whatHelps, whereText, WINDOW } from "./tally";
+import { hardPatterns, MOST_MOVES, MOST_WEEKS, type Move, moves, type WeekLine, weeks } from "./timeline";
 
 export interface Digest {
   good: number;
   tough: number;
   today: { good: number; tough: number };
+  /** Today and yesterday. `other`: hard moments that fit none of the patterns. */
+  lately: { good: number; tough: number; came_up: { pattern: Pattern; times: number }[]; other: number };
+  /** The last 7 days next to the 7 before. */
+  moves: Move[];
+  /** The newest first. */
+  weeks: Pick<WeekLine, "good" | "tough" | "top" | "hours">[];
   came_up: { pattern: Pattern; times: number; handled: number; place: Place | null }[];
   feelings: string[];
   lighter: Step[];
@@ -41,7 +48,9 @@ export function digest(input: {
   const { sprint, date } = input;
   const from = addDays(date, 1 - WINDOW);
   const here = new Set(input.checks.filter(staysHere).map((c) => c.id));
-  const checks = input.checks.filter((c) => !here.has(c.id) && c.local_date >= from && c.local_date <= date);
+  const all = input.checks.filter((c) => !here.has(c.id) && c.local_date <= date);
+  const checks = all.filter((c) => c.local_date >= from);
+  const lately = all.filter((c) => c.local_date >= addDays(date, -1));
   const situations = input.situations.filter((s) => !s.is_private && !here.has(s.mood_check_id ?? ""));
   const count = (side: "good" | "tough", day?: LocalDate) =>
     checks.filter((c) => c.side === side && (!day || c.local_date === day)).length;
@@ -55,6 +64,14 @@ export function digest(input: {
     good: count("good"),
     tough: count("tough"),
     today: { good: count("good", date), tough: count("tough", date) },
+    lately: {
+      good: lately.filter((c) => c.side === "good").length,
+      tough: lately.filter((c) => c.side === "tough").length,
+      came_up: hardPatterns(lately).slice(0, MOST),
+      other: lately.filter((c) => c.side === "tough" && !isPattern(c.review?.pattern)).length,
+    },
+    moves: moves(all, date),
+    weeks: weeks(all, situations, date).map(({ good, tough, top, hours }) => ({ good, tough, top, hours: whole(hours) })),
     came_up: topPatterns(checks, date)
       .slice(0, MOST)
       .map(({ pattern, count: times, handled, place }) => ({ pattern, times, handled, place })),
@@ -72,7 +89,24 @@ export function digest(input: {
 export function digestLines(d: Digest): string[] {
   const times = (n: number) => (n === 1 ? "once" : `${n} times`);
   const hours = (n: number) => `${n} ${n === 1 ? "hour" : "hours"}`;
+  const { lately } = d;
   return [
+    [
+      `Today and yesterday: ${lately.good} good, ${lately.tough} tough.`,
+      ...lately.came_up.map((c) => `${PLAYBOOK[c.pattern].name} ${times(c.times)}.`),
+      lately.other > 0 && `${lately.other} hard ${lately.other === 1 ? "moment fits" : "moments fit"} no pattern.`,
+    ]
+      .filter(Boolean)
+      .join(" "),
+    d.moves.length > 0 &&
+      `The last 7 days next to the 7 before: ${d.moves.map((m) => `${PLAYBOOK[m.pattern].name} ${times(m.now)}, was ${m.before}.`).join(" ")}`,
+    d.weeks.length > 1 &&
+      `Week by week, the newest first: ${d.weeks
+        .map(
+          (w) =>
+            `${w.good} good and ${w.tough} tough${w.top ? `, most often ${PLAYBOOK[w.top].name}` : ""}${w.hours === null ? "" : `, closed after ${hours(w.hours)}`}`,
+        )
+        .join("; ")}.`,
     `Last ${WINDOW} days: ${d.good} good, ${d.tough} tough.`,
     `Today: ${d.today.good} good, ${d.today.tough} tough.`,
     ...d.came_up.map(
@@ -105,6 +139,9 @@ export function readDigest(value: unknown): Digest | null {
       "good",
       "tough",
       "today",
+      "lately",
+      "moves",
+      "weeks",
       "came_up",
       "feelings",
       "lighter",
@@ -118,6 +155,26 @@ export function readDigest(value: unknown): Digest | null {
     isRow(value.today) &&
     hasOnly(value.today, ["good", "tough"]) &&
     [value.today.good, value.today.tough].every(isCount) &&
+    isRow(value.lately) &&
+    hasOnly(value.lately, ["good", "tough", "came_up", "other"]) &&
+    [value.lately.good, value.lately.tough, value.lately.other].every(isCount) &&
+    isList(value.lately.came_up, MOST, (c) => isRow(c) && hasOnly(c, ["pattern", "times"]) && isPattern(c.pattern) && isCount(c.times)) &&
+    isList(
+      value.moves,
+      MOST_MOVES,
+      (m) => isRow(m) && hasOnly(m, ["pattern", "now", "before"]) && isPattern(m.pattern) && isCount(m.now) && isCount(m.before),
+    ) &&
+    isList(
+      value.weeks,
+      MOST_WEEKS,
+      (w) =>
+        isRow(w) &&
+        hasOnly(w, ["good", "tough", "top", "hours"]) &&
+        isCount(w.good) &&
+        isCount(w.tough) &&
+        (w.top === null || isPattern(w.top)) &&
+        isCountOrNull(w.hours),
+    ) &&
     isList(
       value.came_up,
       MOST,

@@ -50,6 +50,35 @@ it("reads as plain sentences", () => {
   );
 });
 
+it("tells the last two days, what moves, and the weeks apart", () => {
+  const hard = (local_date: string, pattern: "unheard" | "replaying" | null, n: number) =>
+    Array.from({ length: n }, () => check({ note: SECRET, local_date }, { pattern }));
+  const d = digest({
+    checks: [
+      ...hard("2026-12-21", "unheard", 2), ...hard("2026-12-20", null, 1), check({ side: "good", local_date: "2026-12-20" }),
+      ...hard("2026-12-17", "unheard", 2), ...hard("2026-12-10", "replaying", 3), ...hard("2026-11-10", "replaying", 1),
+      check({ local_date: "2026-12-21", is_private: true }, { pattern: "unfair" }),
+      check({ local_date: "2026-12-21" }, { pattern: "unfair", kept: true }),
+    ],
+    situations: [], sprint: null, date: TODAY,
+  });
+  expect(d.lately).toEqual({ good: 1, tough: 3, came_up: [{ pattern: "unheard", times: 2 }], other: 1 });
+  expect(d.moves).toEqual([{ pattern: "unheard", now: 4, before: 0 }, { pattern: "replaying", now: 0, before: 3 }]);
+  expect(d.weeks).toEqual([
+    { good: 0, tough: 2, top: "unheard", hours: null },
+    { good: 1, tough: 3, top: "unheard", hours: null },
+    { good: 0, tough: 3, top: "replaying", hours: null },
+    { good: 0, tough: 1, top: "replaying", hours: null },
+  ]);
+  expect(readDigest(JSON.parse(JSON.stringify(d)))).toEqual(d);
+  expect(digestLines(d)).toEqual(expect.arrayContaining([
+    "Today and yesterday: 1 good, 3 tough. Not heard 2 times. 1 hard moment fits no pattern.",
+    "The last 7 days next to the 7 before: Not heard 4 times, was 0. Replaying 0 times, was 3.",
+    "Week by week, the newest first: 0 good and 2 tough, most often Not heard; 1 good and 3 tough, most often Not heard; 0 good and 3 tough, most often Replaying; 0 good and 1 tough, most often Replaying.",
+  ]));
+  expect(JSON.stringify(d)).not.toMatch(/zebrafish|unfair|2026/);
+});
+
 it("one time is not 'mostly'", () => {
   const d = digest({ ...all, checks: [check({}, { pattern: "unheard", place: "home" })] });
   expect(digestLines(d)).toContain("Not heard: once, at home.");
@@ -75,6 +104,11 @@ it("accepts its own digest and nothing else", () => {
     { ...good, lighter: ["toString"] },
     { ...good, pillar: "constructor" },
     { ...good, today: null },
+    { ...good, lately: { ...good.lately, note: SECRET } },
+    { ...good, lately: { ...good.lately, came_up: [{ pattern: SECRET, times: 1 }] } },
+    { ...good, moves: [{ pattern: "unheard", now: "4", before: 1 }] },
+    { ...good, weeks: [{ good: 1, tough: 1, top: SECRET, hours: null }] },
+    { ...good, weeks: Array(9).fill({ good: 1, tough: 1, top: null, hours: null }) },
   ];
   for (const value of bad) expect(readDigest(value), JSON.stringify(value)).toBeNull();
   const { today, ...missing } = good;
