@@ -23,6 +23,8 @@ export function useCard(date: LocalDate): {
   saved: RecordOf<"daily_cards"> | undefined;
   /** What stands in his box in the evening: his own words, or the app's. Gemini's are only offered. */
   ownFocus: string;
+  /** The app's own line, which moves with what he saves in the evening. */
+  ownRemember: string;
   /** False on the very first day, when there is nothing to go on. */
   worthShowing: boolean;
   save(fields: Partial<RecordOf<"daily_cards">>): Promise<unknown>;
@@ -73,6 +75,7 @@ export function useCard(date: LocalDate): {
     practiceDone: saved?.practice_done ?? null,
     saved,
     ownFocus: saved?.focus ?? text.focus,
+    ownRemember: text.remember,
     worthShowing: !!saved || !!sprint || [...checks, ...goodThings].some((e) => e.local_date < date),
     save: (fields) => putDay("daily_cards", date, fields),
   };

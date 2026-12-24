@@ -30,7 +30,7 @@ type Step =
   | { at: "feel"; side: Side }
   | { at: "good" }
   /** Gemini's focus, if it was here in time. Nothing moves on the page if it comes later. */
-  | { at: "tomorrow"; idea: string | null; remember: string };
+  | { at: "tomorrow"; idea: string | null; remember: string | null };
 
 interface Asked {
   answer: EveningAnswer | null;
@@ -68,7 +68,7 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
   const putDay = usePutDay();
   const askCard = useAskCard();
   const next = addDays(date, 1);
-  const { card, ownFocus, practice, save } = useCard(next);
+  const { ownRemember, ownFocus, practice, save } = useCard(next);
   const today = useCard(date);
   // Up here and not in the first step, so that it is saved also when he moves on quickly.
   const [done, sayDone] = useDidIt(date);
@@ -109,7 +109,7 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
   };
   const toTomorrow = () => {
     const answer = asked.current?.answer;
-    setStep({ at: "tomorrow", idea: answer?.focus ?? null, remember: answer?.remember ?? card.remember });
+    setStep({ at: "tomorrow", idea: answer?.focus ?? null, remember: answer?.remember ?? null });
   };
 
   async function closeDay(focus: string) {
@@ -177,7 +177,7 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
       {step.at === "tomorrow" && (
         <>
           <p className="text-muted">Remember</p>
-          <p className="mb-6 break-words text-lg font-semibold">{step.remember}</p>
+          <p className="mb-6 break-words text-lg font-semibold">{step.remember ?? ownRemember}</p>
           <LongText
             draftKey="focus"
             initialText={ownFocus}

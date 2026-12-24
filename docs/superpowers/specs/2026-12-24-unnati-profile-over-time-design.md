@@ -27,11 +27,11 @@
 - *Moving:* a pattern that came up at least twice more, or twice less, in the last 7 days than in the 7 before. Said only if he wrote in both.
 - *Weeks:* up to eight, each with good, tough, what came up most, and how long hard things stayed open.
 
-**What Gemini gets** in the evening request: 14 days instead of 7, split into "today and yesterday, these decide" and "earlier, background only"; the counts above; and the summary of his last week, if every entry it came from may still be sent. The plan is marked as background: an old problem that has not come up lately is not brought back. No new kind of request, the same Yes, the same hiding of names.
+**What Gemini gets** in the evening request: 14 days instead of 7, split into "today and yesterday, these decide" and "earlier, background only"; the counts above; and the summary of his last week, if every entry it came from may still be sent and he has said "That's me" to every thought in it. What he writes before 4 am belongs to the evening before. The plan is marked as background: an old problem that has not come up lately is not brought back. No new kind of request, the same Yes, the same hiding of names.
 
 **What it writes.** Two more fields: `feel`, a good feeling from the app's list, and `remember`, one thing from his own days. Without Gemini both come from the app, as before.
 
-**A skipped evening.** The first time he opens Today in the morning, and the card is missing or something was written after it was made, the app asks once more. It waits at most four seconds, then shows its own card, which does not change while he reads it. At most three tries for the same entries, ten minutes apart.
+**A skipped evening.** When the app is on the screen in the morning, and the card is missing or something was written after it was made, the app asks once more. It waits at most four seconds, then shows its own card, which does not change while he reads it. A later answer is there when he comes back, or in "For today". At most three tries for the same entries, ten minutes apart.
 
 **Where it comes from.** One line under the morning card: "From 3 entries yesterday and 9 in the two weeks before. The newest count most."
 
