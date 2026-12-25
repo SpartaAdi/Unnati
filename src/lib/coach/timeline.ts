@@ -3,7 +3,7 @@ import { addDays, type LocalDate, weekday } from "../day";
 import type { RecordOf } from "../records";
 import { usable } from "./drives";
 import { isPattern, type Pattern } from "./playbook";
-import { enoughHours, WINDOW } from "./tally";
+import { enoughHours, moments, WINDOW } from "./tally";
 
 type Check = RecordOf<"mood_checks">;
 type Situation = RecordOf<"situations">;
@@ -33,7 +33,8 @@ export interface Move {
   before: number;
 }
 /** The last 7 days next to the 7 before, the biggest change first. Nothing if he wrote in only one of them. */
-export function moves(checks: Check[], today: LocalDate): Move[] {
+export function moves(all: Check[], today: LocalDate): Move[] {
+  const checks = moments(all);
   const now = between(checks, addDays(today, 1 - WEEK), today);
   const before = between(checks, addDays(today, 1 - 2 * WEEK), addDays(today, -WEEK));
   if (!now.length || !before.length) return [];
@@ -57,7 +58,8 @@ export interface WeekLine {
   hours: number | null;
 }
 /** The newest first. A week without a word is left out. */
-export function weeks(checks: Check[], situations: Situation[], today: LocalDate): WeekLine[] {
+export function weeks(all: Check[], situations: Situation[], today: LocalDate): WeekLine[] {
+  const checks = moments(all);
   const monday = addDays(today, -((weekday(today) + 6) % 7));
   return Array.from({ length: MOST_WEEKS }, (_, back) => addDays(monday, -back * WEEK)).flatMap((from) => {
     const sunday = addDays(from, WEEK - 1);
@@ -81,7 +83,7 @@ export const noticedIn = ({ from }: WeekLine, profiles: RecordOf<"profiles">[], 
 
 /** Old situations met in a new way: a good entry about something that is usually hard. Null when there is none in the last two weeks. */
 export function metCalmly(checks: Check[], today: LocalDate): { times: number; before: number | null } | null {
-  const met = (list: Check[]) => list.filter((c) => c.side === "good" && isPattern(c.review?.pattern)).length;
+  const met = (list: Check[]) => moments(list).filter((c) => c.side === "good" && isPattern(c.review?.pattern)).length;
   const now = met(between(checks, addDays(today, 1 - WINDOW), today));
   const before = between(checks, addDays(today, 1 - 2 * WINDOW), addDays(today, -WINDOW));
   return now ? { times: now, before: before.length ? met(before) : null } : null;
@@ -108,7 +110,8 @@ export interface DayLine {
   felt: string[];
 }
 /** Every day up to today, also the empty ones, the oldest first. */
-export function lastDays(checks: Check[], today: LocalDate, days = WINDOW): DayLine[] {
+export function lastDays(all: Check[], today: LocalDate, days = WINDOW): DayLine[] {
+  const checks = moments(all);
   return Array.from({ length: days }, (_, i) => addDays(today, i + 1 - days)).map((date) => {
     const mine = between(checks, date, date);
     return { date, good: count(mine, "good"), tough: count(mine, "tough"), felt: [...new Set(mine.flatMap((c) => c.emotion ?? []))] };

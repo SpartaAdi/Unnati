@@ -43,7 +43,7 @@ export function EntryList({
         label: c.emotion ?? (c.side === "good" ? "Good" : "Tough"),
         good: false,
         line: worked?.worked ?? (under && `Under it: ${under}`),
-        win: !!worked?.win && !wins.some((w) => w.situation_id === c.id),
+        win: !!worked?.win && c.source !== "activity" && !wins.some((w) => w.situation_id === c.id),
       };
     }),
     ...goodThings.map((g) => ({ ...g, side: "good" as const, label: "One good thing", good: true, line: null, win: false })),

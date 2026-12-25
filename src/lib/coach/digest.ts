@@ -8,7 +8,7 @@ import type { Pillar, RecordOf } from "../records";
 import { isMeeting } from "../situations";
 import { FEELINGS, isPattern, isStep, type Pattern, type Place, PLAYBOOK, type Step, STEPS } from "./playbook";
 import { PILLAR_KEYS, PILLARS, sprintDay } from "./sprint";
-import { carried, topPatterns, whatHelps, whereText, WINDOW } from "./tally";
+import { carried, moments, topPatterns, whatHelps, whereText, WINDOW } from "./tally";
 import { hardPatterns, MOST_MOVES, MOST_WEEKS, type Move, moves, type WeekLine, weeks } from "./timeline";
 
 export interface Digest {
@@ -49,7 +49,7 @@ export function digest(input: {
   const { sprint, date } = input;
   const from = addDays(date, 1 - WINDOW);
   const here = new Set(input.checks.filter(staysHere).map((c) => c.id));
-  const all = input.checks.filter((c) => !here.has(c.id) && c.local_date <= date);
+  const all = moments(input.checks).filter((c) => !here.has(c.id) && c.local_date <= date);
   const checks = all.filter((c) => c.local_date >= from);
   const lately = all.filter((c) => c.local_date >= addDays(date, -1));
   const situations = input.situations.filter((s) => !s.is_private && !isMeeting(s) && !here.has(s.mood_check_id ?? ""));

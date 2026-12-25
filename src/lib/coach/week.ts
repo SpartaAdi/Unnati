@@ -2,7 +2,7 @@
 import { addDays, eveningDate, type LocalDate, localMinutes, weekday } from "../day";
 import type { ContentOf, RecordOf } from "../records";
 import { type Times, timesProblem } from "../reminders/slots";
-import { WINDOW } from "./tally";
+import { moments, WINDOW } from "./tally";
 
 type Check = RecordOf<"mood_checks">;
 type Evening = Pick<RecordOf<"evenings">, "local_date">;
@@ -58,9 +58,9 @@ const HOUR = 60;
  */
 export function betterTime(checks: Check[], times: Times, today: LocalDate, timeZone: string): BetterTime | null {
   const from = addDays(today, 1 - WINDOW);
-  const hard = checks
-    // The evening and an activity bring things up themselves.
-    .filter((c) => c.side === "tough" && c.source !== "evening" && c.source !== "activity" && !c.is_private)
+  const hard = moments(checks)
+    // The evening brings things up itself.
+    .filter((c) => c.side === "tough" && c.source !== "evening" && !c.is_private)
     .filter((c) => c.local_date >= from && c.local_date <= today)
     .map((c) => ({ day: c.local_date, minute: localMinutes(new Date(c.created_at), timeZone) }))
     .filter(({ minute }) => !times.some((t) => minute >= t && minute < t + HOUR))

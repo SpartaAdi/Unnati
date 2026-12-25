@@ -7,6 +7,7 @@ import type { RecordOf } from "../records";
 import type { FoundDrive } from "./asks";
 import { staysHere } from "./digest";
 import { isPattern, type Pattern, type Place, PLAYBOOK } from "./playbook";
+import { moments } from "./tally";
 
 type Check = RecordOf<"mood_checks">;
 type Situation = RecordOf<"situations">;
@@ -76,7 +77,7 @@ export function drivers(
 ): Driver[] {
   const from = addDays(sunday, 1 - DAYS);
   const found = new Map<Pattern, Check[]>();
-  for (const c of checks) {
+  for (const c of moments(checks)) {
     const pattern = c.review?.pattern;
     if (c.is_private || !isPattern(pattern) || c.local_date < from || c.local_date > sunday) continue;
     found.set(pattern, [...(found.get(pattern) ?? []), c]);

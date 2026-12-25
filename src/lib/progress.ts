@@ -2,6 +2,7 @@
  * What he can see of his own way: points, days, the EQ score and the hours that are hard.
  * All of it is counted from what he saved. Nothing is stored, private entries never count, and no feeling earns more than another.
  */
+import { moments } from "./coach/tally";
 import { addDays, type LocalDate, localDate, type Part, partOfDay, weekday } from "./day";
 import type { RecordOf, TableName } from "./records";
 import { isMeeting } from "./situations";
@@ -108,7 +109,7 @@ export function eq(all: Everything, timeZone: string, at: Date, { days = 14, lea
   const meant = hard.filter((s) => (s.choice === "say" || s.choice === "do") && (ended(s) !== null || age(s) > 24));
   // A calm entry about something that used to be hard is a win, whether he kept it as one or not.
   const kept = during(all.wins);
-  const calm = checks.filter((c) => c.side === "good" && c.review?.pattern && !all.wins.some((w) => w.situation_id === c.id));
+  const calm = moments(checks).filter((c) => c.side === "good" && c.review?.pattern && !all.wins.some((w) => w.situation_id === c.id));
   const wins = kept.length + calm.length;
 
   const exact = {
@@ -145,7 +146,7 @@ const LEAST_HARD = 5;
 /** When the hard moments of the last 30 days came. */
 export function hardTimes(checks: RecordOf<"mood_checks">[], today: LocalDate, timeZone: string): HardTimes | null {
   const from = addDays(today, -HARD_DAYS);
-  const lately = open(checks).filter((c) => c.side && c.local_date <= today && c.local_date > from);
+  const lately = moments(open(checks)).filter((c) => c.side && c.local_date <= today && c.local_date > from);
   const tough = lately.filter((c) => c.side === "tough");
   if (tough.length < LEAST_HARD) return null;
   const cells = Object.fromEntries(PARTS.map((part) => [part, WEEK.map(() => 0)])) as HardTimes["cells"];

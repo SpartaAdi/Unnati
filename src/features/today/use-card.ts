@@ -8,7 +8,7 @@ import { confirmed, usable } from "@/lib/coach/drives";
 import { byEvening } from "@/lib/coach/material";
 import { toughReply } from "@/lib/coach/replies";
 import { basedOn } from "@/lib/coach/timeline";
-import { type CardText, mostly, stepOrder, tomorrow } from "@/lib/coach/tally";
+import { type CardText, moments, mostly, stepOrder, tomorrow } from "@/lib/coach/tally";
 import { usePutDay, useRecords, useSession, useSettings } from "@/lib/data-provider";
 import { addDays, type LocalDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
@@ -46,7 +46,8 @@ export function useCard(date: LocalDate): {
   const saved = cards.find((c) => c.local_date === date);
   const putDay = usePutDay();
 
-  const goodChecks = checks.filter((c) => c.side === "good" && c.note && !c.is_private && !c.review?.pattern);
+  // What he wrote to feel better can be about something bad, also when it did.
+  const goodChecks = moments(checks).filter((c) => c.side === "good" && c.note && !c.is_private && !c.review?.pattern);
   const text = tomorrow({
     checks,
     situations,

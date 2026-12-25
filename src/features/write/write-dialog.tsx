@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { useReplies } from "@/features/coach/replies";
 import { Paused, TalkToSomeone } from "@/features/help/help-provider";
-import { ACTIVITIES, type Todo } from "@/lib/coach/activities";
+import { ACTIVITIES, isWritten, type Todo } from "@/lib/coach/activities";
 import { type Choice, isPattern, PLAYBOOK, type Side } from "@/lib/coach/playbook";
 import { timesToday, toughReply } from "@/lib/coach/replies";
 import { coachingPaused } from "@/lib/coach/safety";
@@ -127,7 +127,9 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
   }
 
   const content = (): { title: string; body: React.ReactNode } | null | undefined => {
-    if (paused && (ADVICE.includes(view.at) || (view.at === "outcome" && situation?.feared))) {
+    // Words he has begun stay in front of him. The day can turn private on the other device meanwhile.
+    const writing = view.at === "do" && isWritten(view.todo.activity);
+    if (paused && !writing && (ADVICE.includes(view.at) || (view.at === "outcome" && situation?.feared))) {
       const fresh = start?.kind === "write" || start?.kind === "feel";
       return { title: fresh ? "Saved." : "This can wait.", body: <Paused /> };
     }

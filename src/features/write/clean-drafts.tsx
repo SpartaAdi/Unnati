@@ -10,7 +10,7 @@ import { clearDraft, draftNames, readDraft } from "@/lib/store/drafts";
 import { tidySetup } from "@/lib/store/setup";
 import { useNow } from "@/lib/use-now";
 
-/** Which entry an unfinished text belongs to, from its name: "entry:<id>". */
+/** Which entry an unfinished text belongs to, from its name: "entry:<id>", or "todo:<id>:walk". */
 const BELONGS: Record<string, TableName> = {
   entry: "mood_checks",
   say: "situations",
@@ -19,7 +19,10 @@ const BELONGS: Record<string, TableName> = {
   fear: "situations",
   good: "good_things",
   win: "wins",
+  todo: "mood_checks",
 };
+/** An activity for the day, and what he feared before a meeting, go with their day. */
+const isDay = (id: string) => /^\d{4}-\d\d-\d\d$/.test(id);
 
 /**
  * A deleted entry leaves no text behind, wherever it was deleted. An open box is left alone until it closes.
@@ -30,7 +33,8 @@ export function CleanDrafts({ writing }: { writing: boolean }) {
   const situations = useRecords("situations");
   const goodThings = useRecords("good_things");
   const wins = useRecords("wins");
-  const { isDeleted, put } = useStore();
+  const activities = useRecords("activities");
+  const { isDeleted, put, remove } = useStore();
   const { timeZone } = useSettings();
   const now = useNow();
   const day = now && eveningDate(now, timeZone);
@@ -42,7 +46,7 @@ export function CleanDrafts({ writing }: { writing: boolean }) {
     for (const name of draftNames()) {
       const [kind, id] = name.split(":");
       if (id && BELONGS[kind] && isDeleted(BELONGS[kind], id)) clearDraft(name);
-      if (kind === "meeting" && day && id !== day) clearDraft(name);
+      if (day && (kind === "meeting" || (kind === "todo" && isDay(id))) && id !== day) clearDraft(name);
       const of = kind === "fear" && situations.find((s) => s.id === id);
       if (!of) continue;
       if (of.status !== "open") clearDraft(name);
@@ -56,5 +60,9 @@ export function CleanDrafts({ writing }: { writing: boolean }) {
       );
     }
   }, [writing, checks, situations, goodThings, wins, isDeleted, put, day]);
+  useEffect(() => {
+    // Deleted by the older app, which does not know this table, or on a device that had not seen the row yet.
+    for (const { id, mood_check_id: entry } of activities) if (entry && isDeleted("mood_checks", entry)) void remove("activities", id).catch(() => {});
+  }, [checks, activities, isDeleted, remove]);
   return null;
 }

@@ -62,7 +62,9 @@ Not on the morning card, which is for reading, and never on a lock screen.
 - Without writing: what to do in up to three short lines, then "Lighter" or "Same". "Breathe slowly" has the breathing circle.
 - With writing: the one box, with the question as its label. It is saved as an ordinary entry by Good or Tough, and that tap also says whether it helped. Nothing else about entries changes: private, kept here, deleted, copied and read by Gemini as always.
 - After what he wrote for an activity no other is offered. That would never end.
-- Such an entry opens nothing new: it is about something that is open already. It also does not count towards "the third time today", and a good one is not taken for a win.
+- Such an entry opens nothing new: it is about something that is open already. It also does not count towards "the third time today", nor as one more good or tough moment anywhere, and a good one is not taken for a win or a good thing to remember.
+- About an entry he keeps here, "Keep this one here" is on from the start.
+- Half a text is kept for its own entry only, or for its day until 4 am.
 - One belongs to the day it was begun for, until 4 am.
 - On a day with a private entry there are none, like all advice.
 

@@ -33,7 +33,8 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 **Activities** (`src/lib/coach/activities.ts`)
 - Ten things of 5 to 20 minutes for how he feels. Gemini picks one of them and says how to do it this time, the app does it without Gemini. Don't add one for letting anger out: that makes it worse.
 - The table `activities` says which one, for which entry, and whether it got lighter. Never a word of his: what he writes for one is an entry with `source` `activity`.
-- Such an entry opens nothing, is no win, does not count towards the third time in a day, and is never followed by another activity.
+- Such an entry is about a moment that is there already. It opens nothing, is no win, is never followed by another activity, and is never a good thing to remember. Every count of good and tough goes through `moments` (`src/lib/coach/tally.ts`), which leaves it out. Points, active days and check-ins count it.
+- What he writes about an entry he keeps here starts with "Keep this one here" on.
 - `todo` from Gemini can be missing, in old replies and plans `activity` too. Then the app's own sentence stands there, or nothing.
 
 **Text boxes**
@@ -72,6 +73,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - His words reach Google only through `askCoach` (`src/lib/coach/ask.ts`), which hides names, contacts and amounts on the device first. Its free tier may use them and let people read them.
 - `maySend` (`src/lib/coach/material.ts`) decides: only after his Yes, only what he wrote since then, never a private entry or one he keeps here, and nothing at all until 4 am on a day with a private entry. Setup answers follow the same Yes (`since` in the setup's progress).
 - Every request syncs first and looks once more right before it sends (`useGemini().ask`, `lastLook`), because his No can come from the other device. Never add a wait after that last look.
+- An older copy of the app can send requests for days. A new field in a request is optional on the server, or that copy gets no reply and no look at danger.
 - Gemini gets the six fixed requests in `src/lib/coach/asks.ts` and nothing else, at most 40 a day. The server checks each one again and stores nothing. No billing account, ever, without the owner's yes.
 - Nothing waits for Gemini for more than a few seconds, and every place works without it. He never sees an error from it, nor a placeholder like `[Person 1]`.
 - The advice for a day goes by the 14 days before it, today and yesterday apart from the rest. An old problem that has not come up for a week stays out, also if his plan is about it.

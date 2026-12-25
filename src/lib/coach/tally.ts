@@ -79,10 +79,13 @@ export interface Coming {
   place: Place | null;
 }
 
+/** What he wrote to feel better is about a moment that is there already. So it is not one more, good or tough. */
+export const moments = <T extends Pick<Check, "source">>(checks: T[]): T[] => checks.filter((c) => c.source !== "activity");
+
 export function topPatterns(checks: Check[], today: LocalDate, days = WINDOW): Coming[] {
   const from = addDays(today, 1 - days);
   const found = new Map<Pattern, Coming & Record<Place, number>>();
-  for (const { review, side, local_date, is_private } of checks) {
+  for (const { review, side, local_date, is_private } of moments(checks)) {
     if (is_private || !review || !isPattern(review.pattern) || local_date < from) continue;
     const { pattern, place, strength } = review;
     const row = found.get(pattern) ?? { pattern, weight: 0, count: 0, handled: 0, place: null, work: 0, home: 0 };
@@ -178,10 +181,10 @@ export function carried(situations: Situation[], today: LocalDate): { hours: num
   return hours === null ? null : { hours, before: middle(addDays(start, -WINDOW), start) };
 }
 
-/** "2 good, 1 tough. Not heard came up twice." Nothing at all when all he wrote is private. */
+/** "2 good, 1 tough. Not heard came up twice." Nothing at all when there is nothing to count. */
 export function daySummary(all: Check[]): string {
   if (!all.length) return "Nothing written today, and that's fine.";
-  const checks = all.filter((c) => !c.is_private);
+  const checks = moments(all).filter((c) => !c.is_private);
   if (!checks.length) return "";
   const count = (side: Check["side"]) => checks.filter((c) => c.side === side).length;
   const sides = [count("good") && `${count("good")} good`, count("tough") && `${count("tough")} tough`].filter(Boolean);

@@ -164,7 +164,8 @@ function linesOf(all: Material, date: LocalDate, days: number, room = ROOM): { l
       text: entry.note,
       ...(feared && { feared }),
       ...(went && { went }),
-      about: isPattern(pattern) ? pattern : null,
+      // What he wrote to feel better is read, but it is not one more of these.
+      about: isPattern(pattern) && entry.source !== "activity" ? pattern : null,
     };
     const length = line.text.length + (feared?.length ?? 0) + (went?.length ?? 0);
     // One long evening must not hide the days before it.

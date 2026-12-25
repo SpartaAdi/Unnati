@@ -94,6 +94,7 @@ export function useCoach() {
   /** What follows when an entry turns out to be private: nothing stays open about it, and no advice is left standing. */
   async function hush(id: string): Promise<void> {
     for (const s of about(id)) if (s.status === "open") await remove("situations", s.id);
+    for (const a of all("activities")) if (a.mood_check_id === id) await remove("activities", a.id);
     await forget(id);
     const today = localDate(new Date(), timeZone);
     const card = all("daily_cards").find((c) => c.local_date === today);

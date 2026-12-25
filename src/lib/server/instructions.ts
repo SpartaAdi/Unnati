@@ -49,7 +49,7 @@ const DANGER = `danger: true when the text suggests that someone may be in dange
 
 /** The same two fields wherever something to do is asked for. */
 const todo = (when: string, indent = "") => `${indent}activity: one activity ${when}. Prefer what made it lighter before. After anger, a calm one. Never one for letting anger out.
-${indent}todo: how to do it for exactly this, as one instruction to "you" with a detail from what they wrote. For an activity in writing, the question to write about. At most 150 characters.`;
+${indent}todo: how to do it for exactly this, as one instruction to "you" with a detail from what they wrote. For an activity in writing, the question to write about. Leave out its name and how long it takes, those stand above it. At most 150 characters.`;
 
 const TASKS: Record<Kind, string> = {
   question: `Ask the next question of a short setup talk. Use one detail from the last answer and go one layer deeper: first to what sets the feeling off, then to what they tell themselves in that moment and where they may have learned it.
@@ -118,7 +118,7 @@ export const instructionsFor = (kind: Kind) => [RULES, ...LISTS[kind], `Your tas
 /** Between marks that he can't write himself. */
 const material = (text: string) => `<<<\n${text.replace(/<{3,}|>{3,}/g, " ")}\n>>>`;
 const thoughts = (all: Thought[]) => all.map((t) => `${PLAYBOOK[t.pattern].name}: ${material(t.thought)}`).join("\n");
-const knows = ({ digest, plan, missed, practice, lifted, mine, noticed }: Known) =>
+const knows = ({ digest, plan, missed, practice, lifted = [], mine, noticed }: Known) =>
   [
     "What the app knows",
     ...digestLines(digest),

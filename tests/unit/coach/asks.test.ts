@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type Ask, type Kind, KINDS, readAnswer, readAsk, type PlanAnswer, type WeekAnswer } from "@/lib/coach/asks";
 import { PATTERN_KEYS } from "@/lib/coach/playbook";
 import { FITS, PRACTICE_KEYS } from "@/lib/coach/practices";
+import { inputFor } from "@/lib/server/instructions";
 import { ANSWERS, ASKS } from "./ask-samples";
 
 const copy = <T>(value: T): T => structuredClone(value);
@@ -9,6 +10,13 @@ const SENT = "About [Person 1] and [Name 1].";
 
 describe("a request", () => {
   it.each(KINDS)("%s goes through as it is", (kind) => expect(readAsk(copy(ASKS[kind]))).toEqual(ASKS[kind]));
+
+  it.each(["tough", "good", "evening", "week"] as const)("%s also goes through from the app before there were activities", (kind) => {
+    const old = copy(ASKS[kind]);
+    delete old.known.lifted;
+    expect(readAsk(old)).toEqual(old);
+    expect(inputFor(old)).not.toContain("Activities they did");
+  });
 
   const broken: [string, unknown][] = [
     ["nothing", null],

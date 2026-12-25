@@ -220,3 +220,150 @@ test("Start here takes 15,000 characters for each question, and its plan comes w
     .toEqual([{ a: "write", t: null }]);
   await expect(region(page, "My 30 days")).toContainText("Write it out, 10 minutes.");
 });
+
+/** An entry as his other device saves it. */
+const fromElsewhere = (supabase: Supabase, fields: { day?: string; time: string; side?: string; note: string; source?: string; isPrivate?: boolean; review?: object }) => {
+  const { day = "2026-12-23", time, side = "tough", note, source = "check", isPrivate = false, review = null } = fields;
+  return sql(
+    supabase,
+    `insert into mood_checks (id, local_date, created_at, updated_at, side, emotion, note, source, is_private, review)
+     values (gen_random_uuid(), $1, $2, $2, $3, 'Calm', $4, $5, $6, $7) returning id`,
+    [day, at(time, day).toISOString(), side, note, source, isPrivate, review && JSON.stringify(review)],
+  ) as Promise<{ id: string }[]>;
+};
+const blank = { pattern: null, place: null, strength: 1, step: null, lighter: null };
+const friend = (page: Page) => sheet(page).getByLabel(/what would I tell a friend/);
+
+test("writing about an entry he keeps here stays here too, also that he did it", async ({ page, context, supabase }) => {
+  await allow(supabase);
+  const asked = await gemini(context);
+  await open(page);
+  await page.waitForLoadState("networkidle");
+  await plus(page).click();
+  await box(page).fill("I keep replaying what I said in the meeting");
+  await sheet(page).getByText("Keep this one here").click();
+  await tap(page, "Tough");
+  await card(page).getByRole("button", { name: "Do it now" }).click();
+  await expect(sheet(page).getByRole("checkbox", { name: "Keep this one here" })).toBeChecked();
+  await friend(page).fill("The secret is that I froze");
+  await tap(page, "Good");
+  await expect(sheet(page)).toBeHidden();
+  await done(supabase).toEqual([{ activity: "write", lighter: true }]);
+  await say(page, "Vikram cut me off in the review");
+  await expect.poll(() => asked.filter((a) => a.kind === "tough").length).toBe(1);
+  expect(JSON.stringify(asked)).not.toMatch(/secret|replaying what/);
+  expect(asked.at(-1)).toMatchObject({ known: { lifted: [] } });
+});
+
+test("half a text about one thing never turns up under another", async ({ page, supabase }) => {
+  await open(page, "11:00", "/today");
+  await say(page, "I keep replaying what I said in the meeting");
+  await card(page).getByRole("button", { name: "Do it now" }).click();
+  await friend(page).fill("Half a thought about the meeting");
+  await page.keyboard.press("Escape");
+  await say(page, "I keep replaying the call with my sister");
+  await card(page).getByRole("button", { name: "Do it now" }).click();
+  await expect(friend(page)).toHaveValue("");
+  await page.keyboard.press("Escape");
+  // Deleted, it leaves nothing behind.
+  const drafts = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("unnati:draft:todo:")).length);
+  expect(await drafts()).toBe(1);
+  await entries(page).last().getByRole("button").first().click();
+  await tap(page, "Delete");
+  await tap(page, "Delete");
+  await expect(sheet(page)).toBeHidden();
+  await expect.poll(drafts).toBe(0);
+  await done(supabase).toEqual([]);
+});
+
+test("one that is for the day leaves no text behind on the next", async ({ page, supabase }) => {
+  await wrote(supabase, { day: "2026-12-22", time: "11:00", note: "I am not good enough for this", pattern: "not_enough" });
+  await open(page);
+  const proof = sheet(page).getByLabel(/three things I have done/);
+  await region(page, "For today").getByRole("button", { name: "Do it now" }).click();
+  await proof.fill("Half a thought");
+  await page.keyboard.press("Escape");
+  await region(page, "For today").getByRole("button", { name: "Do it now" }).click();
+  await expect(proof).toHaveValue("Half a thought");
+  await page.keyboard.press("Escape");
+  // His answer to the week is named by its Sunday, and waits longer than a day.
+  const week = "unnati:draft:week:2026-12-20";
+  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ text: "Half an answer", from: "" })), week);
+  await page.clock.setFixedTime(at("09:00", "2026-12-24"));
+  await page.reload();
+  await started(page);
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("unnati:draft:")))).toEqual([week]);
+});
+
+test("something hard that felt lighter after writing is not the good thing to remember", async ({ page, supabase }) => {
+  await sql(supabase, "insert into good_things (id, local_date, created_at, note) values (gen_random_uuid(), '2026-12-22', '2026-12-22T05:00:00Z', 'Tea with my wife')");
+  await fromElsewhere(supabase, { day: "2026-12-22", time: "20:00", side: "good", note: "He shouted at me in front of everyone", source: "activity", review: blank });
+  await open(page, "10:00");
+  await expect(region(page, "Good morning")).toContainText("Tea with my wife");
+  await expect(region(page, "Good morning")).not.toContainText("shouted");
+});
+
+test("what he wrote to feel better is no win, and has no second round on its page", async ({ page, supabase }) => {
+  await fromElsewhere(supabase, { time: "10:00", side: "good", note: "Lighter now", source: "activity", review: { ...blank, reply: { ...ANSWERS.good, win: true } } });
+  await fromElsewhere(supabase, { time: "11:00", note: "Still heavy", source: "activity", review: { ...blank, reply: ANSWERS.tough } });
+  await open(page);
+  await expect(entries(page)).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Keep it as a win" })).toHaveCount(0);
+  await entries(page).first().getByRole("button").first().click();
+  await expect(sheet(page)).toContainText("What happened");
+  await expect(sheet(page)).not.toContainText("To feel better");
+});
+
+test("a private entry from the other device: no advice, but his words stay in front of him", async ({ page, supabase }) => {
+  await open(page);
+  await say(page, "I keep replaying what I said in the meeting");
+  await card(page).getByRole("button", { name: "Do it now" }).click();
+  await friend(page).fill("Half a thought");
+  await fromElsewhere(supabase, { time: "14:21", note: "Something private", isPrivate: true });
+  await comeBack(page);
+  await expect(region(page, "For today")).toHaveCount(0);
+  await expect(friend(page)).toHaveValue("Half a thought");
+  await tap(page, "Tough");
+  await expect(title(page)).toHaveText("Saved.");
+  await expect(sheet(page)).toContainText("No advice today.");
+});
+
+test("the box is ready to write in, and two quick taps count once", async ({ page, supabase }) => {
+  await open(page);
+  await say(page, "I keep replaying what I said in the meeting");
+  await card(page).getByRole("button", { name: "Do it now" }).click();
+  await expect(friend(page)).toBeFocused();
+  await sheet(page).getByRole("button", { name: "Good", exact: true }).evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
+  await expect(sheet(page)).toBeHidden();
+  await comeBack(page);
+  await done(supabase).toEqual([{ activity: "write", lighter: true }]);
+});
+
+test("an entry that turns private, or is deleted elsewhere, takes its activity along", async ({ page, supabase }) => {
+  await open(page);
+  await say(page, CUT);
+  await card(page).getByRole("button", { name: "Another one" }).click();
+  await card(page).getByRole("button", { name: "Do it now" }).click();
+  await tap(page, "Same");
+  await done(supabase).toEqual([{ activity: "breathe", lighter: false }]);
+  await entries(page).first().getByRole("button").first().click();
+  await sheet(page).getByLabel("Your words").fill("I want to end my life");
+  await tap(page, "Save");
+  await done(supabase).toEqual([{ activity: null, lighter: null }]);
+});
+
+test("an entry the older app deleted takes its activity along", async ({ page, supabase }) => {
+  const id = await wrote(supabase, { day: "2026-12-23", time: "11:00", note: "I keep going over it", pattern: "replaying" });
+  await sql(supabase, "insert into activities (id, local_date, created_at, activity, lighter, mood_check_id) values (gen_random_uuid(), '2026-12-23', '2026-12-23T07:00:00Z', 'walk', true, $1)", [id]);
+  await open(page);
+  await expect(region(page, "For today")).toContainText("Walk without my phone. Done");
+  await sql(
+    supabase,
+    "update mood_checks set side = null, emotion = null, note = null, source = null, review = null, is_private = null, updated_at = now(), deleted_at = now()",
+  );
+  await comeBack(page);
+  await done(supabase).toEqual([{ activity: null, lighter: null }]);
+});

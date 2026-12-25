@@ -14,12 +14,15 @@ Each plan ends in working, tested software. A plan is written just before it is 
 | **4b. My four areas** ([plan](2026-12-23-unnati-four-areas.md)) | [its own design](../specs/2026-12-23-unnati-four-areas-design.md) | See Health, Relationships, Career and Money from week to week, with one fact beside the score | Nothing. No database change |
 | **4c. Profile over time** | [its own design](../specs/2026-12-24-unnati-profile-over-time-design.md) | Get a morning card made from your last days, see how you change over 14 days and week by week, and get reminders that wait for a closed Mac and come again | Go-ahead to replace the function `remind` once more |
 | **4d. What I feared, what happened** ([plan](2026-12-24-unnati-fears.md)) | [its own design](../specs/2026-12-24-unnati-fears-design.md) | Write what could go wrong before you say or do it, say how it went, and see both when you hesitate again | Live since 25 December 2026 (India) |
+| **4e. Something to do** ([plan](2026-12-25-unnati-activities.md)) | [its own design](../specs/2026-12-25-unnati-activities-design.md) | Write up to 15,000 characters, and get something practical to do for exactly what is wrong: writing it out, a walk, preparing the talk | Go-ahead for the migration `20261225090000_activities.sql` (one table, longer texts, one new kind of entry), then for `main` |
 | **5. Launch** | 6 | Use it on the real address | See below |
 | *Seven days of real use* | | | |
 
 Everything up to plan 4c is built, and live since 24 December 2026. Plan 4d is live since 25 December 2026 (India): first its migration `20261224193445_fears.sql`, then `main`. The other way round, the app would have saved to columns that were not there. "Borrow confidence" went with it.
 
 On 15 January 2027, three weeks after 4d went live: if fewer than three fears were answered, take it out again.
+
+Plan 4e goes live in the same order as 4d: the migration first, then `main`. The app fetches every table it knows at each sync, so without the new table nothing would sync any more.
 
 ## Launch
 

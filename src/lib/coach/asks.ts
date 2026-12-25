@@ -38,8 +38,8 @@ export interface Known {
   plan: string[];
   missed: { pattern: Pattern | null; way: Choice }[];
   practice: { key: Practice; done: boolean | null } | null;
-  /** What he did to feel better, and how often it got lighter. */
-  lifted: Lift[];
+  /** What he did to feel better, and how often it got lighter. Missing from an app older than 25 December 2026. */
+  lifted?: Lift[];
   /** The thoughts he confirmed with "That's me". */
   mine: Thought[];
   /** What Gemini noticed in his last week. */
@@ -177,7 +177,8 @@ const ENTRY = 40_000;
 const isTimes = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 9_999;
 const isThought = (v: unknown) => has(v, { pattern: isPattern, thought: isText(600) });
 const isKnown = (v: unknown) =>
-  has(v, {
+  // A phone can keep the older app for days. Refused, its entries would get no reply and no look at danger.
+  has(isRow(v) && !Object.hasOwn(v, "lifted") ? { ...v, lifted: [] } : v, {
     digest: (d) => readDigest(d) !== null,
     plan: (p) => isList(p, 0, 3, isText(600)),
     missed: (m) => isList(m, 0, 5, (one) => has(one, { pattern: orNull(isPattern), way: isWay })),

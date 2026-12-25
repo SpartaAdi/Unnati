@@ -23,11 +23,13 @@ import {
   STEPS,
 } from "@/lib/coach/playbook";
 import { goodReply, toughReply } from "@/lib/coach/replies";
+import { coachingPaused } from "@/lib/coach/safety";
 import { choiceOrder, stepOrder } from "@/lib/coach/tally";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { addDays, localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
 import { isMeeting, linkedTo } from "@/lib/situations";
+import { useNow } from "@/lib/use-now";
 import { Fear, Pair, Proof } from "./proof";
 import { TodoCard, useTodos } from "./todo-card";
 import { type As, type Saved, useCoach } from "./use-coach";
@@ -51,6 +53,7 @@ export function Write({
   hint,
   ask,
   as,
+  keep = false,
 }: {
   onSaved(saved: Saved): void | Promise<void>;
   onFeel(side: Side): void;
@@ -61,10 +64,12 @@ export function Write({
   ask?: string;
   /** As a function: looked up when he saves, because a box can stay open past midnight. */
   as?: As | (() => As);
+  /** It is about something that stays here, so this stays here too unless he says otherwise. */
+  keep?: boolean;
 }) {
   const { save, understand } = useCoach();
   const { state } = useGemini();
-  const [kept, setKept] = useState(false);
+  const [kept, setKept] = useState(keep);
   return (
     <LongText
       ownCheck
@@ -526,6 +531,11 @@ export function Entry({
   const situations = useRecords("situations");
   const wins = useRecords("wins");
   const linked = linkedTo(opened.id, { situations, wins, activities: useRecords("activities") });
+  const now = useNow();
+  const { timeZone } = useSettings();
+  const checks = useRecords("mood_checks");
+  // No second round after an activity, and nothing to do on a day with a private entry.
+  const noTodo = opened.source === "activity" || (!!now && coachingPaused(now, timeZone, checks));
   const [sure, setSure] = useState(false);
   const about = situations.filter((s) => s.mood_check_id === opened.id);
   const open = about.some((s) => s.status === "open");
@@ -548,7 +558,7 @@ export function Entry({
       />
       {(tough || good) && (
         <div className="mt-8 border-t border-soft pt-6">
-          {tough && <ToughLines reply={tough} />}
+          {tough && <ToughLines reply={tough} short={noTodo} />}
           {good && <GoodLines reply={good} />}
         </div>
       )}
