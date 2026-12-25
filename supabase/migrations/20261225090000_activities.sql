@@ -3,7 +3,10 @@
 -- He tells it by voice, and that gets long. What stands on a card each day keeps its old limit.
 alter table public.mood_checks
   drop constraint mood_checks_note_check,
-  add constraint mood_checks_note_check check (char_length(note) <= 15000);
+  add constraint mood_checks_note_check check (char_length(note) <= 15000),
+  -- What he writes for an activity. It is an entry, but not one more hard moment.
+  drop constraint mood_checks_source_check,
+  add constraint mood_checks_source_check check (source in ('check', 'evening', 'activity'));
 alter table public.situations
   drop constraint situations_note_check,
   add constraint situations_note_check check (char_length(note) <= 15000),

@@ -43,6 +43,7 @@ describe("a better time", () => {
     expect(ask([...four.slice(1), { ...four[0], is_private: true }])).toBeNull();
     expect(ask([...four.slice(1), { ...four[0], side: "good" }])).toBeNull();
     expect(ask([...four.slice(1), { ...four[0], source: "evening" }])).toBeNull();
+    expect(ask([...four.slice(1), { ...four[0], source: "activity" }])).toBeNull();
     expect(ask([...four.slice(1), wrote("2026-12-06", "16:00")])).toBeNull(); // too long ago
     expect(ask(["15:50", "16:00", "16:05", "16:20"].map((time) => wrote("2026-12-18", time)))).toBeNull();
   });

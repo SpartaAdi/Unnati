@@ -4,10 +4,11 @@ import {
   ACTIVITY_FITS,
   ACTIVITY_KEYS,
   activityOrder,
+  dayOf,
   isWritten,
-  justDid,
   lineOf,
   todoNow,
+  todosAbout,
   todosFor,
   whatLifts,
   withMinutes,
@@ -55,10 +56,10 @@ describe("which one first", () => {
     expect(activityOrder(null, [])).toHaveLength(3);
   });
   it("is what he planned for it, with the sentence from his plan", () => {
-    const all = todosFor("replaying", { rows: [], sprint });
+    const all = todosAbout("replaying", { rows: [], sprint });
     expect(all[0]).toEqual({ activity: "talk", todo: "Tell your wife once." });
     expect(all.slice(1)).toEqual(ACTIVITY_FITS.replaying.map((activity) => ({ activity, todo: null })));
-    expect(todosFor("worried", { rows: [], sprint })[0]).toEqual({ activity: "worry", todo: null });
+    expect(todosAbout("worried", { rows: [], sprint })[0]).toEqual({ activity: "worry", todo: null });
   });
   it("counts how often it was lighter", () => {
     const rows = [did(), did(), did({ lighter: false }), did({ activity: "write", lighter: false }), did({ activity: "talk" }), did({ activity: "thank", lighter: null })];
@@ -109,12 +110,37 @@ describe("the one for today", () => {
     expect(now({ rows: [row], checks: [before], mostly: "off_plan" })).toEqual({ did: row });
     const after = check(at("09:00"), { pattern: "worried" });
     expect(now({ rows: [row], checks: [before, after] })).toMatchObject({ entry: after.id });
+    // What he wrote for it is no new hard moment, also if it is saved a second later.
+    expect(now({ rows: [row], checks: [before, check({ ...at("08:01"), source: "activity" })] })).toEqual({ did: row });
   });
 });
 
-it("for an hour after one, it is enough", () => {
-  const rows = [did(at("08:00"))];
-  expect(justDid(rows, new Date(`${DAY}T08:59:00Z`))).toBe(true);
-  expect(justDid(rows, new Date(`${DAY}T09:01:00Z`))).toBe(false);
-  expect(justDid([], new Date())).toBe(false);
+describe("the ones for an entry", () => {
+  const reply = { ...ANSWERS.tough, activity: "walk", todo: "Round the block." } as ToughReply;
+  const all = (fields: object = {}, about: object = {}) => todosFor(check(fields, { pattern: "worried", ...about }), { rows: [], sprint: null });
+
+  it("start with Gemini's, and name none twice", () => {
+    expect(all({}, { reply })).toEqual([
+      { activity: "walk", todo: "Round the block." },
+      { activity: "worry", todo: null },
+      { activity: "loosen", todo: null },
+    ]);
+    expect(all({}, { reply: { ...reply, missed: true } })[0]).toEqual({ activity: "worry", todo: null });
+  });
+  it("are none for what he wrote to feel better, or keeps private", () => {
+    expect(all({ source: "activity" })).toEqual([]);
+    expect(all({ is_private: true })).toEqual([]);
+    expect(all({ side: "good" })).toEqual([]);
+  });
+});
+
+describe("the day it belongs to", () => {
+  const ZONE = "Asia/Kolkata";
+  it("is the one it was begun for, until 4 am, and else today", () => {
+    expect(dayOf("2026-12-21", new Date("2026-12-21T23:55:00+05:30"), ZONE)).toBe("2026-12-21");
+    expect(dayOf("2026-12-21", new Date("2026-12-22T00:10:00+05:30"), ZONE)).toBe("2026-12-21");
+    expect(dayOf("2026-12-22", new Date("2026-12-22T00:20:00+05:30"), ZONE)).toBe("2026-12-22");
+    // A box left open over night.
+    expect(dayOf("2026-12-21", new Date("2026-12-22T08:00:00+05:30"), ZONE)).toBe("2026-12-22");
+  });
 });

@@ -59,7 +59,9 @@ const HOUR = 60;
 export function betterTime(checks: Check[], times: Times, today: LocalDate, timeZone: string): BetterTime | null {
   const from = addDays(today, 1 - WINDOW);
   const hard = checks
-    .filter((c) => c.side === "tough" && c.source !== "evening" && !c.is_private && c.local_date >= from && c.local_date <= today)
+    // The evening and an activity bring things up themselves.
+    .filter((c) => c.side === "tough" && c.source !== "evening" && c.source !== "activity" && !c.is_private)
+    .filter((c) => c.local_date >= from && c.local_date <= today)
     .map((c) => ({ day: c.local_date, minute: localMinutes(new Date(c.created_at), timeZone) }))
     .filter(({ minute }) => !times.some((t) => minute >= t && minute < t + HOUR))
     .sort((a, b) => a.minute - b.minute);

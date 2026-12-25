@@ -2,7 +2,7 @@
  * Something to do for 5 to 20 minutes, for how he feels. The thirty seconds are for the body, the ways out for the
  * problem, the practice for the day in passing. Why these ten: docs/superpowers/specs/2026-12-25-unnati-activities-design.md
  */
-import type { LocalDate } from "../day";
+import { eveningDate, type LocalDate, localDate } from "../day";
 import type { RecordOf } from "../records";
 import { isPattern, type Pattern } from "./playbook";
 import type { Practice } from "./practice-lines";
@@ -142,31 +142,42 @@ export function plannedFor(pattern: Pattern | null, sprint: Pick<RecordOf<"sprin
   return isActivity(plan?.activity) ? { activity: plan.activity, todo: plan.todo ?? null } : null;
 }
 
+interface His {
+  rows: Row[];
+  sprint: Pick<RecordOf<"sprints">, "feeling_shifts"> | null;
+}
+
 /** All that fit a pattern, the best first, each with its sentence. */
-export function todosFor(
-  pattern: Pattern | null,
-  { rows, sprint }: { rows: Row[]; sprint: Pick<RecordOf<"sprints">, "feeling_shifts"> | null },
-): Todo[] {
+export function todosAbout(pattern: Pattern | null, { rows, sprint }: His): Todo[] {
   const planned = plannedFor(pattern, sprint);
   return activityOrder(pattern, rows, planned?.activity).map((activity) =>
     activity === planned?.activity ? planned : { activity, todo: null },
   );
 }
 
+/** What he may do after a hard entry. Nothing after one that he wrote to feel better: that would never end. */
+const mayHelp = (c: Check) => c.side === "tough" && !c.is_private && c.source !== "activity";
+
+/** All that fit a hard entry. Gemini's comes first, unless he said that its reply missed. */
+export function todosFor(check: Check, his: His): Todo[] {
+  if (!mayHelp(check)) return [];
+  const { pattern, reply } = check.review ?? {};
+  const all = todosAbout(isPattern(pattern) ? pattern : null, his);
+  // Replies from before 25 December 2026 have no activity.
+  if (!reply || !("way" in reply) || reply.missed || !isActivity(reply.activity)) return all;
+  const said = { activity: reply.activity, todo: reply.todo ?? null };
+  return [said, ...all.filter((t) => t.activity !== said.activity)];
+}
+
 /** The same kind of thing twice on one page looks like a mistake. */
 const SAME: Partial<Record<Practice, Activity>> = { walk: "walk", quiet: "breathe", breaths: "breathe", fact_story: "write", thank: "thank" };
-/** After one, it is enough for now. */
-const ENOUGH_MS = 60 * 60_000;
-export const justDid = (rows: Row[], now: Date): boolean =>
-  rows.some((r) => r.lighter !== null && now.getTime() - Date.parse(r.created_at) < ENOUGH_MS);
 
-export type TodoNow = ({ did: Row & { activity: Activity } } | { todo: Todo; entry: string | null }) | null;
+export type Done = Row & { activity: Activity };
+export type TodoNow = { did: Done } | { todo: Todo; entry: string | null } | null;
 
 /** The one activity for a day: for its newest hard entry, else from the advice, else for what comes up most. */
-export function todoNow(input: {
+export function todoNow({ checks, coach, mostly, practice, date, ...his }: His & {
   checks: Check[];
-  rows: Row[];
-  sprint: Pick<RecordOf<"sprints">, "feeling_shifts"> | null;
   /** Gemini's advice for the day. */
   coach: Partial<Todo> | null;
   /** What came up most, up to the evening before. */
@@ -174,26 +185,22 @@ export function todoNow(input: {
   practice: Practice;
   date: LocalDate;
 }): TodoNow {
-  const { rows, sprint, coach, practice, date } = input;
-  const did = rows
-    .filter((r): r is Row & { activity: Activity } => r.local_date === date && isActivity(r.activity))
-    .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+  const time = (row: { created_at: string }) => Date.parse(row.created_at);
+  const did = his.rows
+    .filter((r): r is Done => r.local_date === date && isActivity(r.activity))
+    .sort((a, b) => time(a) - time(b))
     .at(-1);
-  // What he writes for an activity is saved before the activity is, so it is not one more thing to do.
-  const hard = input.checks.findLast(
-    (c) => c.local_date === date && c.side === "tough" && !c.is_private && (!did || Date.parse(c.created_at) > Date.parse(did.created_at)),
-  );
-  if (did && !hard) return { did };
-  const of = (pattern: Pattern | null) => {
-    const all = todosFor(pattern, { rows, sprint });
-    return all.find((t) => t.activity !== SAME[practice]) ?? all[0];
-  };
+  const hard = checks.findLast((c) => c.local_date === date && mayHelp(c) && (!did || time(c) > time(did)));
   if (hard) {
-    const reply = hard.review?.reply;
-    const said = reply && "way" in reply && !reply.missed && isActivity(reply.activity) ? { activity: reply.activity, todo: reply.todo ?? null } : null;
-    const pattern = hard.review?.pattern;
-    return { todo: said ?? of(isPattern(pattern) ? pattern : null), entry: hard.id };
+    const all = todosFor(hard, his);
+    return { todo: all[0].todo ? all[0] : other(all, practice), entry: hard.id };
   }
+  if (did) return { did };
   if (isActivity(coach?.activity)) return { todo: { activity: coach.activity, todo: coach.todo ?? null }, entry: null };
-  return input.mostly ? { todo: of(input.mostly), entry: null } : null;
+  return mostly ? { todo: other(todosAbout(mostly, his), practice), entry: null } : null;
 }
+const other = (all: Todo[], practice: Practice) => all.find((t) => t.activity !== SAME[practice]) ?? all[0];
+
+/** An activity belongs to the day it was begun for, also after midnight. A box left open until morning is of the new day. */
+export const dayOf = (begun: LocalDate, now: Date, timeZone: string): LocalDate =>
+  eveningDate(now, timeZone) === begun ? begun : localDate(now, timeZone);

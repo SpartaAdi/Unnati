@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { useReplies } from "@/features/coach/replies";
 import { Paused, TalkToSomeone } from "@/features/help/help-provider";
+import { ACTIVITIES, type Todo } from "@/lib/coach/activities";
 import { type Choice, isPattern, PLAYBOOK, type Side } from "@/lib/coach/playbook";
 import { timesToday, toughReply } from "@/lib/coach/replies";
 import { coachingPaused } from "@/lib/coach/safety";
@@ -13,6 +14,7 @@ import { useHelp } from "@/lib/help-context";
 import type { RecordOf } from "@/lib/records";
 import { isMeeting } from "@/lib/situations";
 import { useNow } from "@/lib/use-now";
+import { DoPage } from "./do-page";
 import { Again, Moment, ReplyPage } from "./reply";
 import { type Saved, useCoach } from "./use-coach";
 import { About, Entry, Feel, LetGo, Outcome, Plan, Planned, Step, WaysOut, Win, Write } from "./views";
@@ -32,13 +34,14 @@ type View =
   | { at: "plan"; id: string; choice: "say" | "do" }
   | { at: "planned"; id: string }
   | { at: "let_go" }
+  | { at: "do"; todo: Todo; entry: string | null }
   | { at: "win"; id: string }
   | { at: "paused" }
   | { at: "entry"; id: string; opened: Check }
   | { at: "outcome"; id: string };
 
 /** Advice. None of it on a day with a private entry. */
-const ADVICE: View["at"][] = ["step", "reply", "again", "about", "ways", "plan", "win"];
+const ADVICE: View["at"][] = ["step", "reply", "again", "about", "ways", "plan", "win", "do"];
 /** Where he may need a person more than a playbook. */
 const HARD: View["at"][] = ["step", "reply", "again", "about", "ways"];
 /** How long he waits for a reply, from the moment his words are saved. */
@@ -52,6 +55,7 @@ const first = (start: Start, checks: Check[], situations: RecordOf<"situations">
     return opened ? { at: "entry", id: start.id, opened } : null;
   }
   if (start.kind === "outcome") return { at: "outcome", id: start.id };
+  if (start.kind === "do") return { at: "do", todo: start.todo, entry: start.entry };
   const open = situations.find((s) => s.id === start.id);
   if (open && isMeeting(open)) return { at: "outcome", id: open.id };
   const id = open?.mood_check_id ?? "";
@@ -146,6 +150,10 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
         };
       case "let_go":
         return { title: "Let it go", body: <LetGo onClose={onClose} /> };
+      case "do": {
+        const { todo, entry } = view;
+        return { title: ACTIVITIES[todo.activity].name, body: <DoPage todo={todo} entry={entry} onSaved={saved} onClose={onClose} /> };
+      }
       case "paused":
         return { title: "Saved.", body: <Paused /> };
       case "entry":
@@ -172,6 +180,7 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
     // Everything below is about one entry. It can be deleted on another device at any moment.
     if (!check) return null;
     const { id } = check;
+    const onDo = (todo: Todo) => setView({ at: "do", todo, entry: id });
     const heard = pattern ? PLAYBOOK[pattern].heard : "That was tough.";
     switch (view.at) {
       case "step":
@@ -199,17 +208,17 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
         return {
           title: check.emotion ?? here.feeling,
           body: (
-            <ReplyPage check={check} reply={here} onChoose={(c) => choose(c, check)} onMissed={giveUp} onClose={onClose} />
+            <ReplyPage check={check} reply={here} onChoose={(c) => choose(c, check)} onDo={onDo} onMissed={giveUp} onClose={onClose} />
           ),
         };
       }
       case "again":
         return {
           title: heard,
-          body: <Again check={check} times={view.times} onChoose={(c) => choose(c, check)} onClose={onClose} />,
+          body: <Again check={check} times={view.times} onChoose={(c) => choose(c, check)} onDo={onDo} onClose={onClose} />,
         };
       case "ways":
-        return { title: heard, body: <WaysOut check={check} onChoose={(c) => choose(c, check)} onClose={onClose} /> };
+        return { title: heard, body: <WaysOut check={check} onChoose={(c) => choose(c, check)} onDo={onDo} onClose={onClose} /> };
       case "plan":
         return (
           situation && {

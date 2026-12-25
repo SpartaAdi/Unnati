@@ -55,8 +55,14 @@ export const ANSWERS: Answer[] = [
   {
     id: "practice",
     ask: "What is the practice?",
-    answer: "One small exercise for the day, for example a walk or a few quiet minutes. Tap Did it when it's done.",
+    answer: "One small habit for the day, done in passing, like two slow breaths before you reply. Tap Did it when it's done.",
     also: "exercise did it habit",
+  },
+  {
+    id: "activities",
+    ask: "What does To do or To feel better mean?",
+    answer: "Something for 5 to 20 minutes that does you good, picked for what you wrote: a walk, writing it out, slow breathing. Afterwards say if it got lighter. What helps you comes first next time.",
+    also: "activity activities journal journaling tips steps exercise walk practical feel better lighter do it now",
   },
   {
     id: "evening",
@@ -133,7 +139,7 @@ export const ANSWERS: Answer[] = [
   {
     id: "plan",
     ask: "How do my 30 days work?",
-    answer: "One area for 30 days, with one line to use each time an old situation comes back. You can edit it or start again any time.",
+    answer: "One area for 30 days, with one line to use each time an old situation comes back, and something that does you good after it. You can edit it or start again any time.",
     also: "plan sprint area pillar setup",
   },
   {

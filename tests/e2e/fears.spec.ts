@@ -219,7 +219,7 @@ test("a fear is never closed without its answer", async ({ page, supabase }) => 
 test("a fear can be taken back, and a second tap changes nothing", async ({ page, supabase }) => {
   await open(page);
   await plan(page);
-  await sheet(page).getByLabel(ASK).fill("x".repeat(501));
+  await sheet(page).getByLabel(ASK).fill("x".repeat(15_001));
   await expect(sheet(page).getByRole("button", { name: "Done" })).toBeDisabled();
   await sheet(page).getByLabel(ASK).fill("He will dismiss it");
   await sheet(page).getByRole("button", { name: "Done" }).dblclick();

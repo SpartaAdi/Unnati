@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { LongText } from "@/components/ui/long-text";
 import { useGemini } from "@/features/coach/coach-provider";
+import { isActivity } from "@/lib/coach/activities";
 import { isPattern, PLAYBOOK } from "@/lib/coach/playbook";
 import { sprintDay } from "@/lib/coach/sprint";
 import { useRecords, useStore } from "@/lib/data-provider";
 import type { LocalDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
 import { EarlierPlans, Graduation } from "./graduation";
-import { Belief } from "./plan-page";
+import { Belief, PlannedTodo } from "./plan-page";
 import { Setup } from "./setup";
 
 const DAYS = 30;
@@ -74,6 +75,7 @@ function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: nu
             </div>
             <p className="break-words">{plan.how}</p>
             {beliefs[i]?.from && <Belief {...beliefs[i]} />}
+            {isActivity(plan.activity) && <PlannedTodo todo={{ activity: plan.activity, todo: plan.todo ?? null }} />}
           </li>
         ))}
       </ul>

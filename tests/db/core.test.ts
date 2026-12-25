@@ -138,6 +138,13 @@ describe("limits", () => {
     await expect(upsert("situations", ANNA, { id, [column]: "ठ".repeat(15_000) })).resolves.toHaveLength(1);
     await expect(upsert("situations", ANNA, { id, [column]: "a".repeat(15_001), updated_at: T2 })).rejects.toThrow(/check/);
   });
+  it("an entry can be written for an activity, and an activity has only a name", async () => {
+    const id = crypto.randomUUID();
+    await expect(upsert("mood_checks", ANNA, { id, note: "x", source: "activity" })).resolves.toHaveLength(1);
+    await expect(upsert("mood_checks", ANNA, { id: crypto.randomUUID(), source: "zebra" })).rejects.toThrow(/check/);
+    for (const activity of ["What he wrote", "", "a".repeat(41)])
+      await expect(upsert("activities", ANNA, { id: crypto.randomUUID(), activity }), activity).rejects.toThrow(/check/);
+  });
   it("app_settings.memory takes 600", async () => {
     const id = crypto.randomUUID();
     await expect(upsert("app_settings", ANNA, { id, memory: "a".repeat(601) })).rejects.toThrow(/check/);

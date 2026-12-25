@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Chips } from "@/components/ui/chips";
 import { Line } from "@/components/ui/line";
 import { LongText } from "@/components/ui/long-text";
+import { ACTIVITY_FITS, lineOf, type Todo, withMinutes } from "@/lib/coach/activities";
 import type { PlanAnswer } from "@/lib/coach/asks";
-import { PLAYBOOK } from "@/lib/coach/playbook";
+import { type Pattern, PLAYBOOK } from "@/lib/coach/playbook";
 import { type Practice, PRACTICE_KEYS, PRACTICES } from "@/lib/coach/practices";
 import { PILLAR_KEYS, PILLARS } from "@/lib/coach/sprint";
 import type { Pillar } from "@/lib/records";
@@ -115,6 +116,13 @@ export function PlanPage({
               </button>
             </>
           )}
+          {p.activity && (
+            <PlanTodo
+              pattern={p.pattern}
+              todo={{ activity: p.activity, todo: p.todo ?? null }}
+              onChange={(todo) => onChange({ ...plan, plans: plansWith(i, todo) })}
+            />
+          )}
         </Part>
       ))}
       <Part
@@ -150,6 +158,29 @@ export function PlanPage({
     </div>
   );
 }
+
+/** What does him good on a day when it has happened, and the next one if this is not for him. */
+function PlanTodo({ pattern, todo, onChange }: { pattern: Pattern; todo: Todo; onChange(todo: Todo): void }) {
+  // The first one stays in the round, with its own sentence.
+  const [round] = useState(() => [
+    todo,
+    ...ACTIVITY_FITS[pattern].filter((a) => a !== todo.activity).map((activity) => ({ activity, todo: null })),
+  ]);
+  const next = round[(round.findIndex((t) => t.activity === todo.activity) + 1) % round.length];
+  return (
+    <>
+      <PlannedTodo todo={todo} />
+      <button type="button" onClick={() => onChange(next)} className="min-h-11 font-semibold text-muted">
+        Another one
+      </button>
+    </>
+  );
+}
+export const PlannedTodo = ({ todo }: { todo: Todo }) => (
+  <dl aria-live="polite" className="mt-2 text-[17px] leading-snug">
+    <Line name="To feel better">{`${withMinutes(todo.activity)}. ${lineOf(todo)}`}</Line>
+  </dl>
+);
 
 /** The thought that drives a pattern, and a truer one. */
 export function Belief({ from, to }: { from: string; to: string }) {

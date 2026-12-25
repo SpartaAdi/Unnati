@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { type TodoNow, todoNow } from "@/lib/coach/activities";
 import { STEPS } from "@/lib/coach/playbook";
 import { type Practice, practiceFor } from "@/lib/coach/practices";
 import { confirmed, usable } from "@/lib/coach/drives";
@@ -30,6 +31,8 @@ export function useCard(date: LocalDate): {
   save(fields: Partial<RecordOf<"daily_cards">>): Promise<unknown>;
   practice: Practice;
   practiceDone: boolean | null;
+  /** One thing to do for how he feels, or the one he did. */
+  todo: TodoNow;
 } {
   const { timeZone } = useSettings();
   const checks = useRecords("mood_checks");
@@ -39,6 +42,7 @@ export function useCard(date: LocalDate): {
   const sprint = useRecords("sprints").findLast((s) => s.status === "active") ?? null;
   const cards = useRecords("daily_cards");
   const profiles = useRecords("profiles");
+  const activities = useRecords("activities");
   const saved = cards.find((c) => c.local_date === date);
   const putDay = usePutDay();
 
@@ -55,7 +59,8 @@ export function useCard(date: LocalDate): {
     today: addDays(date, -1),
   });
   const coach = usable(saved?.coach, checks) ? saved!.coach! : null;
-  const practice = saved?.practice ?? coach?.practice ?? practiceFor(mostly(checks, sprint, addDays(date, -1)), cards, date);
+  const most = mostly(checks, sprint, addDays(date, -1));
+  const practice = saved?.practice ?? coach?.practice ?? practiceFor(most, cards, date);
   // What he felt today comes first, with what helps against it.
   const tough = checks.findLast((c) => c.local_date === date && c.side === "tough" && c.emotion && !c.is_private);
   const watch = tough
@@ -73,6 +78,7 @@ export function useCard(date: LocalDate): {
     },
     practice,
     practiceDone: saved?.practice_done ?? null,
+    todo: todoNow({ checks, rows: activities, sprint, coach, mostly: most, practice, date }),
     saved,
     ownFocus: saved?.focus ?? text.focus,
     ownRemember: text.remember,

@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Line } from "@/components/ui/line";
 import { LongText } from "@/components/ui/long-text";
+import { useWrite } from "@/features/write/write-provider";
+import { ACTIVITIES, lineOf, withMinutes } from "@/lib/coach/activities";
 import { PRACTICES } from "@/lib/coach/practices";
 import type { LocalDate } from "@/lib/day";
 import { useVisible } from "@/lib/use-visible";
@@ -78,9 +80,10 @@ function Morning({ card, practice, onDone }: Pick<ReturnType<typeof useCard>, "c
   );
 }
 
-/** All day, from the first day: one focus, one feeling and how to handle it, one thing to practise. */
+/** All day, from the first day: one focus, one feeling and how to handle it, one habit, and one thing to do for how he feels. */
 export function ForToday({ date }: { date: LocalDate }) {
-  const { card, practice, save } = useCard(date);
+  const { card, practice, todo, save } = useCard(date);
+  const { open } = useWrite();
   const [done, say] = useDidIt(date);
   const [editing, setEditing] = useState(false);
   return (
@@ -114,6 +117,20 @@ export function ForToday({ date }: { date: LocalDate }) {
             Did it
           </button>
         </Line>
+        {todo && (
+          <Line short name="To do">
+            {"did" in todo ? (
+              `${ACTIVITIES[todo.did.activity].name}. Done${todo.did.lighter ? ", and it got lighter" : ""}.`
+            ) : (
+              <>
+                <strong className="font-semibold">{`${withMinutes(todo.todo.activity)}.`}</strong> {lineOf(todo.todo)}
+                <button type="button" onClick={() => open({ kind: "do", ...todo })} className={`mt-2 block ${PRESS}`}>
+                  Do it now
+                </button>
+              </>
+            )}
+          </Line>
+        )}
       </dl>
       <Dialog page open={editing} onClose={() => setEditing(false)} title="Today's 1 focus">
         <LongText

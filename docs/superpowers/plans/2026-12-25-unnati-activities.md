@@ -26,7 +26,7 @@
 
 ### Task 1: More room
 
-- `supabase/migrations/20261225090000_activities.sql`: 15,000 for `mood_checks.note`, `situations.note, words, outcome, feared`, `good_things.note`, `evenings.note`, `wins.note`; table `activities` (`activity`, `mood_check_id`, `lighter`) with guard, index, rights and policies like the nine others.
+- `supabase/migrations/20261225090000_activities.sql`: 15,000 for `mood_checks.note`, `situations.note, words, outcome, feared`, `good_things.note`, `evenings.note`, `wins.note`; table `activities` (`activity`, `mood_check_id`, `lighter`) with guard, index, rights and policies like the nine others; `activity` as a third `source` of an entry.
 - `records.ts`: `activities`. `long-text.tsx`: `ROOM_TO_WRITE = 15_000` as the default. `FEAR_MAX` and the 500 for his words go.
 - `asks.ts`: `ENTRY = 40_000`. `route.ts`: `LARGEST = 400_000`. `material.ts`: `ROOM = 120_000`, and an entry that does not fit is skipped.
 - `hide.ts`, `placeholders.ts`, `signals.ts`: no work that grows with the square of the length.
@@ -34,7 +34,7 @@
 
 ### Task 2: The activities
 
-- `activities.ts`: `ACTIVITIES`, `ACTIVITY_KEYS`, `isActivity`, `WRITES`, `activityOrder(pattern, rows, planned?)`, `whatLifts(rows)`, `todoNow({ checks, rows, coach, sprint, practice, date, now })`.
+- `activities.ts`: `ACTIVITIES`, `ACTIVITY_KEYS`, `isActivity`, `WRITES`, `activityOrder(pattern, rows, planned?)`, `whatLifts(rows)`, `todosFor(check, his)`, `todoNow({ checks, rows, sprint, coach, mostly, practice, date })`, `dayOf(begun, now, zone)`.
 - `asks.ts`: `Todo { activity, todo }` in `ToughReply`, each plan and `EveningAnswer`; `Known.lifted`. A wrong activity refuses the answer, an unusable sentence becomes null.
 - `instructions.ts`: the list, the tasks and the shapes. `material.ts`: `lifted`. `sprint.ts`: the plan keeps them.
 - `progress.ts`: 15 points, and the day counts. `situations.ts`: `linkedTo` takes the rows along. `export.ts`: "Did: …".
@@ -42,7 +42,7 @@
 
 ### Task 3: The screens
 
-- `features/todo/`: `todo-card.tsx` (card with Start and Another one), `do-page.tsx`, `use-todo.ts`.
+- `features/write/`: `todo-card.tsx` (card with "Do it now" and "Another one"), `do-page.tsx`. `ui/breath.tsx` for both places with the circle.
 - Reply, the app's own page, third time, For today, plan page, plan card, Growth, help text, the 30 examples in Me.
 - Tests: `tests/e2e/activities.spec.ts` in four looks.
 

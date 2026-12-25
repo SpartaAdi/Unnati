@@ -3,7 +3,7 @@
 # Unnati
 
 A private app for one person: notice a feeling, handle it well, keep the proof.
-Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`, then by `2026-12-23-unnati-reads-my-words-design.md`, `2026-12-23-unnati-four-areas-design.md`, `2026-12-24-unnati-profile-over-time-design.md` and `2026-12-24-unnati-fears-design.md`. Plans: `docs/superpowers/plans/`.
+Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`, then by `2026-12-23-unnati-reads-my-words-design.md`, `2026-12-23-unnati-four-areas-design.md`, `2026-12-24-unnati-profile-over-time-design.md`, `2026-12-24-unnati-fears-design.md` and `2026-12-25-unnati-activities-design.md`. Plans: `docs/superpowers/plans/`.
 
 ## Must stay true
 
@@ -30,8 +30,15 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - What he feared next to what happened (`src/lib/coach/proof.ts`) counts only what he answered, and always all of it, also what went badly. No points for it.
 - A fear before a meeting is a row in `situations` without an entry (`isMeeting`). It is nothing hard that he carries: keep it out of the EQ score, the hours and Gemini.
 
+**Activities** (`src/lib/coach/activities.ts`)
+- Ten things of 5 to 20 minutes for how he feels. Gemini picks one of them and says how to do it this time, the app does it without Gemini. Don't add one for letting anger out: that makes it worse.
+- The table `activities` says which one, for which entry, and whether it got lighter. Never a word of his: what he writes for one is an entry with `source` `activity`.
+- Such an entry opens nothing, is no win, does not count towards the third time in a day, and is never followed by another activity.
+- `todo` from Gemini can be missing, in old replies and plans `activity` too. Then the app's own sentence stands there, or nothing.
+
 **Text boxes**
 - Never use `maxLength`, and never set a textarea's value while someone types: dictation gets cut. Show how far over it is instead.
+- He writes long: `ROOM_TO_WRITE` (15,000 characters) wherever he tells something, 300 for what stands on a card each day. Whatever runs over his words must stay quick at that length (`tests/unit/coach/long.test.ts`).
 - Inputs are 16px or larger, text boxes 17px. Pinch-zoom stays on.
 
 **Screens**

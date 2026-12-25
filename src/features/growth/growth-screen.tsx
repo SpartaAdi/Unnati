@@ -5,8 +5,9 @@ import { Page } from "@/components/shell/page";
 import { Dialog } from "@/components/ui/dialog";
 import { EntryList } from "@/features/entries/entry-list";
 import { NoteForm } from "@/features/notes/note-form";
+import { ACTIVITIES, whatLifts } from "@/lib/coach/activities";
 import { PLAYBOOK, STEPS } from "@/lib/coach/playbook";
-import { topPatterns, whatHelps, whereText, WINDOW } from "@/lib/coach/tally";
+import { chance, topPatterns, whatHelps, whereText, WINDOW } from "@/lib/coach/tally";
 import { useRecords, useSettings } from "@/lib/data-provider";
 import { dateLabel, type LocalDate, localDate } from "@/lib/day";
 import { useNow } from "@/lib/use-now";
@@ -57,7 +58,13 @@ function Numbers({ today }: { today: LocalDate }) {
   const coming = topPatterns(checks, today)
     .sort((a, b) => b.count - a.count)
     .slice(0, 3);
-  const helps = whatHelps(checks).slice(0, 3);
+  /** The thirty seconds and the activities, by what made it lighter. */
+  const helps = [
+    ...whatHelps(checks).map(({ step, ...n }) => ({ name: STEPS[step].name, ...n })),
+    ...whatLifts(useRecords("activities")).map(({ activity, ...n }) => ({ name: ACTIVITIES[activity].name, ...n })),
+  ]
+    .sort((a, b) => chance(b.helped, b.tried) - chance(a.helped, a.tried))
+    .slice(0, 5);
   return (
     <>
       {coming.length > 0 && (
@@ -83,9 +90,9 @@ function Numbers({ today }: { today: LocalDate }) {
       {helps.length > 0 && (
         <Section title="What helps me">
           <ul>
-            {helps.map(({ step, helped, tried }) => (
-              <li key={step} className="border-b border-soft py-3">
-                <span className="block font-semibold">{STEPS[step].name}</span>
+            {helps.map(({ name, helped, tried }) => (
+              <li key={name} className="border-b border-soft py-3">
+                <span className="block font-semibold">{name}</span>
                 <span className="text-muted">{`Lighter ${helped} of ${tried} ${tried === 1 ? "time" : "times"}`}</span>
               </li>
             ))}

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { Todo } from "@/lib/coach/activities";
 import type { Side } from "@/lib/coach/playbook";
 import { useTab } from "@/components/shell/tab-context";
 import { CleanDrafts } from "./clean-drafts";
@@ -16,7 +17,9 @@ export type Start =
   /** Something still open: choose what to do about it. */
   | { kind: "clear"; id: string }
   /** It is done: how did it go? */
-  | { kind: "outcome"; id: string };
+  | { kind: "outcome"; id: string }
+  /** Something to feel better, for one hard entry or for the day. */
+  | { kind: "do"; todo: Todo; entry: string | null };
 
 const WriteContext = createContext<{ open(start: Start): void } | null>(null);
 

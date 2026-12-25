@@ -73,7 +73,8 @@ interface Content {
     side: "good" | "tough";
     emotion: string;
     note: string;
-    source: "check" | "evening";
+    /** activity: what he wrote to feel better, about something that is an entry already. */
+    source: "check" | "evening" | "activity";
     /** What the entry was about, worked out on the device, and whether a 30-second step helped. */
     review: {
       pattern: Pattern | null;

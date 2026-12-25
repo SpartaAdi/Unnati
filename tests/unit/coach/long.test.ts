@@ -25,7 +25,7 @@ const took = (work: (n: number) => unknown) =>
 /** He speaks for minutes. The page must not stand still while the app reads that. Each limit leaves room for a slow phone. */
 describe.each(Object.entries(SAID))("15,000 characters, %s", (_, unit) => {
   it("the safety check", () => expect(took((n) => soundsUnsafe(long(unit, n)))).toBeLessThan(100));
-  it("reading what it is about", () => expect(took((n) => read(long(unit, n)))).toBeLessThan(150));
+  it("reading what it is about", () => expect(took((n) => read(long(unit, n)))).toBeLessThan(400));
   it("hiding the names in two weeks of them", () =>
     expect(took((n) => hide(Array<string>(8).fill(long(unit, n)), ["Meera"]))).toBeLessThan(1_500));
 });

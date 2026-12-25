@@ -73,9 +73,11 @@ it("counts how often the same thing came up on one day", () => {
     check({ local_date: "2026-12-20" }, { pattern: "unheard" }),
     check({ side: "good" }, { pattern: "unheard" }),
     check({ is_private: true }, { pattern: "unheard" }),
+    check({ source: "activity" }, { pattern: "unheard" }),
   ];
   expect(timesToday([...others, last], last)).toBe(2);
   expect(timesToday(others, check({}, { pattern: null }))).toBe(0);
+  expect(timesToday([...others, last], check({ source: "activity" }, { pattern: "unheard" }))).toBe(0);
 });
 
 describe("an answer made from several entries", () => {

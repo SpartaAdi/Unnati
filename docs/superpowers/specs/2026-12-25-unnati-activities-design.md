@@ -50,8 +50,8 @@ An **activity** takes 5 to 20 minutes and is for how he feels. There are ten, in
 
 ### Where it shows
 
-- **After a hard entry**, on Gemini's reply and on the app's own page: a card "To feel better" with one activity, the sentence and Start. "Another one" shows the next that fits. After the third time in a day, only activities without writing: he has thought enough.
-- **For today**: one line "To do" with Start. The newest hard entry of the day decides, else Gemini's advice from the evening, else his plan, else what fits what comes up most. Once done it says so, until something hard comes up after it.
+- **After a hard entry**, on Gemini's reply and on the app's own page: a card "To feel better" with one activity, the sentence and "Do it now". "Another one" shows the next that fits. After the third time in a day, only activities without writing: he has thought enough.
+- **For today**: one line "To do" with "Do it now". The newest hard entry of the day decides, else Gemini's advice from the evening, else his plan, else what fits what comes up most. Once done it says so, until something hard comes up after it.
 - **In the 30-day plan**: one activity for each of his patterns, chosen from what he said in "Start here". "Another one" changes it.
 - **Growth, "What helps me"**: activities next to the steps, with how often it was lighter.
 
@@ -61,13 +61,16 @@ Not on the morning card, which is for reading, and never on a lock screen.
 
 - Without writing: what to do in up to three short lines, then "Lighter" or "Same". "Breathe slowly" has the breathing circle.
 - With writing: the one box, with the question as its label. It is saved as an ordinary entry by Good or Tough, and that tap also says whether it helped. Nothing else about entries changes: private, kept here, deleted, copied and read by Gemini as always.
-- For an hour after one, no other is offered.
+- After what he wrote for an activity no other is offered. That would never end.
+- Such an entry opens nothing new: it is about something that is open already. It also does not count towards "the third time today", and a good one is not taken for a win.
+- One belongs to the day it was begun for, until 4 am.
 - On a day with a private entry there are none, like all advice.
 
 ### What is saved
 
 - A new table `activities`: which one, for which entry, lighter or not. Never a word of his.
 - If the entry goes, so does the row.
+- An entry written for one is marked (`source` is `activity`).
 - 15 points each. A day with only an activity counts as a day.
 - Gemini gets counts from it: "walk, lighter 3 of 4 times". What belongs to a private entry or one he keeps here is not counted there.
 - An answer from Gemini without a usable sentence is still good: the app's own sentence stands in.

@@ -8,6 +8,7 @@ import { SideButtons } from "@/components/ui/side-buttons";
 import { Tick } from "@/components/ui/tick";
 import { useGemini } from "@/features/coach/coach-provider";
 import { GoodLines, ToughLines } from "@/features/coach/reply-lines";
+import type { Todo } from "@/lib/coach/activities";
 import {
   type Choice,
   CHOICES,
@@ -28,6 +29,7 @@ import { addDays, localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
 import { isMeeting, linkedTo } from "@/lib/situations";
 import { Fear, Pair, Proof } from "./proof";
+import { TodoCard, useTodos } from "./todo-card";
 import { type As, type Saved, useCoach } from "./use-coach";
 
 type Check = RecordOf<"mood_checks">;
@@ -46,13 +48,19 @@ export function Write({
   onFeel,
   draftKey = "write",
   label = "Say it your way, or just tap how it feels.",
+  hint,
+  ask,
   as,
 }: {
-  onSaved(saved: Saved): void;
+  onSaved(saved: Saved): void | Promise<void>;
   onFeel(side: Side): void;
   draftKey?: string;
   label?: string;
-  as?: As;
+  hint?: string;
+  /** Above Good and Tough, where they answer a question of their own. */
+  ask?: string;
+  /** As a function: looked up when he saves, because a box can stay open past midnight. */
+  as?: As | (() => As);
 }) {
   const { save, understand } = useCoach();
   const { state } = useGemini();
@@ -62,6 +70,7 @@ export function Write({
       ownCheck
       draftKey={draftKey}
       label={label}
+      hint={hint}
       onReturn={(text) => {
         // Return again confirms, so the keyboard alone never decides how it felt.
         const side = understand(text, null).side ?? "good";
@@ -69,10 +78,11 @@ export function Write({
       }}
       buttons={({ submit, empty, tooLong }) => (
         <>
+          {ask && <p className="mb-3 font-semibold">{ask}</p>}
           <SideButtons
             disabled={tooLong}
             onPick={(side) =>
-              empty ? onFeel(side) : submit(async (text) => onSaved(await save(text, side, undefined, as, kept)))
+              empty ? onFeel(side) : submit(async (text) => await onSaved(await save(text, side, undefined, typeof as === "function" ? as() : as, kept)))
             }
           />
           {state === "yes" && (
@@ -231,7 +241,17 @@ export function Leave({ check, onClose, children }: { check: Check; onClose(): v
 }
 
 /** One question, then three ways out. The one that has worked for him comes first. */
-export function WaysOut({ check, onChoose, onClose }: { check: Check; onChoose(choice: Choice): void; onClose(): void }) {
+export function WaysOut({
+  check,
+  onChoose,
+  onDo,
+  onClose,
+}: {
+  check: Check;
+  onChoose(choice: Choice): void;
+  onDo(todo: Todo): void;
+  onClose(): void;
+}) {
   const checks = useRecords("mood_checks");
   const situations = useRecords("situations");
   const [changing, setChanging] = useState(false);
@@ -253,6 +273,7 @@ export function WaysOut({ check, onChoose, onClose }: { check: Check; onChoose(c
         {pattern ? PLAYBOOK[pattern].ask : "What is the one thing that bothers you?"}
       </p>
       <Ways order={choiceOrder(pattern, situations, checks)} onChoose={onChoose} />
+      <TodoCard todos={useTodos(check)} onStart={onDo} />
       <Leave check={check} onClose={onClose} />
     </>
   );

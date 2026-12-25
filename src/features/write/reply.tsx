@@ -3,12 +3,14 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ToughLines } from "@/features/coach/reply-lines";
+import type { Todo } from "@/lib/coach/activities";
 import type { ToughReply } from "@/lib/coach/asks";
 import { type Choice, CHOICES, isPattern } from "@/lib/coach/playbook";
 import { choiceOrder } from "@/lib/coach/tally";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { addDays, localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
+import { TodoCard, useTodos } from "./todo-card";
 import { useCoach } from "./use-coach";
 import { aside, Correct, Leave, Ways } from "./views";
 
@@ -48,18 +50,21 @@ export function ReplyPage({
   check,
   reply,
   onChoose,
+  onDo,
   onMissed,
   onClose,
 }: {
   check: Check;
   reply: ToughReply;
   onChoose(choice: Choice): void;
+  onDo(todo: Todo): void;
   onMissed(): void;
   onClose(): void;
 }) {
   const { change } = useCoach();
   const checks = useRecords("mood_checks");
   const situations = useRecords("situations");
+  const todos = useTodos(check);
   const [changing, setChanging] = useState(false);
   const pattern = isPattern(check.review?.pattern) ? check.review.pattern : null;
   const order = [reply.way, ...choiceOrder(pattern, situations, checks).filter((c) => c !== reply.way)];
@@ -73,8 +78,9 @@ export function ReplyPage({
           <Correct check={check} />
         </div>
       )}
-      <ToughLines reply={reply} />
+      <ToughLines reply={reply} short />
       <Ways order={order} onChoose={onChoose} />
+      <TodoCard todos={todos} onStart={onDo} />
       <Leave check={check} onClose={onClose}>
         <button
           type="button"
@@ -96,11 +102,13 @@ export function Again({
   check,
   times,
   onChoose,
+  onDo,
   onClose,
 }: {
   check: Check;
   times: number;
   onChoose(choice: Choice): void;
+  onDo(todo: Todo): void;
   onClose(): void;
 }) {
   const { put } = useStore();
@@ -129,6 +137,7 @@ export function Again({
           Leave it until tomorrow
         </Button>
       </div>
+      <TodoCard todos={useTodos(check, { noWriting: true })} onStart={onDo} />
     </>
   );
 }

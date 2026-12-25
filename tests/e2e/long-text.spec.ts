@@ -5,7 +5,7 @@ const box = (page: Page) => page.getByLabel("What happened?");
 const save = (page: Page) => page.getByRole("button", { name: "Save it" });
 const saved = (page: Page) => page.getByTestId("saved").locator("li");
 const MIXED = "Aaj meeting mein मैं ठीक हूँ.\nSecond line 🙂\n\n<b>not bold</b>\n";
-const dictation = MIXED + "a".repeat(1400 - MIXED.length);
+const dictation = MIXED + "a".repeat(14_900 - MIXED.length);
 
 test("a long dictation arrives whole, in one go or pasted", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -27,11 +27,11 @@ test("a long dictation arrives whole, in one go or pasted", async ({ page, conte
 test("too much text is kept, counted and held back", async ({ page }) => {
   await page.goto("/dev-kit");
   await box(page).click();
-  await page.keyboard.insertText("b".repeat(1620));
-  await expect(box(page)).toHaveValue("b".repeat(1620));
+  await page.keyboard.insertText("b".repeat(15_120));
+  await expect(box(page)).toHaveValue("b".repeat(15_120));
   await expect(page.getByText("120 characters over")).toBeVisible();
   await expect(save(page)).toBeDisabled();
-  await box(page).fill("b".repeat(1500));
+  await box(page).fill("b".repeat(15_000));
   await expect(page.getByText("characters over")).toHaveCount(0);
   await expect(save(page)).toBeEnabled();
 });

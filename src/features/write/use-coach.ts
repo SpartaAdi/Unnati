@@ -36,6 +36,9 @@ function wordless(review: Review | null | undefined): Partial<Review> {
   return rest;
 }
 
+/** What he writes to feel better is about something that is open already. */
+const opens = (entry: Check) => entry.source !== "activity";
+
 let turn: Promise<unknown> = Promise.resolve();
 /** Changes are saved one after the other, each on top of the last, however quickly he taps. */
 function inTurn<T>(work: () => Promise<T>): Promise<T> {
@@ -105,14 +108,17 @@ export function useCoach() {
     const unsafe = soundsUnsafe(note) || had?.danger === "yes";
     const paused = coachingPaused(new Date(), timeZone, all("mood_checks"));
     const seen = understand(note, side, entry?.id);
+    const source = as.source ?? entry?.source ?? "check";
+    // Feeling better after writing is good, but it is not yet the old situation handled in a new way.
+    const calmer = source === "activity" && side === "good";
     // Editing the words never undoes what is already there. It only fills in what is missing.
-    const pattern = had?.pattern || had?.told ? had.pattern : seen.pattern;
+    const pattern = had?.pattern || had?.told ? had.pattern : calmer ? null : seen.pattern;
     const fields = {
       side,
       note,
       emotion: unsafe ? null : (entry?.emotion ?? seen.feeling),
-      source: entry?.source ?? ("check" as const),
       ...as,
+      source,
       is_private: unsafe,
       review: unsafe
         ? had?.danger
@@ -140,7 +146,7 @@ export function useCoach() {
     if (paused) return done("paused");
     if (linked.length || won.length) return done("kept");
     if (side === "good") return done(seen.handled && pattern ? "win" : "good");
-    await keepOpen(id, note);
+    if (opens(record)) await keepOpen(id, note);
     return done("tough");
   }
 
@@ -183,7 +189,7 @@ export function useCoach() {
       if (!entry) return;
       await put("mood_checks", { id, ...withoutDanger(entry, understand(entry.note ?? "", entry.side, id)) });
       // It was put aside as private. Now it is as open as any other hard one.
-      if (entry.side === "tough" && entry.note && !about(id).length) await keepOpen(id, entry.note);
+      if (entry.side === "tough" && entry.note && opens(entry) && !about(id).length) await keepOpen(id, entry.note);
     });
 
   /** Gemini saw danger in words that were no entry yet, such as an answer in the setup. */
@@ -246,7 +252,7 @@ export function useCoach() {
     }
     const aside = switched && linked.find((s) => s.status === "closed" && !s.closed_at);
     if (aside) await put("situations", { id: aside.id, status: "open" });
-    else if (!linked.length && ((switched && entry.note) || next.review?.pattern)) await keepOpen(id, entry.note);
+    else if (opens(entry) && !linked.length && ((switched && entry.note) || next.review?.pattern)) await keepOpen(id, entry.note);
   }
 
   const change = ({ id }: Pick<Check, "id">, next: Change): Promise<void> => inTurn(() => apply(id, next));

@@ -57,11 +57,16 @@ export const withoutDanger = (
   review: { ...BLANK, pattern: seen.pattern, place: seen.place, strength: seen.strength, danger: "no" },
 });
 
-/** How many hard entries of that day are about the same thing, this one included. */
+/** How many hard entries of that day are about the same thing, this one included. What he wrote to feel better is none. */
 export function timesToday(checks: Check[], entry: Check): number {
   const pattern: Pattern | null = entry.review?.pattern ?? null;
-  if (!pattern) return 0;
+  if (!pattern || entry.source === "activity") return 0;
   return checks.filter(
-    (c) => c.local_date === entry.local_date && c.side === "tough" && !c.is_private && c.review?.pattern === pattern,
+    (c) =>
+      c.local_date === entry.local_date &&
+      c.side === "tough" &&
+      c.source !== "activity" &&
+      !c.is_private &&
+      c.review?.pattern === pattern,
   ).length;
 }
