@@ -31,11 +31,13 @@ interface Hit {
 const places = (line: string, list: Phrase[]) =>
   list.flatMap(({ find }) => [...line.matchAll(find)].map((m) => ({ at: m.index, end: m.index + m[0].length })));
 
+/** Room for a few words. Looking further back or ahead, for each phrase, would stop the app on a long text. */
+const NEAR = 200;
 /** The words just before, or just after, a place in the line. Stops at the end of the sentence. */
 const before = (line: string, at: number, count: number) =>
-  ` ${line.slice(0, at).split("|").at(-1)!.trim().split(" ").slice(-count).join(" ")} `;
+  ` ${line.slice(Math.max(0, at - NEAR), at).split("|").at(-1)!.trim().split(" ").slice(-count).join(" ")} `;
 const after = (line: string, end: number, count: number) =>
-  ` ${line.slice(end).split("|")[0].trim().split(" ").slice(0, count).join(" ")} `;
+  ` ${line.slice(end, end + NEAR).split("|")[0].trim().split(" ").slice(0, count).join(" ")} `;
 const has = (text: string, list: Phrase[]) => list.some(({ find }) => text.search(find) >= 0);
 const HINDI_NOT = phrases("nahi, नहीं");
 
@@ -82,8 +84,14 @@ export interface Signals {
   later: number;
 }
 
-/** The phrase lists' scores for one line of plain words. */
+let last: { line: string; scores: Signals } | null = null;
+/** The phrase lists' scores for one line of plain words. Asked three times in a row for each text, and worked out once. */
 export function signals(line: string): Signals {
+  if (last?.line !== line) last = { line, scores: scoresOf(line) };
+  return last.scores;
+}
+
+function scoresOf(line: string): Signals {
   const turns = places(line, BUT);
   // The last "but" that has words on both sides.
   const turn = turns.filter((t) => t.at > 8 && line.length - t.end > 6).at(-1)?.at ?? -1;

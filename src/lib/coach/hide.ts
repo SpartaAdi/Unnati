@@ -97,6 +97,16 @@ interface Word {
 /** The app's own placeholders, blanked out. What he puts between brackets himself is text like any other. */
 const masked = (text: string) => text.replace(OWN_PLACEHOLDER, (m) => "\u0001".repeat(m.length));
 
+/** Enough to see whether a word opens a sentence. All of it, for each word, would stop the app on a long text. */
+const JUST_BEFORE = 40;
+function justBefore(text: string, at: number): string {
+  let end = at;
+  while (end > 0 && /\s/.test(text[end - 1])) end--;
+  const from = end - JUST_BEFORE;
+  // The letter stands for what was cut off, so that nothing takes this for the start of the text.
+  return (from > 0 ? `a${text.slice(from, end)}` : text.slice(0, end)) + text.slice(end, at);
+}
+
 /** The words of a text, with a capital only where it means something. */
 function wordsOf(text: string): Word[] {
   const found: Word[] = [];
@@ -113,7 +123,7 @@ function wordsOf(text: string): Word[] {
     const loud = words.length >= 3 && (large > letters * 0.7 || (words.length >= 5 && usual.length >= 3 && titled >= usual.length * 0.8));
     for (const w of words) {
       const at = from + w.index;
-      const before = visible.slice(0, at);
+      const before = justBefore(visible, at);
       const title = /(?:^|[^\p{L}])(?:mr|mrs|ms|dr|smt|st)\.\s*$/iu.test(before);
       const whole = w[0].replace(/['’]s$/i, "");
       found.push({

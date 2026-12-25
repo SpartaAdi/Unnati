@@ -1,7 +1,8 @@
 /** Apart from `hide.ts`, so that the server can check what it gets without loading the lists of names. */
 
-const EMAIL = String.raw`[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]*[\p{L}\p{N}]|(?<![\p{L}\p{N}])@[\p{L}\p{N}_.]{3,}`;
-const SPOKEN = String.raw`[\p{L}\p{N}._-]+ at [\p{L}\p{N}-]+ dot (?:com|in|co|net|org)(?!\p{L})`;
+/** Both begin where the run of letters begins, so that a long one is looked through once and not once for each letter. */
+const EMAIL = String.raw`(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]*[\p{L}\p{N}]|(?<![\p{L}\p{N}])@[\p{L}\p{N}_.]{3,}`;
+const SPOKEN = String.raw`(?<![\p{L}\p{N}._-])[\p{L}\p{N}._-]+ at [\p{L}\p{N}-]+ dot (?:com|in|co|net|org)(?!\p{L})`;
 const PATH = String.raw`\/\S*[^\s.,;:!?)\]"'”’]`;
 /** Without "https", a link shows by its ending, or by what comes after the slash: "bit.ly/3xY". */
 const LINK = String.raw`(?:https?:\/\/|www\.)\S*[^\s.,;:!?)\]"'”’]|(?<![\p{L}\p{N}])[\p{L}\p{N}-]{2,}(?:\.[\p{L}\p{N}-]{2,})*\.(?:(?:com|net|org|co|co\.in|com\.sg|io|ai|app|dev|tech|in|sg|ae)(?![\p{L}\p{N}])(?:${PATH})?|[a-z]{2,}${PATH})`;
