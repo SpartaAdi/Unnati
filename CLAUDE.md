@@ -40,6 +40,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 **Text boxes**
 - Never use `maxLength`, and never set a textarea's value while someone types: dictation gets cut. Show how far over it is instead.
 - He writes long: `ROOM_TO_WRITE` (15,000 characters) wherever he tells something, 300 for what stands on a card each day. Whatever runs over his words must stay quick at that length (`tests/unit/coach/long.test.ts`).
+- A dictation often arrives in one go. Then the page goes to its end, where the buttons are. Never scroll while he types: the browser does that.
 - Inputs are 16px or larger, text boxes 17px. Pinch-zoom stays on.
 
 **Screens**

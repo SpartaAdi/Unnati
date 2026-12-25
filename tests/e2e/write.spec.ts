@@ -370,3 +370,21 @@ test("a second ready sentence does not lose his own words either", async ({ page
   await expect(sheet(page)).toContainText("My own half sentence");
   await expect(sheet(page)).toContainText("A ready one, changed by me");
 });
+
+test("after a long dictation the end of it and the buttons are in view", async ({ page }) => {
+  await page.goto("/today");
+  await started(page);
+  await plus(page).click();
+  await box(page).focus();
+  const good = sheet(page).getByRole("button", { name: "Good", exact: true });
+  await page.keyboard.insertText("I said nothing in the meeting. ".repeat(480));
+  await expect(good).toBeInViewport({ ratio: 1 });
+  // Words added further up leave him where he is.
+  await box(page).evaluate((area: HTMLTextAreaElement) => {
+    area.setSelectionRange(0, 0);
+    area.closest("dialog")!.scrollTop = 0;
+  });
+  await page.keyboard.insertText("Before that I was late. ".repeat(10));
+  await expect(box(page)).toHaveValue(/^Before that I was late/);
+  await expect(good).not.toBeInViewport();
+});

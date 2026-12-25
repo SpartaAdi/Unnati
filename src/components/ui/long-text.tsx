@@ -11,6 +11,8 @@ const TYPE =
 
 /** Characters. He tells it by voice, for minutes. What stands on a card each day has its own, smaller limit. */
 export const ROOM_TO_WRITE = 15_000;
+/** More than anyone types between two key presses. */
+const IN_ONE_GO = 200;
 
 interface Box {
   /** Saves with what this button means, and clears the box once it is safe. */
@@ -58,6 +60,8 @@ export function LongText({
   const help = useContext(HelpContext);
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
+  const below = useRef<HTMLDivElement>(null);
+  const dictated = useRef(false);
   const saving = useRef(false);
   const [draft] = useState(() => readDraft(draftKey));
   const continues = draft?.from === initialText;
@@ -85,6 +89,12 @@ export function LongText({
     window.addEventListener("pagehide", keep);
     return () => window.removeEventListener("pagehide", keep);
   }, [draftKey, initialText, older]);
+
+  // The box has grown by now. Else he would have to look for the end of a long dictation, and for the buttons.
+  useEffect(() => {
+    if (dictated.current) below.current?.scrollIntoView({ block: "nearest" });
+    dictated.current = false;
+  }, [text]);
 
   function changed(value: string, stillOlder: string | undefined) {
     known.current = value;
@@ -173,7 +183,11 @@ export function LongText({
           id={id}
           defaultValue={initial}
           aria-describedby={hint ? `${id}-hint` : undefined}
-          onInput={(event) => changed(event.currentTarget.value, older)}
+          onInput={({ currentTarget: { value, selectionEnd } }) => {
+            // In one go, and at the end. While he types, the browser itself follows him.
+            dictated.current = value.length - known.current.length > IN_ONE_GO && selectionEnd === value.length;
+            changed(value, older);
+          }}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || event.nativeEvent.isComposing) return;
             event.preventDefault();
@@ -183,7 +197,8 @@ export function LongText({
           className={`${TYPE} resize-none overflow-hidden rounded-[20px] bg-transparent`}
         />
       </div>
-      <div className="mt-4">
+      {/* The margin is for the bar at the bottom, where the box stands on a page. */}
+      <div ref={below} className="mt-4 scroll-mb-28 lg:scroll-mb-8">
         {buttons
           ? // eslint-disable-next-line react-hooks/refs -- submit reads the box when a button is pressed, not here
             buttons({ submit, empty, tooLong })
