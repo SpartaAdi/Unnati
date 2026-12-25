@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { asData, asText, type Saved } from "@/lib/export";
 import type { RecordOf } from "@/lib/records";
-import { check, good, situation, win } from "./coach/make";
+import { check, did, good, situation, win } from "./coach/make";
 
 const ZONE = "Asia/Kolkata";
 const NOW = new Date("2026-12-23T11:00:00+05:30");
 const on = (day: string, time = "12:00") => ({ local_date: day, created_at: new Date(`${day}T${time}:00+05:30`).toISOString() });
 const none: Saved = {
-  app_settings: [], profiles: [], sprints: [], mood_checks: [], situations: [], good_things: [], evenings: [], daily_cards: [], wins: [],
+  app_settings: [], profiles: [], sprints: [], mood_checks: [], situations: [], good_things: [], evenings: [], daily_cards: [], wins: [], activities: [],
 };
 const row = <T,>(more: object) => ({ id: crypto.randomUUID(), updated_at: "", deleted_at: null, ...more }) as T;
 
@@ -27,6 +27,7 @@ describe("everything as text", () => {
         ],
         good_things: [good({ ...on("2026-12-21", "21:00"), note: "Tea at home" })],
         wins: [win({ ...on("2026-12-22"), note: "I finished my point" })],
+        activities: [did({ ...on("2026-12-22"), activity: "breathe" }), did({ ...on("2026-12-22"), activity: "talk", lighter: false })],
         evenings: [row<RecordOf<"evenings">>({ ...on("2026-12-21", "21:00"), note: "Long day" })],
         daily_cards: [row<RecordOf<"daily_cards">>({ ...on("2026-12-22"), focus: "One calm line", practice: "walk", practice_done: true })],
       },
@@ -49,6 +50,8 @@ Practice: Walk for five minutes between meetings. Done.
   - How it went: I spoke first
 - Before a meeting, I feared: Too long
 - Win: I finished my point
+- Did: Breathe slowly. Lighter after it.
+- Did: Talk to someone I trust. The same after it.
 
 ## Monday 21 December 2026
 
@@ -70,7 +73,7 @@ Practice: Walk for five minutes between meetings. Done.
         sprints: [
           row<RecordOf<"sprints">>({
             ...on("2026-12-14"), pillar: "career", result: "Calm in every meeting", starts_on: "2026-12-14", ends_on: "2027-01-12", status: "active",
-            feeling_shifts: [{ from: "unheard", to: "Steady", how: "I pause, then finish." }], belief_shifts: [{ from: "Nobody listens", to: "One line is enough" }],
+            feeling_shifts: [{ from: "unheard", to: "Steady", how: "I pause, then finish.", activity: "prepare", todo: "Write your point in one line." }], belief_shifts: [{ from: "Nobody listens", to: "One line is enough" }],
           }),
         ],
         profiles: [
@@ -89,7 +92,7 @@ Practice: Walk for five minutes between meetings. Done.
       NOW,
     );
     expect(text.indexOf("## My 30 days")).toBeLessThan(text.indexOf("## What drives me"));
-    expect(text).toContain("Career, from Monday 14 December 2026: Calm in every meeting\n- Not heard: I pause, then finish.\n  - Nobody listens. Truer: One line is enough");
+    expect(text).toContain("Career, from Monday 14 December 2026: Calm in every meeting\n- Not heard: I pause, then finish.\n  - Nobody listens. Truer: One line is enough\n  - To feel better: Prepare the talk. Write your point in one line.");
     expect(text).toContain("## What drives me\n\n- Not heard: I don't count. Truer: I can say it");
     expect(text).not.toContain("Not his");
     expect(text).toContain("- The four areas: Health 5, Relationships 6, Career 3, Money 7. Days I spoke up: 4 of 7\n");

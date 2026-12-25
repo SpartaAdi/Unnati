@@ -9,6 +9,9 @@ import { Button } from "./button";
 const TYPE =
   "col-start-1 row-start-1 min-w-0 whitespace-pre-wrap break-words px-5 py-4 text-[17px] leading-[1.5]";
 
+/** Characters. He tells it by voice, for minutes. What stands on a card each day has its own, smaller limit. */
+export const ROOM_TO_WRITE = 15_000;
+
 interface Box {
   /** Saves with what this button means, and clears the box once it is safe. */
   submit(save: (text: string) => Promise<void> | void): void;
@@ -27,7 +30,7 @@ export function LongText({
   initialText = "",
   label,
   hint,
-  max = 1500,
+  max = ROOM_TO_WRITE,
   suggestions = [],
   onSubmit,
   submitLabel = "Save",
@@ -189,7 +192,7 @@ export function LongText({
                 {submitLabel}
               </Button>
             )}
-        {tooLong && <p role="status" className="mt-2">{`${over} characters over`}</p>}
+        {tooLong && <p role="status" className="mt-2">{`${over.toLocaleString("en")} characters over`}</p>}
         {failed && (
           <p role="alert" className="mt-2">
             Couldn&apos;t save. Your text is still here.

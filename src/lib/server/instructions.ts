@@ -1,4 +1,5 @@
 /** Everything Gemini is told. Labels come from the app's own lists, so they can't drift apart. */
+import { ACTIVITIES, ACTIVITY_FITS, ACTIVITY_KEYS, isWritten } from "../coach/activities";
 import type { Ask, Kind, Known, Line, Thought } from "../coach/asks";
 import { digestLines } from "../coach/digest";
 import { CHOICES, FEELINGS, PATTERN_KEYS, PLAYBOOK, STEP_KEYS, STEPS } from "../coach/playbook";
@@ -36,8 +37,19 @@ const DAILY = list(
   "Practices for one day",
   PRACTICE_KEYS.map((p) => `${p}: ${PRACTICES[p]} Fits: ${PATTERN_KEYS.filter((k) => FITS[k].includes(p)).join(", ")}`),
 );
+const ACTS = list(
+  "Activities. Each takes 5 to 20 minutes and is for how they feel, not for the problem",
+  ACTIVITY_KEYS.map(
+    (a) =>
+      `${a}: ${ACTIVITIES[a].name}, ${ACTIVITIES[a].minutes} minutes${isWritten(a) ? ", in writing" : ""}. ${ACTIVITIES[a].todo} Fits: ${PATTERN_KEYS.filter((k) => ACTIVITY_FITS[k].includes(a)).join(", ")}`,
+  ),
+);
 const AREAS = list("Areas of life", PILLAR_KEYS.map((p) => `${p}: ${PILLARS[p].name}`));
 const DANGER = `danger: true when the text suggests that someone may be in danger: thoughts of dying or of hurting themselves, or being hit, threatened or abused. Then leave the rest empty. Sayings such as "this deadline is killing me" are not danger.`;
+
+/** The same two fields wherever something to do is asked for. */
+const todo = (when: string, indent = "") => `${indent}activity: one activity ${when}. Prefer what made it lighter before. After anger, a calm one. Never one for letting anger out.
+${indent}todo: how to do it for exactly this, as one instruction to "you" with a detail from what they wrote. For an activity in writing, the question to write about. At most 150 characters.`;
 
 const TASKS: Record<Kind, string> = {
   question: `Ask the next question of a short setup talk. Use one detail from the last answer and go one layer deeper: first to what sets the feeling off, then to what they tell themselves in that moment and where they may have learned it.
@@ -51,6 +63,7 @@ plans: one to three patterns that the talk really shows, the strongest first, ea
   how: "If ..., I ..." with their own trigger and one small action. At most 110 characters.
   belief: the thought that seems to drive it, from "I" or "If I", close to their own words. At most 100 characters.
   instead: a truer thought that they can believe today, not a slogan. At most 100 characters.
+${todo("to do on a day when it has happened", "  ")}
 practice: the one that fits the strongest pattern.
 focus: "If ..., I ..." for tomorrow. At most 110 characters.`,
   tough: `Reply to one hard moment.
@@ -62,7 +75,8 @@ story: what the mind may have added, said gently, starting with "Maybe" or "That
 now: one step for the body.
 way: one way out. Look at what helped and what missed before.
 words: for say, one or two sentences they could really say or send, in the language and script of the entry. For do, one small action. For let_go, one sentence to close it. At most 200 characters.
-pattern: the closest pattern, or "none".`,
+pattern: the closest pattern, or "none".
+${todo("that does them good after this moment, today")}`,
   good: `Reply to one good moment.
 ${DANGER}
 worked: what they did that helped, so that they can do it again. At most 120 characters. If it was luck or a gift, say what they noticed.
@@ -76,7 +90,8 @@ focus: "If ..., I ..." for tomorrow. At most 110 characters.
 emotion: the tough feeling most likely to come up tomorrow.
 how: how to catch it early and steady it, in one sentence. At most 110 characters.
 practice: one for tomorrow. If the last one was not done, a smaller one or the same again is fine.
-note: one or two sentences about how they are changing: what is moving in the right direction, or what to look after. At most 200 characters.`,
+note: one or two sentences about how they are changing: what is moving in the right direction, or what to look after. At most 200 characters.
+${todo("for tomorrow, of another kind than the practice")}`,
   week: `Look back over the last 30 days and help them see themselves more clearly. Don't retell single moments.
 ${DANGER}
 noticed: what keeps coming up, what sets it off, and which belief may sit under it. Say "may" for the belief. At most 340 characters.
@@ -92,10 +107,10 @@ question: one open question for next week that goes one layer deeper, at most 11
 };
 const LISTS: Record<Kind, string[]> = {
   question: [],
-  plan: [AREAS, PATTERNS, DAILY],
-  tough: [FELT, PATTERNS, BODY, WAYS],
+  plan: [AREAS, PATTERNS, DAILY, ACTS],
+  tough: [FELT, PATTERNS, BODY, WAYS, ACTS],
   good: [],
-  evening: [FELT, DAILY],
+  evening: [FELT, DAILY, ACTS],
   week: [PATTERNS],
 };
 export const instructionsFor = (kind: Kind) => [RULES, ...LISTS[kind], `Your task\n${TASKS[kind]}`].join("\n\n");
@@ -103,7 +118,7 @@ export const instructionsFor = (kind: Kind) => [RULES, ...LISTS[kind], `Your tas
 /** Between marks that he can't write himself. */
 const material = (text: string) => `<<<\n${text.replace(/<{3,}|>{3,}/g, " ")}\n>>>`;
 const thoughts = (all: Thought[]) => all.map((t) => `${PLAYBOOK[t.pattern].name}: ${material(t.thought)}`).join("\n");
-const knows = ({ digest, plan, missed, practice, mine, noticed }: Known) =>
+const knows = ({ digest, plan, missed, practice, lifted, mine, noticed }: Known) =>
   [
     "What the app knows",
     ...digestLines(digest),
@@ -115,6 +130,9 @@ const knows = ({ digest, plan, missed, practice, mine, noticed }: Known) =>
     ...(mine.length ? ["Thoughts that they say are theirs, by pattern:", thoughts(mine)] : []),
     ...(practice
       ? [`Last practice: ${PRACTICES[practice.key]} ${practice.done === null ? "Not said if it was done." : practice.done ? "Done." : "Not done."}`]
+      : []),
+    ...(lifted.length
+      ? [`Activities they did, and how often it was lighter afterwards: ${lifted.map((l) => `${l.activity} ${l.helped} of ${l.tried}`).join(", ")}.`]
       : []),
   ].join("\n");
 
@@ -172,6 +190,7 @@ const YES = { type: "boolean" };
 const from = (labels: readonly string[]) => ({ type: "string", enum: labels });
 const shape = (properties: Record<string, object>, required = Object.keys(properties)) => ({ type: "object", properties, required });
 const ABOUT = from([...PATTERN_KEYS, "none"]);
+const TODO = { activity: from(ACTIVITY_KEYS), todo: TEXT };
 
 export const SHAPES: Record<Kind, object> = {
   question: shape({ danger: YES, question: TEXT }),
@@ -179,7 +198,7 @@ export const SHAPES: Record<Kind, object> = {
     danger: YES,
     pillar: from(PILLAR_KEYS),
     result: TEXT,
-    plans: { type: "array", items: shape({ pattern: from(PATTERN_KEYS), how: TEXT, belief: TEXT, instead: TEXT }) },
+    plans: { type: "array", items: shape({ pattern: from(PATTERN_KEYS), how: TEXT, belief: TEXT, instead: TEXT, ...TODO }) },
     practice: from(PRACTICE_KEYS),
     focus: TEXT,
   }),
@@ -194,11 +213,12 @@ export const SHAPES: Record<Kind, object> = {
       way: from(Object.keys(CHOICES)),
       words: TEXT,
       pattern: ABOUT,
+      ...TODO,
     },
     ["danger"],
   ),
   good: shape({ danger: YES, worked: TEXT, win: YES }, ["danger"]),
-  evening: shape({ feel: from(FEELINGS.good), remember: TEXT, focus: TEXT, emotion: from(FEELINGS.tough), how: TEXT, practice: from(PRACTICE_KEYS), note: TEXT }),
+  evening: shape({ feel: from(FEELINGS.good), remember: TEXT, focus: TEXT, emotion: from(FEELINGS.tough), how: TEXT, practice: from(PRACTICE_KEYS), note: TEXT, ...TODO }),
   week: shape({
     danger: YES,
     noticed: TEXT,

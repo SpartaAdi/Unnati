@@ -18,6 +18,7 @@ export function useMaterial(): () => Material {
       sprint: all("sprints").findLast((s) => s.status === "active") ?? null,
       cards: all("daily_cards"),
       profiles: all("profiles"),
+      activities: all("activities"),
       since: all("app_settings")[0]?.gemini_since ?? null,
       timeZone,
     }),

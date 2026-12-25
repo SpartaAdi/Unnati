@@ -2,7 +2,8 @@ import { readAsk } from "@/lib/coach/asks";
 import { askGemini } from "@/lib/server/gemini";
 import { parse, signedIn } from "@/lib/server/signed-in";
 
-const LARGEST = 60_000;
+/** Two weeks of long entries. */
+const LARGEST = 400_000;
 
 /** One request in, one answer out. Nothing is stored or logged here, not even when it fails. */
 export async function POST(request: Request): Promise<Response> {

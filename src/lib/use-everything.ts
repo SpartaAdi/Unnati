@@ -11,4 +11,5 @@ export const useEverything = (): Everything => ({
   wins: useRecords("wins"),
   evenings: useRecords("evenings"),
   daily_cards: useRecords("daily_cards"),
+  activities: useRecords("activities"),
 });

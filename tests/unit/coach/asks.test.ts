@@ -18,7 +18,7 @@ describe("a request", () => {
     ["a feeling of his own", { ...ASKS.tough, feeling: "zebra" }],
     ["a pattern it does not know", { ...ASKS.tough, pattern: "zebra" }],
     ["no words", { ...ASKS.tough, text: "  " }],
-    ["words without end", { ...ASKS.tough, text: "a".repeat(4_001) }],
+    ["words without end", { ...ASKS.tough, text: "a".repeat(40_001) }],
     ["a score of 11", { ...ASKS.plan, scores: { ...ASKS.plan.scores, health: 11 } }],
     ["no answers yet", { ...ASKS.plan, told: [] }],
     ["a date", { ...ASKS.evening, lines: [{ ...ASKS.evening.lines[1], when: "2026-12-21, morning" }] }],
@@ -30,6 +30,9 @@ describe("a request", () => {
     ["a line that is about nothing we know", { ...ASKS.week, lines: [{ ...ASKS.week.lines[0], about: "zebra" }] }],
     ["four patterns to explain", { ...ASKS.week, explain: PATTERN_KEYS.slice(0, 4) }],
     ["six answers", { ...ASKS.week, told: Array(6).fill(ASKS.week.told[0]) }],
+    ["an activity of his own", { ...ASKS.tough, known: { ...ASKS.tough.known, lifted: [{ activity: "zebra", helped: 1, tried: 1 }] } }],
+    ["words among the activities", { ...ASKS.tough, known: { ...ASKS.tough.known, lifted: [{ activity: "walk", helped: 1, tried: 1, note: "x" }] } }],
+    ["half an activity", { ...ASKS.tough, known: { ...ASKS.tough.known, lifted: [{ activity: "walk", helped: 0.5, tried: 1 }] } }],
     ["a practice of his own", { ...ASKS.tough, known: { ...ASKS.tough.known, practice: { key: "zebra", done: null } } }],
   ];
   it.each(broken)("is refused with %s", (_, value) => expect(readAsk(value)).toBeNull());
@@ -138,11 +141,23 @@ describe("an answer", () => {
     expect(readAnswer(ASKS.week, { ...ANSWERS.week, change: null }, SENT)).toMatchObject({ change: null });
   });
 
+  it("can do without a sentence for the activity: the app has its own", () => {
+    for (const todo of [undefined, "", "a".repeat(181), "Tell [Person 9] now.", "Read https://x.example", 7])
+      expect(readAnswer(ASKS.tough, { ...ANSWERS.tough, todo }, SENT)).toEqual({ ...ANSWERS.tough, todo: null });
+    expect(readAnswer(ASKS.evening, { ...ANSWERS.evening, todo: "" }, SENT)).toEqual({ ...ANSWERS.evening, todo: null });
+  });
+  it("still says nothing at all when that sentence means harm", () => {
+    expect(readAnswer(ASKS.tough, { ...ANSWERS.tough, todo: "You could end your life." }, SENT)).toMatchObject({ todo: null });
+  });
+
   const tough = ANSWERS.tough as object;
   const plan = ANSWERS.plan as PlanAnswer;
   const wrong: [string, Kind, unknown][] = [
     ["not an object", "tough", "no"],
     ["a step that is not in the app", "tough", { ...tough, now: "scream" }],
+    ["an activity that is not in the app", "tough", { ...tough, activity: "scream" }],
+    ["no activity", "evening", { ...ANSWERS.evening, activity: undefined }],
+    ["a plan with an activity that is not in the app", "plan", { ...plan, plans: [{ ...plan.plans[0], activity: "scream" }] }],
     ["a way that is not in the app", "tough", { ...tough, way: "wait" }],
     ["a feeling that is not in the app", "tough", { ...tough, feeling: "Furious" }],
     ["a pattern that is not in the app", "tough", { ...tough, pattern: "anger" }],

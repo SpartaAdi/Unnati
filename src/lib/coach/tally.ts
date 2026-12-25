@@ -28,11 +28,13 @@ const FADE = 0.65;
 export const WINDOW = 14;
 const DAY_MS = 86_400_000;
 
-/** Best first. An option nobody tried counts as one in two, so it still gets its turn. */
+/** An option nobody tried counts as one in two, so it still gets its turn. */
+export const chance = (helped: number, tried: number) => (helped + 1) / (tried + 2);
+/** Best first. */
 export function bestFirst<K extends string>(options: readonly K[], tries: Try<K>[]): K[] {
   const score = (option: K) => {
     const mine = tries.filter((t) => t.option === option);
-    return (mine.filter((t) => t.helped).length + 1) / (mine.length + 2);
+    return chance(mine.filter((t) => t.helped).length, mine.length);
   };
   return [...options].sort((a, b) => score(b) - score(a)); // a tie keeps the given order
 }

@@ -19,6 +19,7 @@ const SAMPLE: Record<TableName, [string, unknown, unknown]> = {
   evenings: ["note", "one", "two"],
   daily_cards: ["focus", "one", "two"],
   wins: ["note", "one", "two"],
+  activities: ["activity", "walk", "write"],
 };
 const T1 = "2026-12-22T10:00:00.000Z";
 const T2 = "2026-12-22T11:00:00.000Z";
@@ -125,13 +126,18 @@ describe.each(TABLES)("%s", (table) => {
 
 describe("limits", () => {
   it.each(["mood_checks", "situations", "good_things", "evenings", "wins"] as const)(
-    "%s takes 1,500 characters of any script and no more",
+    "%s takes 15,000 characters of any script and no more",
     async (table) => {
       const id = crypto.randomUUID();
-      await expect(upsert(table, ANNA, { id, note: "ठ".repeat(1500) })).resolves.toHaveLength(1);
-      await expect(upsert(table, ANNA, { id, note: "a".repeat(1501), updated_at: T2 })).rejects.toThrow(/check/);
+      await expect(upsert(table, ANNA, { id, note: "ठ".repeat(15_000) })).resolves.toHaveLength(1);
+      await expect(upsert(table, ANNA, { id, note: "a".repeat(15_001), updated_at: T2 })).rejects.toThrow(/check/);
     },
   );
+  it.each(["words", "outcome", "feared"])("situations.%s takes as much", async (column) => {
+    const id = crypto.randomUUID();
+    await expect(upsert("situations", ANNA, { id, [column]: "ठ".repeat(15_000) })).resolves.toHaveLength(1);
+    await expect(upsert("situations", ANNA, { id, [column]: "a".repeat(15_001), updated_at: T2 })).rejects.toThrow(/check/);
+  });
   it("app_settings.memory takes 600", async () => {
     const id = crypto.randomUUID();
     await expect(upsert("app_settings", ANNA, { id, memory: "a".repeat(601) })).rejects.toThrow(/check/);

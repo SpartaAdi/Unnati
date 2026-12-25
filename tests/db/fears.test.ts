@@ -24,7 +24,7 @@ it("keeps a fear and how it went, for its owner only", async () => {
 
 it("takes no other answer and no endless text", async () => {
   await expect(add(ANNA, { came_true: "maybe" })).rejects.toThrow(/check constraint/);
-  await expect(add(ANNA, { feared: "x".repeat(1501) })).rejects.toThrow(/check constraint/);
+  await expect(add(ANNA, { feared: "x".repeat(15_001) })).rejects.toThrow(/check constraint/);
 });
 
 it("a delete that leaves other words behind is still refused", async () => {

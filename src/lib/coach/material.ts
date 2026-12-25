@@ -2,6 +2,7 @@
 import { addDays, eveningDate, type LocalDate, localDate, partOfDay } from "../day";
 import type { RecordOf } from "../records";
 import type { AskOf, Known, Line, Told } from "./asks";
+import { whatLifts } from "./activities";
 import { digest, staysHere } from "./digest";
 import { confirmed, drivers, refused } from "./drives";
 import { FEELINGS, isPattern, type Pattern, type Side } from "./playbook";
@@ -19,6 +20,7 @@ export interface Material {
   sprint: RecordOf<"sprints"> | null;
   cards: RecordOf<"daily_cards">[];
   profiles: Profile[];
+  activities: RecordOf<"activities">[];
   since: string | null;
   timeZone: string;
 }
@@ -28,8 +30,8 @@ export interface Made<K extends "tough" | "good" | "evening" | "week"> {
   read: string[];
 }
 
-/** Whole entries up to this many characters, so that a request stays well under what the server takes. */
-const ROOM = 40_000;
+/** Whole entries up to this many characters: eight of the longest, and still well under what the server takes. */
+const ROOM = 120_000;
 const LABELS: readonly (string | null)[] = [...FEELINGS.good, ...FEELINGS.tough];
 
 export function maySend(entry: Check, since: string | null): entry is Check & { note: string } {
@@ -92,6 +94,7 @@ function known(all: Material, date: LocalDate): Known {
     .filter((c) => c.local_date <= date && isPractice(c.practice))
     .sort((a, b) => a.local_date.localeCompare(b.local_date))
     .at(-1);
+  const here = new Set(all.checks.filter(staysHere).map((c) => c.id));
   return {
     digest: digest({ checks: all.checks, situations: all.situations, sprint: all.sprint, date }),
     plan: (all.sprint?.feeling_shifts ?? []).map((s) => s.how).filter((how) => how.trim() && !soundsUnsafe(how)).slice(0, 3),
@@ -101,6 +104,7 @@ function known(all: Material, date: LocalDate): Known {
       .slice(-5)
       .map(({ pattern, way }) => ({ pattern, way })),
     practice: card?.practice ? { key: card.practice, done: card.practice_done } : null,
+    lifted: whatLifts(all.activities.filter((a) => a.local_date <= date && !here.has(a.mood_check_id ?? ""))),
     mine: safeThoughts(confirmed(all.profiles), 3),
     noticed: null,
   };
@@ -125,7 +129,7 @@ export const goodAsk = (entry: Check, all: Material, date: LocalDate) => entryAs
 
 /** The same request for an invented entry, with nothing of his in it. */
 export function exampleAsk({ side, text }: { side: Side; text: string }): AskOf<"tough" | "good"> {
-  const nothing = { checks: [], situations: [], sprint: null, cards: [], profiles: [], since: null, timeZone: "UTC" };
+  const nothing = { checks: [], situations: [], sprint: null, cards: [], profiles: [], activities: [], since: null, timeZone: "UTC" };
   return { kind: side, text, feeling: null, pattern: read(text, { felt: side, past: [] }).pattern, known: known(nothing, "2026-01-01") };
 }
 
@@ -136,7 +140,7 @@ function when(entry: Check, date: LocalDate, timeZone: string): string {
   return `${days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}, ${part}`;
 }
 
-/** The newest entries that may go, whole ones only, until the room is full. */
+/** The newest entries that may go and fit, whole ones only. */
 function linesOf(all: Material, date: LocalDate, days: number, room = ROOM): { lines: (Line & { about: Pattern | null })[]; read: string[] } {
   const from = addDays(date, 1 - days);
   const lines: (Line & { about: Pattern | null })[] = [];
@@ -162,8 +166,10 @@ function linesOf(all: Material, date: LocalDate, days: number, room = ROOM): { l
       ...(went && { went }),
       about: isPattern(pattern) ? pattern : null,
     };
-    left -= line.text.length + (feared?.length ?? 0) + (went?.length ?? 0);
-    if (left < 0) break;
+    const length = line.text.length + (feared?.length ?? 0) + (went?.length ?? 0);
+    // One long evening must not hide the days before it.
+    if (length > left) continue;
+    left -= length;
     lines.push(line);
     read.push(entry.id);
   }

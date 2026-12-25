@@ -9,23 +9,23 @@ const SAID = {
   "without a full stop": "aaj Neha ne phir se wahi baat boli aur main chup raha ",
   "without a space": "a.b-c_d1",
 };
-const long = (unit: string) => unit.repeat(Math.ceil(15_000 / unit.length)).slice(0, 15_000);
-const took = (work: () => unknown) => {
-  const start = performance.now();
-  work();
-  return performance.now() - start;
-};
+const ROOM = 15_000;
+/** Another text each time, because the last one is remembered. */
+const long = (unit: string, n: number) => `${n} ${unit.repeat(Math.ceil(ROOM / unit.length))}`.slice(0, ROOM);
+/** The best of three, so that a busy computer does not decide. */
+const took = (work: (n: number) => unknown) =>
+  Math.min(
+    ...[1, 2, 3].map((n) => {
+      const start = performance.now();
+      work(n);
+      return performance.now() - start;
+    }),
+  );
 
 /** He speaks for minutes. The page must not stand still while the app reads that. Each limit leaves room for a slow phone. */
 describe.each(Object.entries(SAID))("15,000 characters, %s", (_, unit) => {
-  const text = long(unit);
-  it("the safety check", () => expect(took(() => soundsUnsafe(text))).toBeLessThan(100));
-  it("reading what it is about", () => {
-    read("warm up");
-    expect(took(() => read(text))).toBeLessThan(150);
-  });
-  it("hiding the names in two weeks of them", () => {
-    hide(["Warm up"], []);
-    expect(took(() => hide(Array<string>(8).fill(text), ["Meera"]))).toBeLessThan(1_500);
-  });
+  it("the safety check", () => expect(took((n) => soundsUnsafe(long(unit, n)))).toBeLessThan(100));
+  it("reading what it is about", () => expect(took((n) => read(long(unit, n)))).toBeLessThan(150));
+  it("hiding the names in two weeks of them", () =>
+    expect(took((n) => hide(Array<string>(8).fill(long(unit, n)), ["Meera"]))).toBeLessThan(1_500));
 });

@@ -52,7 +52,7 @@ it("has a line for every point on every slider", () => {
 });
 
 it("starts 30 days from a plan, with the belief under each pattern and a truer one", () => {
-  const first = { pattern: "unheard", how: "If I'm cut off, I finish.", belief: "I don't count.", instead: "My view helps." } as const;
+  const first = { pattern: "unheard", how: "If I'm cut off, I finish.", belief: "I don't count.", instead: "My view helps.", activity: "prepare", todo: "Write your point in one line." } as const;
   const plan = startSprint({
     plan: { pillar: "career", result: "Calm in every review", plans: [first, { ...first, pattern: "replaying", belief: "", instead: "" }], practice: "breaths", focus: "I finish." },
     today: TODAY,
@@ -60,9 +60,13 @@ it("starts 30 days from a plan, with the belief under each pattern and a truer o
   });
   expect(plan).toMatchObject({ number: 2, pillar: "career", starts_on: TODAY, ends_on: "2027-01-19", status: "active" });
   expect(plan.feeling_shifts).toEqual([
-    { from: "unheard", to: "Grounded", how: "If I'm cut off, I finish." },
+    { from: "unheard", to: "Grounded", how: "If I'm cut off, I finish.", activity: "prepare", todo: "Write your point in one line." },
     expect.objectContaining({ from: "replaying" }),
   ]);
+  // A setup that began before there were activities has none.
+  const { activity: _, todo: __, ...old } = first;
+  const before = startSprint({ plan: { pillar: "career", result: "x", plans: [old], practice: "breaths", focus: "y" }, today: TODAY, number: 1 });
+  expect(before.feeling_shifts).toEqual([{ from: "unheard", to: "Grounded", how: "If I'm cut off, I finish." }]);
   // In the same order, so a belief he took out leaves an empty place.
   expect(plan.belief_shifts).toEqual([{ from: "I don't count.", to: "My view helps." }, { from: "", to: "" }]);
 });

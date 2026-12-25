@@ -7,6 +7,7 @@ export const known: Known = {
   plan: ["If someone cuts me off, I finish my point."],
   missed: [{ pattern: "unfair", way: "let_go" }],
   practice: { key: "walk", done: false },
+  lifted: [{ activity: "walk", helped: 3, tried: 4 }],
   mine: [{ pattern: "held_back", thought: "If I speak up, they think less of me." }],
   noticed: "Being cut off sets it off, mostly in long meetings.",
 };
@@ -50,6 +51,8 @@ export const ANSWERS: Answers = {
         how: "If I notice I'm keeping something in, I say one calm line the same day.",
         belief: "If I speak up, people will think less of me.",
         instead: "One calm line makes things clearer.",
+        activity: "prepare",
+        todo: "Write the one line you kept in today, and when you will say it.",
       },
     ],
     practice: "same_day",
@@ -64,6 +67,8 @@ export const ANSWERS: Answers = {
     way: "say",
     words: "[Person 1], let me finish this point, then I want your view.",
     pattern: "unheard",
+    activity: "breathe",
+    todo: "Before you go back in, breathe out slowly and let the meeting go.",
   },
   good: { worked: "You said it the same day, in one line.", win: true },
   evening: {
@@ -74,6 +79,8 @@ export const ANSWERS: Answers = {
     how: "Drop your shoulders before you answer.",
     practice: "breaths",
     note: "You spoke up sooner today. Keep that going.",
+    activity: "write",
+    todo: "What did [Person 1] say, and what did you make of it?",
   },
   week: {
     noticed: "Being cut off sets it off, and the thought under it may be that you don't count.",

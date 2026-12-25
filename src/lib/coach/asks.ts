@@ -4,6 +4,7 @@
  * through is ever shown. One unknown field, label or placeholder and all of it is refused.
  */
 import type { Pillar } from "../records";
+import { ACTIVITY_KEYS, isActivity, type Lift, type Todo } from "./activities";
 import { type Digest, readDigest } from "./digest";
 import { CHOICE_KEYS, type Choice, FEELINGS, type Feeling, isPattern, isStep, type Pattern, type Side, type Step } from "./playbook";
 import { CONTACT, PLACEHOLDER } from "./placeholders";
@@ -37,6 +38,8 @@ export interface Known {
   plan: string[];
   missed: { pattern: Pattern | null; way: Choice }[];
   practice: { key: Practice; done: boolean | null } | null;
+  /** What he did to feel better, and how often it got lighter. */
+  lifted: Lift[];
   /** The thoughts he confirmed with "That's me". */
   mine: Thought[];
   /** What Gemini noticed in his last week. */
@@ -79,8 +82,8 @@ export type Kind = (typeof KINDS)[number];
 export type AskOf<K extends Kind> = { [T in K]: { kind: T } & Asks[T] }[K];
 export type Ask = AskOf<Kind>;
 
-/** What Gemini says about a hard moment: what happened, the story around it, and one way out. */
-export interface ToughReply {
+/** What Gemini says about a hard moment: what happened, the story around it, one way out, and something that does him good. */
+export interface ToughReply extends Partial<Todo> {
   feeling: Feeling;
   under: string;
   fact: string;
@@ -103,11 +106,11 @@ export interface PlanAnswer {
   pillar: Pillar;
   result: string;
   /** `belief` is the thought that drives the pattern, and `instead` a truer one. */
-  plans: { pattern: Pattern; how: string; belief: string; instead: string }[];
+  plans: ({ pattern: Pattern; how: string; belief: string; instead: string } & Partial<Todo>)[];
   practice: Practice;
   focus: string;
 }
-export interface EveningAnswer {
+export interface EveningAnswer extends Partial<Todo> {
   /** The good feeling to aim for. */
   feel: Feeling;
   remember: string;
@@ -164,12 +167,14 @@ const has = (v: unknown, fields: Record<string, (item: unknown) => boolean>): v 
   Object.keys(v).length === Object.keys(fields).length &&
   Object.entries(fields).every(([key, ok]) => Object.hasOwn(v, key) && ok(v[key]));
 
-/** His own words, or the app's: long enough for an entry whose names became placeholders. */
+/** His own words, or the app's. */
 const isText = (most: number) => (v: unknown) =>
   typeof v === "string" && v.trim() !== "" && [...v].length <= most && !CONTACT.test(v) && !soundsUnsafe(v);
 const WHEN = /^(?:today|yesterday|(?:[2-9]|[12]\d|30) days ago), (?:morning|afternoon|evening|night)$/;
-const ENTRY = 4_000;
+/** A whole entry, also when its names and numbers became longer placeholders. */
+const ENTRY = 40_000;
 
+const isTimes = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 9_999;
 const isThought = (v: unknown) => has(v, { pattern: isPattern, thought: isText(600) });
 const isKnown = (v: unknown) =>
   has(v, {
@@ -177,6 +182,7 @@ const isKnown = (v: unknown) =>
     plan: (p) => isList(p, 0, 3, isText(600)),
     missed: (m) => isList(m, 0, 5, (one) => has(one, { pattern: orNull(isPattern), way: isWay })),
     practice: orNull((p) => has(p, { key: isPractice, done: orNull((d) => typeof d === "boolean") })),
+    lifted: (l) => isList(l, 0, ACTIVITY_KEYS.length, (one) => has(one, { activity: isActivity, helped: isTimes, tried: isTimes })),
     mine: (m) => isList(m, 0, 3, isThought),
     noticed: orNull(isText(600)),
   });
@@ -262,6 +268,8 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
     if (!is(from)) ok = false;
     return from as T;
   };
+  /** Which one must be right. For a sentence that can't be used, the app has its own. */
+  const todo = (from: Row): Todo => ({ activity: one(from.activity, isActivity), todo: lineOf(from.todo, 180) });
   const about = (from: unknown) => (from === null || from === "none" ? null : one(from, isPattern));
   const isPillar = (v: unknown): v is Pillar => PILLAR_KEYS.includes(v as Pillar);
 
@@ -279,6 +287,7 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
           how: text(p.how, 140),
           belief: text(p.belief, 140),
           instead: text(p.instead, 140),
+          ...todo(p),
         })),
         practice: one(value.practice, isPractice),
         focus: text(value.focus, 140),
@@ -296,6 +305,7 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
             way: one(value.way, isWay),
             words: text(value.words, 240),
             pattern: about(value.pattern),
+            ...todo(value),
           },
     good: () =>
       value.danger === true
@@ -309,6 +319,7 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
       how: text(value.how, 140),
       practice: one(value.practice, isPractice),
       note: text(value.note, 240),
+      ...todo(value),
     }),
     week: () => {
       if (value.danger === true) return { danger: true };

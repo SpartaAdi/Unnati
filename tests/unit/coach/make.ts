@@ -16,4 +16,5 @@ export const check = (
 ) => make<"mood_checks">({ side: "tough", source: "check" })({ ...fields, review: { ...review, ...about } });
 export const situation = make<"situations">({ note: "It", status: "open", choice: null });
 export const win = make<"wins">({ note: "I spoke up", source: "suggested" });
+export const did = make<"activities">({ activity: "walk", mood_check_id: null, lighter: true });
 export const good = make<"good_things">({ note: "Tea with my wife" });

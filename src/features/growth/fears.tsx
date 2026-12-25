@@ -89,7 +89,7 @@ function One({ of, onDone }: { of: Situation; onDone(): void }) {
 
 function DeleteMeeting({ id, onDone }: { id: string; onDone(): void }) {
   const { remove } = useStore();
-  const linked = linkedTo(id, { situations: [], wins: useRecords("wins") });
+  const linked = linkedTo(id, { situations: [], wins: useRecords("wins"), activities: [] });
   const [sure, setSure] = useState(false);
   return (
     <>

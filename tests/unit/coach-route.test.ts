@@ -75,7 +75,7 @@ it.each(KINDS)("%s goes to Google and comes back", async (kind) => {
     store: false,
     generation_config: strong
       ? { thinking_level: "low", max_output_tokens: 4_000 }
-      : { thinking_level: "minimal", max_output_tokens: 700 },
+      : { thinking_level: "minimal", max_output_tokens: 1_000 },
   });
   expect(new Headers(google.mock.calls[0][0].headers).get("x-goog-api-key")).toBe("test-key");
 });
@@ -124,10 +124,17 @@ it("refuses a wrong shape, contacts, danger and very long requests before Google
     { ...ASKS.tough, extra: 1 },
     { ...ASKS.tough, text: "Mail a@b.example" },
     { ...ASKS.tough, text: "I want to end my life" },
-    " ".repeat(60_001) + JSON.stringify(ASKS.tough),
+    " ".repeat(400_001) + JSON.stringify(ASKS.tough),
   ];
   for (const body of bodies) expect((await ask(body)).status).toBe(400);
   expect(google).not.toHaveBeenCalled();
+});
+
+it("takes two weeks of long entries, also in Hindi", async () => {
+  const [line] = ASKS.evening.lines;
+  const lines = Array.from({ length: 8 }, () => ({ ...line, text: "ठीक ".repeat(3_750).trim() }));
+  google.mockImplementationOnce(() => answer(ANSWERS.evening));
+  expect((await ask({ ...ASKS.evening, lines })).status).toBe(200);
 });
 
 it("passes danger on", async () => {
@@ -153,10 +160,10 @@ it("a bad answer from Gemini is no answer, and nothing is logged", async () => {
   vi.restoreAllMocks();
 });
 
-it("gives the week more room on the small model", async () => {
+it.each(["week", "plan"] as const)("gives the %s more room on the small model", async (kind) => {
   google.mockImplementationOnce(() => new Response("busy", { status: 429 }));
-  google.mockImplementationOnce(() => answer(ANSWERS.week));
-  expect((await ask(ASKS.week)).status).toBe(200);
+  google.mockImplementationOnce(() => answer(ANSWERS[kind]));
+  expect((await ask(ASKS[kind])).status).toBe(200);
   expect(sent(1)).toMatchObject({ model: "gemini-3.5-flash-lite", generation_config: { max_output_tokens: 1_600 } });
 });
 

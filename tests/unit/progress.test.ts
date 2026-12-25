@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { activeDays, eq, type Everything, fullWeeks, hardTimes, level, points, week } from "@/lib/progress";
 import type { RecordOf } from "@/lib/records";
-import { check, good, situation, win } from "./coach/make";
+import { check, did, good, situation, win } from "./coach/make";
 
 const ZONE = "Asia/Kolkata";
 const at = (day: string, time = "20:00") => new Date(`${day}T${time}:00+05:30`);
-const none: Everything = { mood_checks: [], situations: [], good_things: [], wins: [], evenings: [], daily_cards: [] };
+const none: Everything = { mood_checks: [], situations: [], good_things: [], wins: [], evenings: [], daily_cards: [], activities: [] };
 const on = (day: string, time = "12:00") => ({ local_date: day, created_at: at(day, time).toISOString() });
 const evening = (day: string) => ({ id: day, ...on(day, "21:30"), is_private: false }) as RecordOf<"evenings">;
 const card = (day: string, more: Partial<RecordOf<"daily_cards">>) => ({ id: day, ...on(day), ...more }) as RecordOf<"daily_cards">;
@@ -19,6 +19,7 @@ describe("points", () => {
     expect(
       points({ ...none, daily_cards: [card("2026-12-01", { done_at: "2026-12-01T02:00:00Z", practice_done: true }), card("2026-12-02", { practice_done: false })] }),
     ).toBe(30);
+    expect(points({ ...none, activities: [did(), did({ lighter: false })] })).toBe(30);
   });
 
   it("counts something hard once he closed it with a choice, and nothing private", () => {
@@ -60,6 +61,10 @@ describe("the days he showed up", () => {
     expect(fullWeeks([...days(7, 11), ...days(16, 20)])).toBe(2);
     expect(fullWeeks(days(17, 22))).toBe(0); // six days, but four in one week and two in the next
   });
+});
+
+it("a day with only an activity is a day he showed up", () => {
+  expect(activeDays({ ...none, activities: [did(on("2026-12-03"))] })).toEqual(["2026-12-03"]);
 });
 
 describe("EQ score", () => {

@@ -30,12 +30,13 @@ export function askAbout(s: Situation, today: LocalDate, now: Date): Ask | null 
 /** What else goes when an entry is deleted. A win can belong to a situation or straight to an entry. */
 export function linkedTo(
   id: string,
-  { situations, wins }: { situations: Situation[]; wins: RecordOf<"wins">[] },
+  { situations, wins, activities }: { situations: Situation[]; wins: RecordOf<"wins">[]; activities: RecordOf<"activities">[] },
 ): { table: TableName; id: string }[] {
   const mine = situations.filter((s) => s.mood_check_id === id).map((s) => s.id);
   const from = new Set([id, ...mine]);
   return [
     ...mine.map((s) => ({ table: "situations" as const, id: s })),
     ...wins.filter((w) => from.has(w.situation_id ?? "")).map((w) => ({ table: "wins" as const, id: w.id })),
+    ...activities.filter((a) => a.mood_check_id === id).map((a) => ({ table: "activities" as const, id: a.id })),
   ];
 }

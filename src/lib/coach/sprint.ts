@@ -1,6 +1,7 @@
 import { addDays, type LocalDate } from "../day";
 import type { ContentOf, Pillar } from "../records";
 import type { PlanAnswer } from "./asks";
+import { ACTIVITY_FITS } from "./activities";
 import { nextTime, type Pattern, PLAYBOOK } from "./playbook";
 import { practiceFor } from "./practices";
 
@@ -68,7 +69,7 @@ export function ownPlan(input: {
   const pillar = firstPillar(scores);
   const plans = patterns.map((pattern) => {
     const { from, to } = PLAYBOOK[pattern].belief;
-    return { pattern, how: nextTime(pattern), belief: from, instead: to };
+    return { pattern, how: nextTime(pattern), belief: from, instead: to, activity: ACTIVITY_FITS[pattern][0], todo: null };
   });
   return { pillar, result: PILLARS[pillar].result, plans, practice: practiceFor(patterns[0], cards, today), focus: plans[0].how };
 }
@@ -80,7 +81,12 @@ export function startSprint(input: { plan: PlanAnswer; today: LocalDate; number:
     number,
     pillar: plan.pillar,
     result: plan.result,
-    feeling_shifts: plan.plans.map((p) => ({ from: p.pattern, to: PLAYBOOK[p.pattern].shift.to, how: p.how })),
+    feeling_shifts: plan.plans.map(({ pattern, how, activity, todo }) => ({
+      from: pattern,
+      to: PLAYBOOK[pattern].shift.to,
+      how,
+      ...(activity && { activity, todo: todo ?? null }),
+    })),
     belief_shifts: plan.plans.map((p) => ({ from: p.belief, to: p.instead })),
     starts_on: today,
     ends_on: addDays(today, 29),

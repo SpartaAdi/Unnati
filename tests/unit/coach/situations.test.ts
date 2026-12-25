@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { askAbout, isMeeting, linkedTo, openSituations } from "@/lib/situations";
-import { check, situation, win } from "./make";
+import { check, did, situation, win } from "./make";
 
 const TODAY = "2026-12-21";
 
@@ -42,11 +42,13 @@ it("knows what goes with an entry when it is deleted", () => {
   const s = situation({ id: "s", mood_check_id: "m" });
   const w = win({ id: "w", situation_id: "s" });
   const own = win({ id: "x", situation_id: "m" });
-  const all = { situations: [s, situation()], wins: [w, own, win()] };
+  const walk = did({ id: "d", mood_check_id: "m" });
+  const all = { situations: [s, situation()], wins: [w, own, win()], activities: [walk, did()] };
   expect(linkedTo(m.id, all)).toEqual([
     { table: "situations", id: "s" },
     { table: "wins", id: "w" },
     { table: "wins", id: "x" },
+    { table: "activities", id: "d" },
   ]);
   expect(linkedTo("s", all)).toEqual([{ table: "wins", id: "w" }]);
 });

@@ -1,4 +1,5 @@
 /** A copy of everything he has here. It is made on the device and sent nowhere. */
+import { ACTIVITIES, isActivity, lineOf } from "./coach/activities";
 import { FACTS } from "./coach/areas";
 import { confirmed } from "./coach/drives";
 import { CHOICES, isPattern, PLAYBOOK } from "./coach/playbook";
@@ -57,6 +58,10 @@ function day(date: LocalDate, saved: Saved, timeZone: string): string {
     ...that(saved.situations).filter(isMeeting).map(meeting),
     ...list(that(saved.good_things), (g) => g.note?.trim() && `- Good thing: ${under(g.note)}`),
     ...list(that(saved.wins), (w) => w.note?.trim() && `- Win: ${under(w.note)}`),
+    ...list(
+      that(saved.activities),
+      (a) => isActivity(a.activity) && `- Did: ${ACTIVITIES[a.activity].name}.${a.lighter === null ? "" : a.lighter ? " Lighter after it." : " The same after it."}`,
+    ),
     ...list(that(saved.evenings), (e) => e.note?.trim() && `- The day: ${under(e.note)}`),
     ...that(saved.profiles).flatMap((p) => [
       p.pillar_scores && `- The four areas: ${[PILLAR_KEYS.map((key) => `${PILLARS[key].name} ${p.pillar_scores![key]}`).join(", "), ...facts(p.pillar_scores.days)].join(". ")}`,
@@ -72,7 +77,11 @@ function plans(sprints: Saved["sprints"]): string {
     const head = [s.pillar && PILLARS[s.pillar].name, s.starts_on && `from ${long(s.starts_on)}`].filter(Boolean).join(", ");
     const lines = (s.feeling_shifts ?? []).flatMap((shift, i) => {
       const belief = s.belief_shifts?.[i];
-      return [`- ${nameOf(shift.from)}: ${under(shift.how)}`, belief?.from.trim() && `  - ${said(belief.from, belief.to)}`];
+      return [
+        `- ${nameOf(shift.from)}: ${under(shift.how)}`,
+        belief?.from.trim() && `  - ${said(belief.from, belief.to)}`,
+        isActivity(shift.activity) && `  - To feel better: ${ACTIVITIES[shift.activity].name}. ${lineOf({ activity: shift.activity, todo: shift.todo ?? null })}`,
+      ];
     });
     return [`${head}: ${s.result ?? ""}`, ...lines].filter(Boolean).join("\n");
   });

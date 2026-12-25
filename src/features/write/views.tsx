@@ -292,7 +292,6 @@ export function Plan({
         initialText={(situation.choice === choice && situation.words) || idea}
         label={choice === "say" ? "Your words" : "Your one thing"}
         suggestions={ready}
-        max={500}
         buttons={({ submit, empty, tooLong }) => (
           <div className="flex flex-col items-start gap-6">
             <Chips<When> label="When?" options={WHEN} value={when} onPick={setWhen} />
@@ -505,7 +504,7 @@ export function Entry({
   const good = goodReply(check);
   const situations = useRecords("situations");
   const wins = useRecords("wins");
-  const linked = linkedTo(opened.id, { situations, wins });
+  const linked = linkedTo(opened.id, { situations, wins, activities: useRecords("activities") });
   const [sure, setSure] = useState(false);
   const about = situations.filter((s) => s.mood_check_id === opened.id);
   const open = about.some((s) => s.status === "open");

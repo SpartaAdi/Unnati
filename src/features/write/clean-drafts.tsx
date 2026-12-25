@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { ROOM_TO_WRITE } from "@/components/ui/long-text";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { soundsUnsafe } from "@/lib/coach/safety";
 import { eveningDate } from "@/lib/day";
@@ -8,7 +9,6 @@ import type { TableName } from "@/lib/records";
 import { clearDraft, draftNames, readDraft } from "@/lib/store/drafts";
 import { tidySetup } from "@/lib/store/setup";
 import { useNow } from "@/lib/use-now";
-import { FEAR_MAX } from "./proof";
 
 /** Which entry an unfinished text belongs to, from its name: "entry:<id>". */
 const BELONGS: Record<string, TableName> = {
@@ -49,7 +49,7 @@ export function CleanDrafts({ writing }: { writing: boolean }) {
       const draft = readDraft(name);
       const feared = draft?.text.trim();
       // Unsafe words stay in the box, where Done opens the help. So does what was changed on the other device since.
-      if (!feared || soundsUnsafe(feared) || [...feared].length > FEAR_MAX || draft!.from !== (of.feared ?? "")) continue;
+      if (!feared || soundsUnsafe(feared) || [...feared].length > ROOM_TO_WRITE || draft!.from !== (of.feared ?? "")) continue;
       void put("situations", { id: of.id, feared }).then(
         () => readDraft(name)?.text.trim() === feared && clearDraft(name),
         () => {}, // The draft is still there for the next time.

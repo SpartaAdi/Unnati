@@ -31,6 +31,8 @@ it("makes a plan without Gemini, from what he picked", () => {
     how: "If someone cuts me off or won't agree, I pause, and say: let me finish this point.",
     belief: "If they don't agree, I failed.",
     instead: "My job is to be clear. They can decide.",
+    activity: "prepare",
+    todo: null,
   });
   expect(plan.focus).toBe(plan.plans[0].how);
 });

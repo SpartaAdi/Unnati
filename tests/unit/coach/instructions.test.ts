@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { ACTIVITIES, ACTIVITY_KEYS } from "@/lib/coach/activities";
 import type { AskOf } from "@/lib/coach/asks";
 import { inputFor, instructionsFor } from "@/lib/server/instructions";
 import { ASKS } from "./ask-samples";
@@ -32,4 +33,15 @@ it("sees what he feared next to how it went", () => {
 
 it("is told not to bring back an old problem", () => {
   expect(instructionsFor("evening")).toMatch(/not come up in the last seven days/);
+});
+
+it("knows the activities, where one is asked for, and what helped", () => {
+  for (const kind of ["tough", "evening", "plan"] as const) {
+    const told = instructionsFor(kind);
+    for (const key of ACTIVITY_KEYS) expect(told, `${kind} ${key}`).toContain(`${key}: ${ACTIVITIES[key].name}`);
+    expect(told).toMatch(/After anger, a calm one/);
+  }
+  for (const kind of ["good", "question", "week"] as const) expect(instructionsFor(kind)).not.toContain(ACTIVITIES.walk.name);
+  expect(inputFor(ASKS.tough)).toContain("walk 3 of 4");
+  expect(inputFor({ ...ASKS.tough, known: { ...ASKS.tough.known, lifted: [] } })).not.toContain("lighter afterwards");
 });

@@ -6,7 +6,7 @@ import { addDays, type LocalDate, localDate, type Part, partOfDay, weekday } fro
 import type { RecordOf, TableName } from "./records";
 import { isMeeting } from "./situations";
 
-type Counted = Extract<TableName, "mood_checks" | "situations" | "good_things" | "wins" | "evenings" | "daily_cards">;
+type Counted = Extract<TableName, "mood_checks" | "situations" | "good_things" | "wins" | "evenings" | "daily_cards" | "activities">;
 export type Everything = { [T in Counted]: RecordOf<T>[] };
 type Situation = RecordOf<"situations">;
 
@@ -16,6 +16,7 @@ export const POINTS = {
   good: ["One good thing", 10],
   card: ["Reading the morning card", 15],
   practice: ["Today's practice", 15],
+  activity: ["Something that does me good", 15],
   evening: ["Closing the day", 25],
   cleared: ["Something hard, said, done or let go", 40],
   win: ["A win", 50],
@@ -31,6 +32,7 @@ export function points(all: Everything): number {
     good: all.good_things.length,
     card: all.daily_cards.filter((c) => c.done_at).length,
     practice: all.daily_cards.filter((c) => c.practice_done).length,
+    activity: all.activities.length,
     evening: open(all.evenings).length,
     cleared: open(all.situations).filter(cleared).length,
     win: all.wins.length,
@@ -53,9 +55,9 @@ export function level(sum: number): Level {
   return { n, name: NAMES[Math.min(n, NAMES.length) - 1], from: startOf(n), next: startOf(n + 1) };
 }
 
-/** Every day he wrote something or closed, the oldest first. */
-export const activeDays = (all: Pick<Everything, "mood_checks" | "good_things" | "evenings">): LocalDate[] =>
-  [...new Set([...open(all.mood_checks), ...all.good_things, ...open(all.evenings)].map((e) => e.local_date))].sort();
+/** Every day he wrote something, did something for himself or closed, the oldest first. */
+export const activeDays = (all: Pick<Everything, "mood_checks" | "good_things" | "evenings" | "activities">): LocalDate[] =>
+  [...new Set([...open(all.mood_checks), ...all.good_things, ...open(all.evenings), ...all.activities].map((e) => e.local_date))].sort();
 
 const monday = (date: LocalDate) => addDays(date, -((weekday(date) + 6) % 7));
 const WEEK = [0, 1, 2, 3, 4, 5, 6];

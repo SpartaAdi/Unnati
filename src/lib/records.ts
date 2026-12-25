@@ -1,5 +1,6 @@
 /** The shape of everything that is saved. Matches supabase/migrations. */
 import type { EveningAnswer, Read, Reply, WeekAnswer } from "./coach/asks";
+import type { Activity, Todo } from "./coach/activities";
 import type { Pattern, Place, Step } from "./coach/playbook";
 import type { Asked, Drive } from "./coach/drives";
 import type { Practice } from "./coach/practices";
@@ -57,8 +58,11 @@ interface Content {
     number: number;
     pillar: Pillar;
     result: string;
-    /** One per pattern: `from` is the pattern, `how` is his plan for next time. */
-    feeling_shifts: { from: string; to: string; how: string }[];
+    /**
+     * One per pattern: `from` is the pattern, `how` is his plan for next time, `activity` what does him good after it.
+     * Plans from before 25 December 2026 have no activity.
+     */
+    feeling_shifts: ({ from: string; to: string; how: string } & Partial<Todo>)[];
     belief_shifts: { from: string; to: string }[];
     daily_actions: string[];
     starts_on: LocalDate;
@@ -132,6 +136,13 @@ interface Content {
     practice_done: boolean;
   };
   wins: { note: string; situation_id: string; source: "suggested" | "manual" };
+  /** Something he did for how he feels. Never his words: what he writes for it is an entry. */
+  activities: {
+    activity: Activity;
+    /** The hard entry it was for. */
+    mood_check_id: string;
+    lighter: boolean;
+  };
 }
 
 export type TableName = keyof Content;
@@ -206,6 +217,7 @@ export const CONTENT_FIELDS: { [T in TableName]: (keyof Content[T] & string)[] }
     "practice_done",
   ],
   wins: ["note", "situation_id", "source"],
+  activities: ["activity", "mood_check_id", "lighter"],
 };
 
 export const TABLES = Object.keys(CONTENT_FIELDS) as TableName[];

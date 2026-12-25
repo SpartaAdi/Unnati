@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readAsk } from "@/lib/coach/asks";
 import { eveningAsk, eveningRead, goodAsk, type Material, maySend, stillThere, toughAsk, weekAsk } from "@/lib/coach/material";
-import { check, situation } from "./make";
+import { check, did, situation } from "./make";
 
 const SINCE = "2026-12-20T00:00:00.000Z";
 const DAY = "2026-12-21";
@@ -12,6 +12,7 @@ const all = (fields: Partial<Material> = {}): Material => ({
   sprint: null,
   cards: [],
   profiles: [],
+  activities: [],
   since: SINCE,
   timeZone: "Asia/Kolkata",
   ...fields,
@@ -172,7 +173,7 @@ describe("the evening and the week", () => {
       eveningAsk(all({ checks: [morning], situations: [situation({ mood_check_id: morning.id, feared })] }), DAY)?.ask.lines[0];
     expect(line("He'll laugh")).toMatchObject({ feared: "He'll laugh" });
     expect(line("I want to end my life")).not.toHaveProperty("feared");
-    expect(line("x".repeat(40_000))).toBeUndefined();
+    expect(line("x".repeat(120_000))).toBeUndefined();
   });
   it("never put a fear next to how another one went", () => {
     const [one, two] = [{ feared: "He'll laugh" }, { outcome: "We talked", status: "closed" as const }];
@@ -190,15 +191,32 @@ describe("the evening and the week", () => {
     const again = all({ checks: [before, morning, night], since: "2026-12-21T12:00:00.000Z" });
     expect(eveningAsk(again, DAY)!.read).toEqual([night.id]);
   });
-  it("stop at 40,000 characters, with whole entries only", () => {
-    const checks = Array.from({ length: 40 }, (_, i) => at(DAY, `10:${10 + i}`, `${i} ${"word ".repeat(290)}`.trim()));
+  it("stop at 120,000 characters, with whole entries only", () => {
+    const checks = Array.from({ length: 10 }, (_, i) => at(DAY, `10:${10 + i}`, `${i} ${"word ".repeat(2_990)}`.trim()));
     const made = weekAsk(all({ checks }), DAY)!;
     const { lines } = made.ask as { lines: { text: string }[] };
-    expect(lines.length).toBeGreaterThan(20);
-    expect(lines.length).toBeLessThan(40);
-    expect(lines.reduce((n, l) => n + l.text.length, 0)).toBeLessThanOrEqual(40_000);
-    expect(lines[0].text).toBe(checks[39].note);
+    expect(lines.length).toBe(8);
+    expect(lines.reduce((n, l) => n + l.text.length, 0)).toBeLessThanOrEqual(120_000);
+    expect(lines[0].text).toBe(checks[9].note);
     expect(lines.every((l) => checks.some((c) => c.note === l.text))).toBe(true);
+  });
+  it("leave out one that does not fit, and still take the shorter ones before it", () => {
+    const long = (time: string) => at(DAY, time, "word ".repeat(2_990).trim());
+    const checks = [at(DAY, "08:00", "Slept badly"), ...["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"].map(long)];
+    const { read } = eveningAsk(all({ checks }), DAY)!;
+    expect(read).toHaveLength(9);
+    expect(read.at(-1)).toBe(checks[0].id);
+    expect(read).not.toContain(checks[1].id);
+  });
+  it("count what he did to feel better, but not what belongs to an entry that stays here", () => {
+    const rows = [
+      did({ mood_check_id: morning.id }),
+      did({ lighter: false }),
+      did({ activity: "talk", mood_check_id: kept.id }),
+      did({ activity: "loosen", local_date: "2026-12-25" }),
+    ];
+    const { known } = eveningAsk(all({ checks: [morning, kept], activities: rows }), DAY)!.ask;
+    expect(known.lifted).toEqual([{ activity: "walk", helped: 1, tried: 2 }]);
   });
   it("count nothing that he keeps here", () => {
     // Nor what he wrote before a meeting: it is nothing hard that he carries.

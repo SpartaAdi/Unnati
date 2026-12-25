@@ -393,7 +393,7 @@ describe("when something goes wrong", () => {
   it("sends the rest when the server refuses one", async () => {
     const phone = await device();
     await phone.store.put("good_things", { note: "a" });
-    const bad = await phone.store.put("good_things", { note: "x".repeat(1501) });
+    const bad = await phone.store.put("good_things", { note: "x".repeat(15_001) });
     await phone.store.put("good_things", { note: "b" });
     await phone.sync.now();
     expect(phone.state()).toEqual(["error", 1]);
