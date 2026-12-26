@@ -26,7 +26,7 @@
 
 ### Task 1: More room
 
-- `supabase/migrations/20261225090000_activities.sql`: 15,000 for `mood_checks.note`, `situations.note, words, outcome, feared`, `good_things.note`, `evenings.note`, `wins.note`; table `activities` (`activity`, `mood_check_id`, `lighter`) with guard, index, rights and policies like the nine others; `activity` as a third `source` of an entry.
+- `supabase/migrations/20261226024908_activities.sql`: 15,000 for `mood_checks.note`, `situations.note, words, outcome, feared`, `good_things.note`, `evenings.note`, `wins.note`; table `activities` (`activity`, `mood_check_id`, `lighter`) with guard, index, rights and policies like the nine others; `activity` as a third `source` of an entry.
 - `records.ts`: `activities`. `long-text.tsx`: `ROOM_TO_WRITE = 15_000` as the default. `FEAR_MAX` and the 500 for his words go.
 - `asks.ts`: `ENTRY = 40_000`. `route.ts`: `LARGEST = 400_000`. `material.ts`: `ROOM = 120_000`, and an entry that does not fit is skipped.
 - `hide.ts`, `placeholders.ts`, `signals.ts`: no work that grows with the square of the length.
