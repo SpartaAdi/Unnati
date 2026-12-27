@@ -7,7 +7,7 @@ const ZONE = "Asia/Kolkata";
 const NOW = new Date("2026-12-23T11:00:00+05:30");
 const on = (day: string, time = "12:00") => ({ local_date: day, created_at: new Date(`${day}T${time}:00+05:30`).toISOString() });
 const none: Saved = {
-  app_settings: [], profiles: [], sprints: [], mood_checks: [], situations: [], good_things: [], evenings: [], daily_cards: [], wins: [], activities: [],
+  app_settings: [], profiles: [], sprints: [], mood_checks: [], situations: [], good_things: [], evenings: [], daily_cards: [], wins: [], activities: [], ai_use: [],
 };
 const row = <T,>(more: object) => ({ id: crypto.randomUUID(), updated_at: "", deleted_at: null, ...more }) as T;
 

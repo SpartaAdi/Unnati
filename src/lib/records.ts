@@ -8,6 +8,7 @@ import type { LocalDate } from "./day";
 
 export type Pillar = "health" | "relationships" | "career" | "money";
 type Time = string;
+export type Ai = "claude" | "gemini";
 
 export interface Base {
   id: string;
@@ -26,13 +27,20 @@ interface Content {
     repeat_count: 1 | 2;
     unlock_all: boolean;
     onboarded_at: Time;
+    /** What he told the AI about himself. It goes along with every request. */
     memory: string;
-    /** Since when Gemini may read what he writes. Empty means no. */
+    /** Whether an AI may read what he writes. Empty after an answer means no: "Nobody". The older app reads it too. */
     gemini_since: Time;
-    /** When he answered that question, yes or no. */
+    /** When he last chose who answers. */
     gemini_answered_at: Time;
-    /** Always hidden before anything is sent. */
+    /** Only the older app hides names. */
     hidden_names: string[];
+    /** Who answers. `instead` is for a while: he chose it, or Claude's credit was used up. From `until` on it is over. */
+    ai: { who?: Ai; instead?: { who: Ai | "nobody"; until: LocalDate; why: "chosen" | "empty" } | null };
+    /** Claude's monthly credit in dollars, and the day it renews. `said` corrects the count of one cycle. */
+    credit: { amount: number; day: number; said?: { from: LocalDate; micros: number } };
+    /** Notices he has closed. */
+    closed: string[];
   };
   profiles: {
     version: number;
@@ -144,6 +152,8 @@ interface Content {
     mood_check_id: string;
     lighter: boolean;
   };
+  /** What the answers of one day cost, in millionths of a dollar. Only the server writes it. */
+  ai_use: { ai: Ai; micros: number };
 }
 
 export type TableName = keyof Content;
@@ -163,6 +173,9 @@ export const CONTENT_FIELDS: { [T in TableName]: (keyof Content[T] & string)[] }
     "gemini_since",
     "gemini_answered_at",
     "hidden_names",
+    "ai",
+    "credit",
+    "closed",
   ],
   profiles: [
     "version",
@@ -219,6 +232,7 @@ export const CONTENT_FIELDS: { [T in TableName]: (keyof Content[T] & string)[] }
   ],
   wins: ["note", "situation_id", "source"],
   activities: ["activity", "mood_check_id", "lighter"],
+  ai_use: ["ai", "micros"],
 };
 
 export const TABLES = Object.keys(CONTENT_FIELDS) as TableName[];
