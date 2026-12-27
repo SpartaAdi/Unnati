@@ -2,6 +2,7 @@
 import { ACTIVITIES, isActivity, lineOf } from "./coach/activities";
 import { FACTS } from "./coach/areas";
 import { confirmed } from "./coach/drives";
+import { linesOf, PART_KEYS, PARTS } from "./coach/facts";
 import { CHOICES, isPattern, PLAYBOOK } from "./coach/playbook";
 import { PRACTICES } from "./coach/practices";
 import { PILLAR_KEYS, PILLARS } from "./coach/sprint";
@@ -63,6 +64,7 @@ function day(date: LocalDate, saved: Saved, timeZone: string): string {
       (a) => isActivity(a.activity) && `- Did: ${ACTIVITIES[a.activity].name}.${a.lighter === null ? "" : a.lighter ? " Lighter after it." : " The same after it."}`,
     ),
     ...list(that(saved.evenings), (e) => e.note?.trim() && `- The day: ${under(e.note)}`),
+    ...list(that(saved.talk), (t) => t.answer?.trim() && `- ${t.question ?? "More about me"} ${under(t.answer)}`),
     ...that(saved.profiles).flatMap((p) => [
       p.pillar_scores && `- The four areas: ${[PILLAR_KEYS.map((key) => `${PILLARS[key].name} ${p.pillar_scores![key]}`).join(", "), ...facts(p.pillar_scores.days)].join(". ")}`,
       ...list(p.interview, (a) => a.answer?.trim() && `- ${a.question} ${under(a.answer)}`),
@@ -93,13 +95,26 @@ function drives(profiles: Saved["profiles"]): string {
   return mine.length ? `## What drives me\n\n${mine.join("\n")}` : "";
 }
 
+/** Line by line, as he sees it. */
+function profile(saved: Saved["facts"]): string {
+  const lines = linesOf(saved);
+  const parts = PART_KEYS.flatMap((part) => {
+    const all = [...lines[part].now, ...lines[part].before].map((f) => {
+      const line = f.more ? said(f.line!, f.more.truer) : f.line!.trim();
+      return `- ${line}${f.until ? ` (until ${long(f.until)})` : f.mine ? "" : " (new)"}`;
+    });
+    return all.length ? [`### ${PARTS[part].title}`, all.join("\n")] : [];
+  });
+  return parts.length ? ["## My profile", ...parts].join("\n\n") : "";
+}
+
 const about = (settings: Saved["app_settings"]): string => (settings[0]?.memory?.trim() ? `## About me\n\n${settings[0].memory.trim()}` : "");
 
 /** To read: what he told about himself and his plans first, then every day, the newest first. */
 export function asText(saved: Saved, timeZone: string, now: Date): string {
   const { app_settings, sprints, ...daily } = saved;
   const dates = [...new Set(Object.values(daily).flatMap((rows) => rows.map((r) => r.local_date)))].sort().reverse();
-  const body = [about(app_settings), plans(sprints), drives(saved.profiles), ...dates.map((date) => day(date, saved, timeZone))].filter(Boolean);
+  const body = [about(app_settings), profile(saved.facts), plans(sprints), drives(saved.profiles), ...dates.map((date) => day(date, saved, timeZone))].filter(Boolean);
   return `${["# Unnati", `Copied on ${long(localDate(now, timeZone))}`, ...(body.length ? body : ["Nothing written yet."])].join("\n\n")}\n`;
 }
 

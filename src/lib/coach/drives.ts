@@ -38,7 +38,7 @@ export interface Drive {
 }
 /** Where he wrote it. Looked up each time and never copied. `check` tells whether those words are still there. */
 export interface Origin {
-  table: "mood_checks" | "profiles";
+  table: "mood_checks" | "profiles" | "talk" | "app_settings";
   id: string;
   from: number;
   to: number;
@@ -197,14 +197,19 @@ export function originOf(words: string, { table, id, text }: { table: Origin["ta
   return at && { table, id, from: at.index, to: at.index + at[0].length, check: checksum(at[0]) };
 }
 
+/** The words that stand there, or null once they have changed. */
+export function wordsAt({ from, to, check }: Origin, text: string | null | undefined): string | null {
+  const words = text?.slice(from, to);
+  return words && checksum(words) === check ? words : null;
+}
+
 export function quoteOf(origin: Origin | null, checks: Check[], profiles: Profile[]): string | null {
   if (!origin) return null;
   const text =
     origin.table === "mood_checks"
       ? checks.find((c) => c.id === origin.id && !c.is_private)?.note
       : profiles.find((p) => p.id === origin.id)?.interview?.at(-1)?.answer;
-  const words = text?.slice(origin.from, origin.to);
-  return words && checksum(words) === origin.check ? words.replace(/\s+/g, " ") : null;
+  return wordsAt(origin, text)?.replace(/\s+/g, " ") ?? null;
 }
 
 /** The AI's reasons in the app's own shape, each quote found again in the text it names. */

@@ -2,7 +2,8 @@
 import type { EveningAnswer, Read, Reply, WeekAnswer } from "./coach/asks";
 import type { Activity, Todo } from "./coach/activities";
 import type { Pattern, Place, Step } from "./coach/playbook";
-import type { Asked, Drive } from "./coach/drives";
+import type { Asked, Drive, Origin } from "./coach/drives";
+import type { More, Part } from "./coach/facts";
 import type { Practice } from "./coach/practices";
 import type { LocalDate } from "./day";
 
@@ -154,6 +155,31 @@ interface Content {
   };
   /** What the answers of one day cost, in millionths of a dollar. Only the server writes it. */
   ai_use: { ai: Ai; micros: number };
+  /** What he was asked, and what he told. */
+  talk: {
+    /** The first talk, "Tell me more", or a Sunday. */
+    kind: "first" | "more" | "sunday";
+    /** Which question of that talk, from 1 on. */
+    n: number;
+    question: string;
+    /** Empty: he left it out. Null: he has not been there yet. */
+    answer: string;
+    /** He said that the hard words in it are about something long over. */
+    past: boolean;
+  };
+  /** One line of his profile. Since when is `local_date`. */
+  facts: {
+    part: Part;
+    line: string;
+    /** Only for what drives him, where `line` is the thought. */
+    more: More;
+    /** Where he said it. Empty for what he wrote or changed himself. */
+    sources: Origin[];
+    /** true: "That's me". false: "Not me". Null: new. */
+    mine: boolean;
+    /** The day it stopped being true. */
+    until: LocalDate;
+  };
 }
 
 export type TableName = keyof Content;
@@ -233,6 +259,8 @@ export const CONTENT_FIELDS: { [T in TableName]: (keyof Content[T] & string)[] }
   wins: ["note", "situation_id", "source"],
   activities: ["activity", "mood_check_id", "lighter"],
   ai_use: ["ai", "micros"],
+  talk: ["kind", "n", "question", "answer", "past"],
+  facts: ["part", "line", "more", "sources", "mine", "until"],
 };
 
 export const TABLES = Object.keys(CONTENT_FIELDS) as TableName[];

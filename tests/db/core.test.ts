@@ -21,6 +21,8 @@ const SAMPLE: Record<TableName, [string, unknown, unknown]> = {
   wins: ["note", "one", "two"],
   activities: ["activity", "walk", "write"],
   ai_use: ["micros", 1, 2],
+  talk: ["answer", "one", "two"],
+  facts: ["line", "one", "two"],
 };
 const T1 = "2026-12-22T10:00:00.000Z";
 const T2 = "2026-12-22T11:00:00.000Z";

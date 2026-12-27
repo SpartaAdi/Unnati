@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { asData, asText, type Saved } from "@/lib/export";
 import type { RecordOf } from "@/lib/records";
-import { check, did, good, situation, win } from "./coach/make";
+import { check, did, fact, good, situation, talk, win } from "./coach/make";
 
 const ZONE = "Asia/Kolkata";
 const NOW = new Date("2026-12-23T11:00:00+05:30");
 const on = (day: string, time = "12:00") => ({ local_date: day, created_at: new Date(`${day}T${time}:00+05:30`).toISOString() });
 const none: Saved = {
-  app_settings: [], profiles: [], sprints: [], mood_checks: [], situations: [], good_things: [], evenings: [], daily_cards: [], wins: [], activities: [], ai_use: [],
+  app_settings: [], profiles: [], sprints: [], mood_checks: [], situations: [], good_things: [], evenings: [], daily_cards: [], wins: [], activities: [], ai_use: [], talk: [], facts: [],
 };
 const row = <T,>(more: object) => ({ id: crypto.randomUUID(), updated_at: "", deleted_at: null, ...more }) as T;
 
@@ -18,6 +18,41 @@ describe("everything as text", () => {
     expect(text).toContain("## About me\n\nI teach maths.\nMy sister lives next door.\n");
     expect(text).not.toContain("Nothing written yet");
     expect(asText({ ...none, app_settings: [{ ...settings, memory: null }] }, ZONE, NOW)).toContain("Nothing written yet");
+  });
+  it("holds his profile by part, and what he told, without what he said is not him", () => {
+    const text = asText(
+      {
+        ...none,
+        facts: [
+          fact({ part: "people", line: "Your sister calls late.", mine: true }),
+          fact({ part: "now", line: "You teach maths." }),
+          fact({ part: "now", line: "You live alone.", mine: true, until: "2026-12-22" }),
+          fact({ part: "now", line: "You hate noise.", mine: false }),
+          fact({
+            part: "drives",
+            line: "If I sleep, I let her down.",
+            more: { trigger: "A late call", does: "I stay awake", truer: "It can wait." },
+            mine: true,
+          }),
+        ],
+        talk: [
+          talk({ question: "Who matters most?", answer: "My sister.\nAnd my choir.", ...on("2026-12-21") }),
+          talk({ question: "What else?", answer: "", ...on("2026-12-21") }),
+        ],
+      },
+      ZONE,
+      NOW,
+    );
+    expect(text).toContain(
+      [
+        "## My profile",
+        "### What drives me\n\n- If I sleep, I let her down. Truer: It can wait.",
+        "### My people\n\n- Your sister calls late.",
+        "### My life now\n\n- You teach maths. (new)\n- You live alone. (until Tuesday 22 December 2026)",
+      ].join("\n\n"),
+    );
+    expect(text).toContain("- Who matters most? My sister.\n  And my choir.");
+    expect(text).not.toMatch(/hate noise|What else/);
   });
   it("leaves out days on which only Claude was asked", () => {
     const use = row<RecordOf<"ai_use">>({ ...on("2026-12-22"), ai: "claude", micros: 5 });

@@ -19,6 +19,8 @@ export const win = make<"wins">({ note: "I spoke up", source: "suggested" });
 export const did = make<"activities">({ activity: "walk", mood_check_id: null, lighter: true });
 export const good = make<"good_things">({ note: "Tea with my wife" });
 export const settings = make<"app_settings">({ time_zone: "Asia/Kolkata" });
+export const talk = make<"talk">({ kind: "first", n: null, question: "A question?", answer: "An answer", past: null });
+export const fact = make<"facts">({ part: "now", line: "A line.", more: null, sources: [], mine: null, until: null });
 /** What one day cost, in dollars. */
 export const used = (local_date: string, dollars: number, ai: "claude" | "gemini" = "claude") =>
   make<"ai_use">({ ai })({ local_date, micros: Math.round(dollars * 1e6) });

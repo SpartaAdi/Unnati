@@ -17,6 +17,8 @@ import { PILLAR_KEYS, type Scores } from "./sprint";
 export interface Told {
   question: string;
   answer: string;
+  /** He said that the hard words in it are about something long over, and that he is safe. */
+  past?: true;
 }
 /** What he feared before a meeting, and how it went. */
 export interface Feared {
