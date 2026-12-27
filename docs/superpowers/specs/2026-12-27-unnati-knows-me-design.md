@@ -23,7 +23,7 @@ He wants a partner for his whole life, at home and at work, that knows him, reme
 
 | Stays | New | Goes |
 |---|---|---|
-| Saving, sync, offline, reminders, the look, the one box, activities, fears before meetings, 30-day plan, safety check, private entries, "Keep this one here" | The first talk, the profile, personality, levels, Claude, the switch | The setup with its three questions, hiding names, points with their level names, the EQ score |
+| Saving, sync, offline, reminders, the colours and the sky, the one box, activities, fears before meetings, 30-day plan, safety check, private entries, "Keep this one here" | The first talk, the profile, the Sunday review, personality, levels, Claude, the switch, the credit counter, a new font | The setup with its three questions, hiding names, points with their level names, the EQ score |
 
 Two kinds of levels would confuse. The old one counted use, so it goes. "Days I showed up" stays.
 
@@ -117,55 +117,96 @@ The ten patterns the app knows ("Not heard", "Off plan" and so on) stay for coun
 - **Pointing out a pattern:** if it is one of his, the reply says so kindly and offers another way.
 - **Before a hard talk:** the other person's side and a calm first sentence. If what he plans to say sounds angry or rushed, a calmer version stands below it. Only there: an ordinary entry is the place to be angry, and nobody corrects it.
 - **Reminders** stay neutral. No task, level or line of the profile ever stands on a lock screen.
-- **Sunday:** what changed, levels, the profile looked through, one question that goes deeper.
+- **Sunday:** the review, see 6.
 
-## 6. Claude first, Gemini as the backup
+## 6. The Sunday review
 
-**Claude** answers with the monthly API credit of his plan. A stronger model for the talk, the profile, the plan, the evening and the week, a faster one for replies. **Gemini** stays connected on its free plan.
+A talk of about ten minutes: how the week went, what worked, what didn't. It takes the place of "Your week" and of closing the day on Sunday, so there is one thing to do and not three.
 
-Me, "Who answers":
-- **Claude**, with "About $12 of $100 used this month. New credit on the 1st." The app counts this from each reply, so it is an estimate and says so. The day the credit renews is his to set.
-- **Gemini**
-- **Nobody:** the app's own answers. A pause, not a No: what he writes meanwhile is kept here and not sent later, and everything from before still counts when he switches back.
+- A card on Today from Sunday 10 am: "Start" or "Tonight". One neutral reminder at his evening time. It can be done until Tuesday night, then it goes without a word.
+- About four pages with one to three questions each, never more than eight questions. Any can be skipped, and "That's enough" ends it.
+  1. **Open:** "How was your week? What worked, what didn't?" 15,000 characters.
+  2. **What happened:** questions about his own entries of the week, with his sentence above the question. Also what he hasn't mentioned any more.
+  3. **His abilities and areas:** the two in focus, one of the four areas in depth, a different one each week, and the four scores.
+  4. **Next week:** the one thing that changes.
+- **At the end** he sees new and closed lines of the profile to confirm, his levels, what comes next week, and Monday's card is ready.
+- Every answer is saved like those of the first talk.
+- After a week without entries it asks about the week all the same, and nothing about what he missed.
+- **Once a month** two things more: "Ask someone who knows you if they have noticed anything different. What did they say?", because everything else in the app is his own view. And "Then and now": two of his own sentences about the same thing, an early one and a new one.
 
-He can switch there at any time, not only when the credit is gone.
+## 7. Claude first, Gemini as the backup
 
-**When the credit is used up,** Claude refuses with a fixed message ("Your credit balance is too low", or error 402), which the app recognises. Today then shows one card: "Claude's credit is used up until the 1st. Go on with Gemini?" Until he answers, the app's own replies stand in.
+**Claude** answers with the monthly API credit of his plan. A stronger model for the talks, the profile, the plan and the evening, a faster one for replies. **Gemini** stays connected on its free plan.
 
-**"Bring Gemini up to speed"** is the button on that card and in Me:
-1. Before the first time it says once: "On Gemini's free plan, Google may use what you write, and people there may read it."
-2. It sends Gemini his whole profile, his answers from the talk, his levels and plan, and the last two weeks.
-3. Gemini says back what it understood, in a few lines. He corrects what is wrong, and the correction goes into the profile. Then Gemini answers from there on.
+**Me, "Who answers":** Claude, Gemini or Nobody. He can switch at any time. "Nobody" is a pause: the app's own answers stand in, and what he writes meanwhile is read once it is on again. For a single entry there is "Keep this one here".
+
+**The counter.** "About $31 of $100 used. New credit on the 1st.", with a bar, always there in Me.
+- Claude doesn't tell an app how much credit is left: that needs an admin key, and an individual account can't make one. So the app adds up what each reply cost, from the numbers that come with it, and says "about".
+- One field sets it right: "My billing page says $...".
+- The day the credit renews and the amount are his to set. On that day the counter starts again.
+
+**Notices on Today.** Each stays until he closes it with the cross, on all his devices:
+- **At 90%, and again at 95%:** "90% of Claude's credit is used. New credit on the 1st." with "Bring Gemini up to speed" and "Pause till then".
+- **Every Sunday:** "Claude this week": this week, since the last credit, and whether it lasts at this pace. If a 90% notice is there, it holds these lines too, so there is only one.
+- **When it is used up:** Claude refuses with a fixed message ("Your credit balance is too low", or error 402). If he has not chosen "Pause till then", the app goes on with Gemini by itself and says so.
+- **When the new credit is there:** "Claude is back", with "Bring Claude up to speed".
+
+**"Bring Gemini up to speed":**
+1. It sends Gemini his whole profile, his answers from the talks, his levels and plan, and the last two weeks.
+2. Gemini says back what it understood, in a few lines. He corrects what is wrong, and the correction goes into the profile.
+3. Gemini answers from there on.
 
 Neither AI remembers anything between two requests. The memory is the profile in his own database, and it goes along with every request. So nothing is lost with a switch, in either direction, and the button is there so that he can see it.
 
-When the new credit is there, a card offers to go back: "Bring Claude up to speed", the same way.
+If Claude is only busy, the app tries once more and then uses its own reply.
 
-It never switches by itself, because that would send his whole profile to another company without his tap.
-
-Not enough credit is the only reason for that card. If Claude is only busy, the app tries once more and then uses its own reply.
-
-## 7. What the AI may read
+## 8. What the AI may read
 
 Everything, with nothing hidden: names, places, amounts, health, family, his own words for a feeling, his four scores, what he fears before a meeting and how it went. That replaces every older rule that kept one of these back. What never goes:
 - what he marks private or "Keep this one here"
 - words that sound like danger to him or someone else. Those open the help page, as today.
-- anything while "Nobody" is chosen
+- nothing at all while "Nobody" is chosen, or until the credit is back after "Pause till then"
 
-His yes to this is asked once more in the app, because it now covers more than before. What he wrote before that yes is not sent.
+The yes he gave in the app counts for this too, for Claude and for Gemini: he has said so himself. It is not asked again, and the switch comes without a privacy notice.
 
 The AI may speak about his past only as far as he wrote about it, never as the cause, and gives no diagnosis or advice on medicine. For health it may help him keep to what he or his doctor decided.
 
-## 8. What is saved
+## 9. The look
+
+**Font.** Anek goes. Chosen from three on the same page (his choice is still open):
+- **A** Figtree: clear and friendly
+- **B** Nunito: soft and round
+- **C** Literata for headings and for his own sentences, Figtree for the rest. So he sees at a glance what he said and what the app says.
+
+Hindi letters come from Mukta. The font is part of the saved copy, so the first paint stays within 300 ms.
+
+**Sections.** A very thin line and the same space above and below, on Growth and Me, in light and dark. No boxes in boxes: a card is only for something to do now.
+
+**Me on a wide screen:** the name of the setting on the left, the setting on the right. It uses the empty half of the page.
+
+**Growth, in this order:** back faster, my levels, my profile, my 30 days. Everything else moves behind "Look closer", one line each: what keeps coming up, what helps me, what I feared and what happened, how I'm changing, wins, past days. Today it is eleven sections in one long page.
+
+## 10. Four additions
+
+Each one is there for a reason he gave. Any can be left out without harm to the rest.
+
+1. **Back faster.** The first line on Growth: "After a stop you were back in 2 days. Before, it was 30." A stop is two days in a row without the task. Shown only when he is back, never while he is away. Stopping happens to everyone; how fast he starts again is what he wants to change.
+2. **The small version.** Every task has one of ten minutes or less, one tap away: "Small version today". It counts like the big one.
+3. **Before I send it.** In "Take a moment": paste a message, or say what you want to say. He gets how it may sound to the other person and a calmer version to copy. For chat and mail at work as much as for home.
+4. **Someone who knows me** and **Then and now**, once a month, see 6.
+
+Not in here, on purpose: streaks, badges and an open chat. A broken streak is a reason to stop, and a chat would take the place of the one next step.
+
+## 11. What is saved
 
 New tables, each only for its owner, with the same rules as the others (newest wins, a delete is final and blanks every field):
 
-- `talk`: a question, his answer
+- `talk`: a question, his answer, and which talk it belongs to: the first one, a Sunday, or "Tell me more"
 - `facts`: one line of the profile, its part, where it comes from, "That's me" or "Not me", his sources, since when, until when
 - `traits`: the 20 answers of one round
 - `proofs`: which ability, which level, which entry, and his no
 
-In `app_settings`: who answers, the renewal day, his abilities with their first level, the new yes. The plan also holds the two abilities in focus and the personality goals. In a table `ai_use`: per day and AI, how much was used, never a word.
+In `app_settings`: who answers, the amount and renewal day of the credit, which notices he closed, his abilities with their first level. The plan also holds the two abilities in focus and the personality goals. In a table `ai_use`: per day and AI, how much was used, never a word.
 
 The key for Claude is on the server only, like the one for Gemini. No card and no automatic top-up on that account, so it can stop but never charge.
 
@@ -173,10 +214,10 @@ The key for Claude is on the server only, like the one for Gemini. No card and n
 
 Each step is usable by itself, is tested in full, and goes live only with his yes. The rules in `CLAUDE.md` change together with the step that needs it.
 
-1. **Claude:** Claude answers, nothing is hidden, the switch. The button says back what is known by then.
-2. **The talk and the profile**
-3. **Personality and levels.** Points and the EQ score go.
-4. **Every day:** morning, replies and Sunday from the profile
+1. **Claude and the look:** Claude answers, nothing is hidden, the switch, the counter and its notices, the font, the thin lines, Me on a wide screen. The button says back what is known by then.
+2. **The first talk, the profile and the Sunday review**
+3. **Personality and levels,** the new order of Growth. Points and the EQ score go.
+4. **Every day:** morning and replies from the profile, the small version, back faster, before I send it
 
 ## Ways considered
 
@@ -184,7 +225,7 @@ Each step is usable by itself, is tested in full, and goes live only with his ye
 - **Gemini only:** free, but its terms ask not to send personal information.
 - **Memory inside the AI:** less to build, but it would be lost with every switch.
 - **Starting from an empty app:** saving, sync and reminders work and are not why it missed him. It would cost days and bring back solved mistakes.
-- **Switching by itself:** more comfortable, but see above.
+- **Reading the real balance from Claude:** not possible for an individual account.
 
 ## How we know it works
 
