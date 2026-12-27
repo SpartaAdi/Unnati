@@ -19,6 +19,7 @@ import {
   type Side,
   STEPS,
 } from "@/lib/coach/playbook";
+import { isPage } from "@/lib/coach/journal";
 import { goodReply, toughReply } from "@/lib/coach/replies";
 import { coachingPaused } from "@/lib/coach/safety";
 import { choiceOrder, stepOrder } from "@/lib/coach/tally";
@@ -28,6 +29,8 @@ import type { RecordOf } from "@/lib/records";
 import { isMeeting, linkedTo } from "@/lib/situations";
 import { useNow } from "@/lib/use-now";
 import { AddFeeling, useFeelings } from "./feelings";
+import { PageDay } from "./journal-page";
+import { KEEP } from "./keep";
 import { Fear, Pair, Proof } from "./proof";
 import { TodoCard, useTodos } from "./todo-card";
 import { type As, type Saved, useCoach } from "./use-coach";
@@ -38,13 +41,11 @@ type Situation = RecordOf<"situations">;
 const patternOptions = (keys: readonly Pattern[]) => keys.map((key) => [key, PLAYBOOK[key].name] as const);
 export const aside = "min-h-11 font-semibold text-muted underline-offset-4 hover:underline";
 
-/** For one entry that no AI should read. */
-export const KEEP = "Keep this one here";
-
 /** The one box. The button that saves also says how it felt. */
 export function Write({
   onSaved,
   onFeel,
+  onJournal,
   draftKey = "write",
   label = "Say it your way, or just tap how it feels.",
   hint,
@@ -54,6 +55,8 @@ export function Write({
 }: {
   onSaved(saved: Saved): void | Promise<void>;
   onFeel(side: Side): void;
+  /** Only in the box itself: to the page for his journal. */
+  onJournal?(): void;
   draftKey?: string;
   label?: string;
   hint?: string;
@@ -90,6 +93,11 @@ export function Write({
           <div className="mt-3">
             <Tick label={KEEP} checked={kept} onChange={setKept} />
           </div>
+          {onJournal && (
+            <button type="button" onClick={onJournal} className={aside}>
+              Paste from my journal
+            </button>
+          )}
         </>
       )}
     />
@@ -563,6 +571,7 @@ export function Entry({
           {good && <GoodLines reply={good} />}
         </div>
       )}
+      {check && isPage(check) && <PageDay check={check} onMoved={onClose} />}
       {check?.is_private && (
         <div className="mt-8">
           <p className="text-muted">Kept private, and never sent anywhere. No advice on a day like this.</p>

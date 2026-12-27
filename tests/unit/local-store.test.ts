@@ -72,6 +72,15 @@ describe("put", () => {
     expect(second).toEqual({ ...first, note: "b", updated_at: now().toISOString() });
     expect(store.all("good_things")).toHaveLength(1);
   });
+  it("changes the day of a saved entry only for a page from his journal", async () => {
+    const store = await open();
+    const entry = await store.put("mood_checks", { note: "a", source: "check", local_date: "2026-12-20" });
+    expect((await store.put("mood_checks", { id: entry.id, local_date: "2026-12-18" })).local_date).toBe("2026-12-20");
+    const page = await store.put("mood_checks", { note: "b", source: "journal", local_date: "2026-12-20" });
+    const moved = await store.put("mood_checks", { id: page.id, local_date: "2026-12-18" });
+    expect(moved).toMatchObject({ local_date: "2026-12-18", created_at: page.created_at, note: "b" });
+    expect((await store.put("mood_checks", { id: page.id, note: "c" })).local_date).toBe("2026-12-18");
+  });
 
   it("changes only the fields it is given", async () => {
     const store = await open();

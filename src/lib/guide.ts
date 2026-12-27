@@ -107,6 +107,12 @@ export const ANSWERS: Answer[] = [
     also: "wispr flow voice dictate dictation speech microphone hindi hinglish language",
   },
   {
+    id: "journal",
+    ask: "Can I bring in pages from my journal?",
+    answer: "Yes, one at a time. Copy the page in the Journal app, tap +, then Paste from my journal. Pick its day and say if it was good or tough. It counts on that day, and an old page asks nothing of you.",
+    also: "diary apple app import upload paste copy page pages past day old",
+  },
+  {
     id: "delete",
     ask: "How do I change or delete an entry?",
     answer: "Tap the entry. You can edit the words there, or delete it. Deleted is gone on every device.",

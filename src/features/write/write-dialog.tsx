@@ -6,6 +6,7 @@ import { useReplies } from "@/features/coach/replies";
 import { Paused, TalkToSomeone } from "@/features/help/help-provider";
 import { ACTIVITIES, isWritten, type Todo } from "@/lib/coach/activities";
 import { type Choice, isPattern, PLAYBOOK, type Side } from "@/lib/coach/playbook";
+import { isPage, pageDay } from "@/lib/coach/journal";
 import { timesToday, toughReply } from "@/lib/coach/replies";
 import { coachingPaused } from "@/lib/coach/safety";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
@@ -15,6 +16,7 @@ import type { RecordOf } from "@/lib/records";
 import { isMeeting } from "@/lib/situations";
 import { useNow } from "@/lib/use-now";
 import { DoPage } from "./do-page";
+import { Already, Filed, JournalPage } from "./journal-page";
 import { Again, Moment, ReplyPage } from "./reply";
 import { type Saved, useCoach } from "./use-coach";
 import { About, Entry, Feel, LetGo, Outcome, Plan, Planned, Step, WaysOut, Win, Write } from "./views";
@@ -23,6 +25,9 @@ import type { Start } from "./write-provider";
 type Check = RecordOf<"mood_checks">;
 type View =
   | { at: "write" }
+  | { at: "journal" }
+  /** A page about a day that is over, or one he had pasted before. */
+  | { at: "filed" | "already"; id: string }
   | { at: "feel"; side: Side }
   /** `next` is what comes after the 30 seconds. Nothing, after a tap without words. */
   | { at: "step"; id: string; next: View | null }
@@ -101,11 +106,13 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
   }
 
   function saved({ id, record, what, pattern, maybe, strong }: Saved) {
-    const times = what === "tough" ? timesToday(all("mood_checks"), record) : 0;
-    const comes = replies.start(record, { dangerOnly: times >= 3 });
+    // A page is about a whole day, not one more time today.
+    const times = what === "tough" && !isPage(record) ? timesToday(all("mood_checks"), record) : 0;
+    const comes = replies.start(record, { dangerOnly: times >= 3 || what === "filed" });
     if (what === "good" || what === "kept") return onClose();
     if (what === "help") return help.show();
     if (what === "paused") return setView({ at: "paused" });
+    if (what === "filed") return setView({ at: "filed", id });
     if (what === "win") return setView({ at: "win", id });
     const next: View =
       times >= 3
@@ -137,8 +144,10 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
       case "write":
         return {
           title: "What's on your mind?",
-          body: <Write onSaved={saved} onFeel={(side) => setView({ at: "feel", side })} />,
+          body: <Write onSaved={saved} onFeel={(side) => setView({ at: "feel", side })} onJournal={() => setView({ at: "journal" })} />,
         };
+      case "journal":
+        return { title: "From my journal", body: <JournalPage onSaved={saved} onAlready={({ id }) => setView({ at: "already", id })} /> };
       case "feel":
         return {
           title: view.side === "good" ? "Good how?" : "Tough how?",
@@ -160,7 +169,7 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
         return { title: "Saved.", body: <Paused /> };
       case "entry":
         return {
-          title: "Your entry",
+          title: isPage(view.opened) ? "From my journal" : "Your entry",
           body: (
             <Entry
               opened={view.opened}
@@ -183,8 +192,16 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
     if (!check) return null;
     const { id } = check;
     const onDo = (todo: Todo) => setView({ at: "do", todo, entry: id });
+    const onAnother = () => setView({ at: "journal" });
     const heard = pattern ? PLAYBOOK[pattern].heard : "That was tough.";
     switch (view.at) {
+      case "filed":
+        return { title: `Saved to ${pageDay(check.local_date, localDate(now ?? new Date(), timeZone))}.`, body: <Filed entry={check} onAnother={onAnother} onClose={onClose} /> };
+      case "already":
+        return {
+          title: "This page is here already.",
+          body: <Already entry={check} onOpen={() => setView({ at: "entry", id, opened: check })} onAnother={onAnother} />,
+        };
       case "step":
         return {
           title: "Try this for 30 seconds",

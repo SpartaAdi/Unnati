@@ -11,11 +11,13 @@ import { PRESS } from "@/features/today/for-today";
 import { Moment } from "@/features/write/reply";
 import { aside } from "@/features/write/views";
 import { linesOf, type Part, PART_KEYS, PARTS, saidIn } from "@/lib/coach/facts";
+import { pageDay } from "@/lib/coach/journal";
 import { AI_NAME } from "@/lib/coach/who";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
-import { dateLabel, localDate, monthsLabel } from "@/lib/day";
+import { localDate, monthsLabel } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
 import { readDraft } from "@/lib/store/drafts";
+import { useNow } from "@/lib/use-now";
 import { ToldList } from "./told-list";
 
 type Fact = RecordOf<"facts">;
@@ -352,6 +354,8 @@ function One({ fact, onNotMe }: { fact: Fact; onNotMe(fact: Fact): void }) {
 }
 
 function Sources({ fact }: { fact: Fact }) {
+  const now = useNow();
+  const { timeZone } = useSettings();
   const checks = useRecords("mood_checks");
   const talk = useRecords("talk");
   const settings = useRecords("app_settings")[0];
@@ -364,7 +368,7 @@ function Sources({ fact }: { fact: Fact }) {
     <ul className="flex flex-col gap-2">
       {once.map(({ words, day }) => (
         <li key={words}>
-          <p className="text-[15px] text-muted">{day ? `You wrote on ${dateLabel(day)}` : "You told me about yourself"}</p>
+          <p className="text-[15px] text-muted">{day && now ? `You wrote on ${pageDay(day, localDate(now, timeZone))}` : "You told me about yourself"}</p>
           <q className="font-his break-words">{words}</q>
         </li>
       ))}

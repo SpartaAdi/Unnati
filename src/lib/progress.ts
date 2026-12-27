@@ -2,7 +2,7 @@
  * What he can see of his own way: points, days, the EQ score and the hours that are hard.
  * All of it is counted from what he saved. Nothing is stored, private entries never count, and no feeling earns more than another.
  */
-import { timed } from "./coach/journal";
+import { isPage, timed } from "./coach/journal";
 import { moments } from "./coach/tally";
 import { addDays, type LocalDate, localDate, type Part, partOfDay, weekday } from "./day";
 import type { RecordOf, TableName } from "./records";
@@ -57,9 +57,14 @@ export function level(sum: number): Level {
   return { n, name: NAMES[Math.min(n, NAMES.length) - 1], from: startOf(n), next: startOf(n + 1) };
 }
 
+type Days = Pick<Everything, "mood_checks" | "good_things" | "evenings" | "activities">;
 /** Every day he wrote something, did something for himself or closed, the oldest first. */
-export const activeDays = (all: Pick<Everything, "mood_checks" | "good_things" | "evenings" | "activities">): LocalDate[] =>
+export const activeDays = (all: Days): LocalDate[] =>
   [...new Set([...open(all.mood_checks), ...all.good_things, ...open(all.evenings), ...all.activities].map((e) => e.local_date))].sort();
+
+/** The days he was here. A page from his journal can be about a day long before that. */
+export const daysHere = (all: Days, timeZone: string): LocalDate[] =>
+  activeDays({ ...all, mood_checks: all.mood_checks.map((c) => (isPage(c) ? { ...c, local_date: localDate(new Date(c.created_at), timeZone) } : c)) });
 
 const monday = (date: LocalDate) => addDays(date, -((weekday(date) + 6) % 7));
 const WEEK = [0, 1, 2, 3, 4, 5, 6];
@@ -89,7 +94,7 @@ const recoveryFor = (hours: number) => (hours <= 4 ? FULL : hours <= 24 ? 18 : h
 /** The score as it stood at that moment, over the days before it. Null before the fifth day. */
 export function eq(all: Everything, timeZone: string, at: Date, { days = 14, least = ENOUGH_DAYS } = {}): Eq | null {
   const until = localDate(at, timeZone);
-  const started = activeDays(all).filter((d) => d <= until);
+  const started = daysHere(all, timeZone).filter((d) => d <= until);
   if (started.length < least) return null;
   const from = addDays(until, 1 - days);
   const start = started[0] > from ? started[0] : from;

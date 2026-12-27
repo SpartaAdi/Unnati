@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { useTab } from "@/components/shell/tab-context";
 import { useWeek } from "@/features/growth/use-week";
-import { useSession } from "@/lib/data-provider";
+import { useSession, useSettings } from "@/lib/data-provider";
 import type { LocalDate } from "@/lib/day";
-import { activeDays, level, points } from "@/lib/progress";
+import { daysHere, level, points } from "@/lib/progress";
 import type { Tab } from "@/lib/tabs";
 import { useEverything } from "@/lib/use-everything";
 
@@ -66,7 +66,8 @@ export function LevelLine() {
 const AWAY_DAYS = 3;
 /** After some days away. It asks for nothing, and goes with the first thing he writes. */
 export function WelcomeBack({ today }: { today: LocalDate }) {
-  const last = activeDays(useEverything()).at(-1);
+  const { timeZone } = useSettings();
+  const last = daysHere(useEverything(), timeZone).at(-1);
   if (!last || (Date.parse(today) - Date.parse(last)) / 86_400_000 < AWAY_DAYS) return null;
   return <p className="text-lg font-semibold">Welcome back. Nothing to catch up on.</p>;
 }

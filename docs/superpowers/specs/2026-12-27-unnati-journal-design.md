@@ -29,7 +29,7 @@ Today he has two ways, and neither fits. The + box files a page under the moment
 
 The sentence names whoever answers, Claude or Gemini, and is left out while Nobody does or the page is kept here.
 
-**Where he finds it:** under its day, in "Today so far" or Past days. "From my journal" stands where other entries show their time. A tap opens it, like every entry. There he can also change the day.
+**Where he finds it:** under its day, in "Today so far" or Past days. "From my journal" stands where other entries show their time. A tap opens it, like every entry. There he can also move it to another day. Then nothing opens by itself, and what was still open about it goes if he had not begun it.
 
 **The same page twice:** "This page is here already." with its day and "Open it", and nothing is saved again.
 
@@ -45,11 +45,11 @@ The sentence names whoever answers, Claude or Gemini, and is left out while Nobo
 - A page goes along like an entry, marked as a journal page, with how many days ago it was.
 - **However old it is, it is read:** it goes along for two weeks from the day he pastes it, not from the day it is about. Without that, a page from last month would never be read.
 - It can change the next morning card and add to the three profile lines of an evening. Pasted in the morning before "Done", yesterday's page makes that morning's card anew. After "Done" the card stays.
-- The words are looked at for danger first, as everywhere. Unsafe words open help and become a private entry.
+- The words are looked at for danger first, as everywhere. Unsafe words open help and become a private entry. The word list always misses some, so the AI looks at an older page once as well, only for that: he sees nothing else of it.
 
 ## What is saved
 
-- `mood_checks.source` gets a third value, `journal`. One small change in the live database, before the app, with his yes.
+- `mood_checks.source` gets one more value, `journal`. One small change in the live database, before the app, with his yes.
 - `local_date` is the day of the page, `created_at` the moment he pasted it. Anything that takes the time of day from `created_at` leaves these entries out.
 - The server takes "3 days ago" only up to 30 days and only with a part of the day. It must also take older ones, and ones without a part.
 

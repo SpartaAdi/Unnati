@@ -3,7 +3,7 @@
 # Unnati
 
 A private app for one person: notice a feeling, handle it well, keep the proof.
-Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`, then by `2026-12-23-unnati-reads-my-words-design.md`, `2026-12-23-unnati-four-areas-design.md`, `2026-12-24-unnati-profile-over-time-design.md`, `2026-12-24-unnati-fears-design.md`, `2026-12-25-unnati-activities-design.md` and `2026-12-27-unnati-knows-me-design.md` (built in four steps). Plans: `docs/superpowers/plans/`.
+Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`, then by `2026-12-23-unnati-reads-my-words-design.md`, `2026-12-23-unnati-four-areas-design.md`, `2026-12-24-unnati-profile-over-time-design.md`, `2026-12-24-unnati-fears-design.md`, `2026-12-25-unnati-activities-design.md`, `2026-12-27-unnati-knows-me-design.md` (built in four steps) and `2026-12-27-unnati-journal-design.md`. Plans: `docs/superpowers/plans/`.
 
 ## Must stay true
 
@@ -36,6 +36,13 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - Such an entry is about a moment that is there already. It opens nothing, is no win, is never followed by another activity, and is never a good thing to remember. Every count of good and tough goes through `moments` (`src/lib/coach/tally.ts`), which leaves it out. Points, active days and check-ins count it.
 - What he writes about an entry he keeps here starts with "Keep this one here" on.
 - `todo` from the AI can be missing, in old replies and plans `activity` too. Then the app's own sentence stands there, or nothing.
+
+**Pages from his journal** (`src/lib/coach/journal.ts`)
+- A page is an entry with `source` `journal`: `local_date` is the day of the page, `created_at` only when he pasted it. Whatever asks for a time of day goes through `timed`, whatever asks when he was here through `daysHere`. Sort entries by `latestFirst`.
+- He says the day himself and nothing is chosen for him. Only such an entry can be moved to another day (`moveTo`).
+- One about a day before yesterday (`isOldPage`) opens nothing and gets no reply. The AI still looks at it once for danger.
+- For the AI, a page counts from the day he pasted it, for 14 days (`isLately`). Until an evening has read an old one it is `fresh`: it may add to his profile, but tomorrow is not about it. In the morning only yesterday's page makes the card anew.
+- A good page is no win and nothing to remember on the card: its first line can be about anything.
 
 **The talk and his profile** (`src/lib/coach/talk.ts`, `facts.ts`)
 - One way in, from Today and from Growth (`TalkProvider`): about ten questions, his profile, his 30 days. His text in `app_settings.memory` is the start of the talk. Every question goes by all he told, and none asks what he has answered.

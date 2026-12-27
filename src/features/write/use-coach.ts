@@ -4,24 +4,25 @@ import { useCallback } from "react";
 import { isPattern, type Pattern, PLAYBOOK, type Side } from "@/lib/coach/playbook";
 import { pastOf, read, type Reading } from "@/lib/coach/read";
 import type { Answers } from "@/lib/coach/asks";
+import { isOldPage, isPage } from "@/lib/coach/journal";
 import { BLANK, withoutDanger, withReply } from "@/lib/coach/replies";
 import { coachingPaused, soundsUnsafe } from "@/lib/coach/safety";
 import { pieces } from "@/lib/coach/talk";
 import { answering } from "@/lib/coach/who";
 import { ROOM_TO_WRITE } from "@/components/ui/long-text";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
-import { localDate } from "@/lib/day";
+import { type LocalDate, localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
 import { EntryDeleted } from "@/lib/store/local-store";
 
 type Check = RecordOf<"mood_checks">;
 type Review = NonNullable<Check["review"]>;
 
-/** What makes an evening entry different: it belongs to the evening's day, even after midnight. */
+/** What makes an evening entry different: it belongs to the evening's day, even after midnight. A page, to its own. */
 export type As = Partial<Pick<Check, "source" | "local_date">>;
 
-/** kept: an entry he only edited, with nothing new to ask. */
-export type Heard = "help" | "paused" | "good" | "win" | "tough" | "kept";
+/** kept: an entry he only edited, with nothing new to ask. filed: a page from his journal about a day that is over. */
+export type Heard = "help" | "paused" | "good" | "win" | "tough" | "kept" | "filed";
 export interface Saved {
   id: string;
   record: Check;
@@ -38,9 +39,6 @@ function wordless(review: Review | null | undefined): Partial<Review> {
   delete rest.reply;
   return rest;
 }
-
-/** What he writes to feel better is about something that is open already. */
-const opens = (entry: Check) => entry.source !== "activity";
 
 let turn: Promise<unknown> = Promise.resolve();
 /** Changes are saved one after the other, each on top of the last, however quickly he taps. */
@@ -60,6 +58,9 @@ export function useCoach() {
     (note: string, felt: Side | null, except?: string): Reading => read(note, { felt, past: pastOf(checks, except) }),
     [checks],
   );
+
+  /** What he writes to feel better is about something that is open already, and the day of an old page is over. */
+  const opens = (entry: Check) => entry.source !== "activity" && !isOldPage(entry, new Date(), timeZone);
 
   const about = (checkId: string) => all("situations").filter((s) => s.mood_check_id === checkId);
 
@@ -113,8 +114,8 @@ export function useCoach() {
     const paused = coachingPaused(new Date(), timeZone, all("mood_checks"));
     const seen = understand(note, side, entry?.id);
     const source = as.source ?? entry?.source ?? "check";
-    // Feeling better after writing is good, but it is not yet the old situation handled in a new way.
-    const calmer = source === "activity" && side === "good";
+    // Feeling better after writing is good, but it is not yet the old situation handled in a new way. Nor is a good day.
+    const calmer = side === "good" && (source === "activity" || source === "journal");
     // Editing the words never undoes what is already there. It only fills in what is missing.
     const pattern = had?.pattern || had?.told ? had.pattern : calmer ? null : seen.pattern;
     const fields = {
@@ -149,6 +150,7 @@ export function useCoach() {
     for (const w of won) if (w.note === entry?.note) await put("wins", { id: w.id, note });
     if (paused) return done("paused");
     if (linked.length || won.length) return done("kept");
+    if (isPage(record) && !opens(record)) return done(entry ? "kept" : "filed");
     if (side === "good") return done(seen.handled && pattern ? "win" : "good");
     if (opens(record)) await keepOpen(id, note);
     return done("tough");
@@ -184,6 +186,17 @@ export function useCoach() {
       if (!entry) return;
       await put("mood_checks", { id, review: { ...BLANK, ...entry.review, kept } });
       if (kept) await forget(id);
+    });
+
+  /** A page that stands under the wrong day. */
+  const moveTo = (id: string, date: LocalDate): Promise<void> =>
+    inTurn(async () => {
+      const entry = all("mood_checks").find((c) => c.id === id);
+      if (!entry) return;
+      const moved = await put("mood_checks", { id, local_date: date });
+      // That day is over. What he has begun about it stays.
+      const begun = (s: RecordOf<"situations">) => s.choice || s.words || s.feared;
+      if (!opens(moved)) for (const s of about(id)) if (s.status === "open" && !begun(s)) await remove("situations", s.id);
     });
 
   /** "This is not about danger." */
@@ -266,5 +279,5 @@ export function useCoach() {
 
   const change = ({ id }: Pick<Check, "id">, next: Change): Promise<void> => inTurn(() => apply(id, next));
 
-  return { save, tap, change, keepOpen, understand, attach, keepHere, falseAlarm, putAside, forget };
+  return { save, tap, change, keepOpen, understand, attach, keepHere, moveTo, falseAlarm, putAside, forget };
 }

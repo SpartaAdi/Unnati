@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeDays, eq, type Everything, fullWeeks, hardTimes, level, points, week } from "@/lib/progress";
+import { activeDays, daysHere, eq, type Everything, fullWeeks, hardTimes, level, points, week } from "@/lib/progress";
 import type { RecordOf } from "@/lib/records";
 import { check, did, good, situation, win } from "./coach/make";
 
@@ -67,6 +67,13 @@ it("a day with only an activity is a day he showed up", () => {
   expect(activeDays({ ...none, activities: [did(on("2026-12-03"))] })).toEqual(["2026-12-03"]);
 });
 
+it("knows on which days he was here, also when a page is from long ago", () => {
+  const page = check({ ...on("2026-12-05"), local_date: "2025-03-04", source: "journal" });
+  const all = { ...none, mood_checks: [check(on("2026-12-02")), page], good_things: [good(on("2026-12-03"))] };
+  expect(daysHere(all, ZONE)).toEqual(["2026-12-02", "2026-12-03", "2026-12-05"]);
+  expect(activeDays(all)).toEqual(["2025-03-04", "2026-12-02", "2026-12-03"]);
+});
+
 describe("EQ score", () => {
   const four = (day: string) => ["10:00", "14:00", "18:00", "21:00"].map((time) => check({ ...on(day, time), side: "good" }));
 
@@ -123,6 +130,17 @@ describe("EQ score", () => {
     expect(of([say(3), say(null)])).toBe(13);
     expect(of([say(3), say(null, "2026-12-05")])).toBe(25);
     expect(of([say(null, "2026-12-05")])).toBeNull();
+  });
+
+  it("begins with the first day he wrote here, not with the day of an old page", () => {
+    const page = (day: string, pasted: string) => check({ ...on(pasted), local_date: day, side: "good", source: "journal" });
+    const all = (...pages: ReturnType<typeof page>[]) => ({ ...base, mood_checks: [...base.mood_checks, ...pages] });
+    const score = (all: Everything) => eq(all, ZONE, at("2026-12-05"))?.parts.awareness;
+    expect(score(all(page("2025-03-04", "2026-12-05"), page("2026-11-28", "2026-12-05")))).toBe(25);
+    // Five pages in one evening are not five days with the app.
+    expect(score({ ...none, mood_checks: days(1, 5).map((d) => page(d, "2026-12-05")) })).toBeUndefined();
+    // Whoever writes only his journal gets there too.
+    expect(score({ ...none, mood_checks: days(1, 5).map((d) => page(d, d)) })).toBe(9);
   });
 
   it("scores wins, four for the full part, and scales what is there to 100", () => {

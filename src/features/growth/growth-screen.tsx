@@ -6,6 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EntryList } from "@/features/entries/entry-list";
 import { NoteForm } from "@/features/notes/note-form";
 import { ACTIVITIES, whatLifts } from "@/lib/coach/activities";
+import { pageDay } from "@/lib/coach/journal";
 import { PLAYBOOK, STEPS } from "@/lib/coach/playbook";
 import { chance, topPatterns, whatHelps, whereText, WINDOW } from "@/lib/coach/tally";
 import { useRecords, useSettings } from "@/lib/data-provider";
@@ -161,11 +162,11 @@ function PastDays({ today }: { today: LocalDate }) {
               onClick={() => setOpen(open === day ? null : day)}
               className="min-h-14 w-full text-left font-semibold"
             >
-              {dateLabel(day)}
+              {pageDay(day, today)}
             </button>
             {open === day && (
               <div className="pb-3">
-                <EntryList date={day} title={dateLabel(day)} titled={false} />
+                <EntryList date={day} title={pageDay(day, today)} titled={false} />
               </div>
             )}
           </li>

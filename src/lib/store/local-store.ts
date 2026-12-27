@@ -238,6 +238,8 @@ export async function openStore(userId: string, now: () => Date = () => new Date
         const previous = await tx.objectStore("records").get(key);
         if (previous?.deleted_at) throw new EntryDeleted();
         const updated_at = nextTime(previous);
+        // An entry stays on its day. Only of a page from his journal he says himself which day it is from.
+        const moved = (previous as { source?: unknown } | undefined)?.source === "journal" && input.local_date;
         result = {
           ...(previous ?? {
             ...emptyContent(table),
@@ -246,6 +248,7 @@ export async function openStore(userId: string, now: () => Date = () => new Date
             created_at: updated_at,
             deleted_at: null,
           }),
+          ...(moved && { local_date: moved }),
           ...given,
           updated_at,
         } as AnyRecord;
