@@ -18,6 +18,10 @@ const button = (page: Page, name: string) => sheet(page).getByRole("button", { n
 const saved = (supabase: Supabase) =>
   supabase.db.as(ANNA).query("select local_date::text d, source, side, note, is_private from mood_checks where deleted_at is null order by local_date desc, created_at");
 
+/** Every answer is in. Left before that, the app asks again when it opens. */
+const answered = (page: Page) =>
+  expect.poll(() => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("unnati:gemini") ?? "{}").waiting ?? {}))).toEqual([]);
+
 async function open(page: Page, time = "21:00", date = TODAY) {
   await page.clock.install({ time: at(time, date) });
   await page.goto("/today");
@@ -190,18 +194,17 @@ test("editing an old page changes its words and asks nothing", async ({ page, co
   await paste(page);
   await older(page, "2026-12-18", "They cut me off twice.");
   await tap(page, "Done");
+  await answered(page);
   await page.goto("/growth");
   await page.getByRole("button", { name: "Friday 18 December" }).click();
   await page.getByRole("button", { name: /They cut me off twice/ }).click();
   await sheet(page).getByLabel("Your words").fill("They cut me off three times.");
-  const read = page.waitForResponse("**/api/coach");
   await tap(page, "Save");
   await expect(sheet(page)).toBeHidden();
   await expect.poll(async () => (await saved(supabase)).map((r) => (r as { note: string; d: string }))).toMatchObject([{ d: "2026-12-18", note: "They cut me off three times." }]);
   // Read once more for danger, and no reply is kept.
-  await read;
-  await page.waitForTimeout(500);
   await expect.poll(() => asked.map((a) => a.text)).toEqual(["They cut me off twice.", "They cut me off three times."]);
+  await answered(page);
   await page.getByRole("button", { name: /They cut me off three times/ }).click();
   await expect(sheet(page).getByLabel("Your words")).toHaveValue("They cut me off three times.");
   await expect(sheet(page)).not.toContainText(UNDER);
