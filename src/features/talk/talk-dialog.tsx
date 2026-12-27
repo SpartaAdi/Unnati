@@ -72,13 +72,16 @@ export function TalkDialog({ onClose, onDone }: { onClose(): void; onDone(): voi
     }
     return n > asked;
   }
-  async function finish() {
+  async function end() {
     for (const { id } of nowOf().open) await put("talk", { id, skipped: true });
     await change({ onboarded_at: new Date().toISOString() });
+  }
+  async function finish() {
+    await end();
     if (here.current) onDone();
   }
 
-  /** The next page from the AI. Null if there is none. When he closed this meanwhile, the questions are there the next time. */
+  /** The next page from the AI, or that it knows enough. Null without an answer. It is saved also when he closed this meanwhile. */
   const nextPage = (asked: number, left: number) =>
     oneAtATime("talk", toldSoFar(all("talk"), all("app_settings")[0]?.memory), async (): Promise<"page" | "enough" | null> => {
       const got = await ask((from) => talkAsk(from, localDate(new Date(), timeZone), left));
@@ -87,7 +90,10 @@ export function TalkDialog({ onClose, onDone }: { onClose(): void; onDone(): voi
       const now = nowOf();
       // He did not wait, or his other device was quicker.
       if (now.open.length || now.asked > asked) return "page";
-      if (!got.answer.questions.length) return "enough";
+      if (!got.answer.questions.length) {
+        await end();
+        return "enough";
+      }
       return (await add(got.answer.questions)) ? "page" : null;
     });
 
@@ -104,7 +110,7 @@ export function TalkDialog({ onClose, onDone }: { onClose(): void; onDone(): voi
       const next = await Promise.race([nextPage(asked, left).catch(() => null), gaveUp]);
       if (!here.current) return;
       setWait(null);
-      if (next === "enough") return finish();
+      if (next === "enough") return onDone();
       if (nowOf().open.length) return;
       // Help is open, or his other device has answered that page already.
       if (next) return onClose();

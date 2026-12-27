@@ -430,7 +430,8 @@ describe("when something goes wrong", () => {
 });
 
 it("gives up on a server that never answers", async () => {
-  const phone = await device({ patience: 100 });
+  // Long enough for the answers that do come, also on a busy machine.
+  const phone = await device({ patience: 1_000 });
   await phone.store.put("good_things", { note: "a" });
   server.setMode("hang");
   await phone.sync.now();

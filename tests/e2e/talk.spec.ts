@@ -250,6 +250,21 @@ test("it is over once nothing important is missing", async ({ page, context, sup
   await expect(card(page)).toHaveCount(0);
 });
 
+test("it is over too when he closed it before Claude said that nothing is missing", async ({ page, context, supabase }) => {
+  await settings(supabase, { memory: ABOUT });
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  const asked = await inPages(context, () => ({ json: { questions: [] }, after: held }));
+  await open(page);
+  await start(page);
+  await expect.poll(() => talks(asked).length).toBe(1);
+  await tap(page, "Close");
+  release();
+  await expect.poll(over(supabase)).toBe(true);
+  await expect(card(page)).toHaveCount(0);
+  await expect(sheet(page)).toBeHidden();
+});
+
 test("while nobody answers it has ten questions of its own", async ({ page, context, supabase }) => {
   await nobody(supabase);
   await settings(supabase, { memory: ABOUT });
