@@ -18,9 +18,9 @@ const add = (table: "talk" | "facts", row: Record<string, unknown>) => {
 
 it("a question is asked, answered or left out", async () => {
   const [asked] = await add("talk", { kind: "first", n: 1, question: "What does a normal day look like?" });
-  expect(asked).toMatchObject({ answer: null, past: null });
-  const [skipped] = await add("talk", { kind: "first", n: 2, question: "And a good one?", answer: "" });
-  expect(skipped).toMatchObject({ answer: "" });
+  expect(asked).toMatchObject({ answer: null, skipped: null, past: null, seen: null });
+  const [skipped] = await add("talk", { kind: "first", n: 2, question: "And a good one?", skipped: true });
+  expect(skipped).toMatchObject({ answer: null, skipped: true });
 });
 
 it("knows three talks and eight parts of the profile, and no others", async () => {

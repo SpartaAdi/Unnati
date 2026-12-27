@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ROOM_ABOUT_HIM } from "@/components/ui/long-text";
 import { readAsk } from "@/lib/coach/asks";
+import { saidIn, sourceOf } from "@/lib/coach/facts";
+import { profileAsk } from "@/lib/coach/material";
 import { read } from "@/lib/coach/read";
 import { soundsUnsafe } from "@/lib/coach/safety";
 import { inputFor } from "@/lib/server/instructions";
 import { ASKS } from "./ask-samples";
+import { fact, settings, talk } from "./make";
 
 const SAID = {
   english: "Today Rahul from Acme cut me off in the review and I kept quiet, then I sent 3 mails to priya@brightwave.example about the 45,000 rupees. ",
@@ -45,4 +48,24 @@ describe.each(Object.entries(SAID))("the longest text about himself, %s", (_, un
     }
   });
   it("the safety check", () => expect(took((n) => soundsUnsafe(long(unit, n, ROOM_ABOUT_HIM)))).toBeLessThan(300));
+});
+
+it("finding his sentence in a text with hardly a full stop is quick", () => {
+  const said = (n: number) => {
+    const text = `${long("aaj Neha ne phir se wahi baat boli aur main chup raha ", n, ROOM_ABOUT_HIM - 100)}. My knee hurts. And`;
+    const row = settings({ memory: text });
+    return saidIn(sourceOf("knee hurts", { table: "app_settings", id: row.id, text })!, { checks: [], talk: [], settings: row });
+  };
+  expect(said(0)?.words).toBe("My knee hurts.");
+  expect(took(said)).toBeLessThan(100);
+});
+it("a request with twelve long answers and forty lines is made at once", () => {
+  const made = (n: number) => {
+    const rows = Array.from({ length: 12 }, (_, i) => talk({ n: i + 1, answer: `${i} ${long(SAID.english, n, 4_900)}` }));
+    const facts = Array.from({ length: 40 }, (_, i) => fact({ line: `Line ${i}`, mine: true, sources: rows.map(({ id, answer }) => sourceOf("in the review", { table: "talk", id, text: answer! })!) }));
+    const all = { checks: [], situations: [], sprint: null, cards: [], profiles: [], activities: [], talk: rows, facts, about: "I teach maths.", reads: true, timeZone: "UTC" };
+    return profileAsk(all, "2026-12-28")!.ask.known;
+  };
+  expect(made(0)).toMatchObject({ told: { length: 12 }, profile: { length: 40 } });
+  expect(took(made)).toBeLessThan(400);
 });

@@ -68,10 +68,10 @@ export const newOnes = (facts: Fact[]): Fact[] => facts.filter((f) => stands(f) 
 export const sourceOf = (words: string, text: Text): Origin | null => originOf(words, text);
 
 /** The AI's lines in the app's own shape. Each quote is looked up again: no source, no line. */
-export function asFacts(found: FoundFact[], texts: Record<FoundFact["from"][number]["in"], Text[]>, had: Fact[]): { lines: NewFact[]; lost: number } {
+export function asFacts(found: FoundFact[], texts: Record<FoundFact["from"][number]["in"], Text[]>, had: Fact[], refused: string[] = []): { lines: NewFact[]; lost: number } {
   const good: NewFact[] = [];
   let lost = 0;
-  const said = [...had.map((f) => f.line ?? "")];
+  const said = [...had.map((f) => f.line ?? ""), ...refused];
   for (const { part, line, more, from } of found) {
     if (said.some((s) => sameThought(s, line))) continue;
     const there = had.filter((f) => f.part === part);
@@ -110,14 +110,15 @@ export const sendable = (facts: Fact[], may: (origin: Origin) => boolean): Known
 
 const MOST_REFUSED = 20;
 /** Never to be said again, the newest first. */
-export const notMe = (facts: Fact[]): string[] =>
+export const notMe = (facts: Fact[], may: (origin: Origin) => boolean): string[] =>
   facts
-    .filter((f) => f.mine === false && f.line?.trim() && !soundsUnsafe(f.line))
+    .filter((f) => f.mine === false && f.line?.trim() && (!f.sources?.length || f.sources.some(may)) && !soundsUnsafe(f.line))
     .sort((a, b) => byAge(b, a))
     .slice(0, MOST_REFUSED)
     .map((f) => f.line!);
 
 const LONGEST_SENTENCE = 300;
+const ENDS = ".!?।\n";
 /** The sentence he said it in, and the day. Null once it is gone, private or changed. No day: from the text about himself. */
 export function saidIn(
   origin: Origin,
@@ -128,9 +129,11 @@ export function saidIn(
   const text = origin.table === "app_settings" ? settings?.memory : (entry?.note ?? answer?.answer);
   const words = wordsAt(origin, text);
   if (!words) return null;
-  const before = text!.slice(0, origin.from).search(/[^.!?।\n]*$/);
-  const after = text!.slice(origin.to - 1).search(/[.!?।\n]/);
-  const sentence = text!.slice(before, after < 0 ? undefined : origin.to + after).trim();
+  // One step at a time, and never further than a sentence is shown.
+  let [from, to] = [origin.from, origin.to];
+  while (from > 0 && origin.to - from <= LONGEST_SENTENCE && !ENDS.includes(text![from - 1])) from--;
+  while (to < text!.length && to - origin.from <= LONGEST_SENTENCE && !ENDS.includes(text![to - 1])) to++;
+  const sentence = text!.slice(from, to).trim();
   return {
     words: sentence.length > LONGEST_SENTENCE ? words.replace(/\s+/g, " ") : sentence,
     day: entry?.local_date ?? answer?.local_date ?? null,

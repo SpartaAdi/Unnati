@@ -130,8 +130,15 @@ function known(all: Material, date: LocalDate): Known {
   const here = new Set(all.checks.filter(staysHere).map((c) => c.id));
   const about = safe(all.about);
   const { list } = told(all.talk);
-  const lines = sendable(all.facts, (o: Origin) => (o.table === "app_settings" ? !!about : textOf(o.id, all) !== null));
-  const refusals = notMe(all.facts);
+  // Many lines rest on the same text, and to look at a long one takes a moment.
+  const looked = new Map<string, boolean>();
+  const may = ({ table, id }: Origin): boolean => {
+    if (table === "app_settings") return !!about;
+    if (!looked.has(id)) looked.set(id, textOf(id, all) !== null);
+    return looked.get(id)!;
+  };
+  const lines = sendable(all.facts, may);
+  const refusals = notMe(all.facts, may);
   const [scored, fears] = [areasIn(all.profiles.filter((p) => p.local_date <= date)), fearsIn(all, date)];
   return {
     ...(about && { about }),
@@ -261,7 +268,7 @@ const MONTH = 30;
 /** The next page of the first talk. Null when there is nothing to build on: then the app asks its own. */
 export function talkAsk(saved: Material, date: LocalDate, left: number): Made<"talk"> | null {
   const { parts, read, words } = everything(saved, date, MONTH);
-  const skipped = saved.talk.flatMap((t) => (t.answer === "" && safe(t.question) ? [t.question!] : [])).slice(-20);
+  const skipped = saved.talk.flatMap((t) => (t.skipped && !t.answer && safe(t.question) ? [t.question!] : [])).slice(-20);
   return words ? { ask: { kind: "talk", ...parts, skipped, left }, read } : null;
 }
 /** New lines for his profile. */

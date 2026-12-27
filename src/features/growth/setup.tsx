@@ -4,8 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useAi } from "@/features/coach/coach-provider";
-import { useAskDays } from "@/features/coach/use-ask-days";
-import { useDanger } from "@/features/talk/use-told";
+import { useAskAll } from "@/features/talk/use-told";
 import { Moment } from "@/features/write/reply";
 import { useCoach } from "@/features/write/use-coach";
 import { lastScores } from "@/lib/coach/areas";
@@ -13,11 +12,12 @@ import type { PlanAnswer } from "@/lib/coach/asks";
 import { planAsk } from "@/lib/coach/material";
 import { isPattern, type Pattern, PATTERN_KEYS, PLAYBOOK } from "@/lib/coach/playbook";
 import { bandLine, ownPlan, PILLAR_KEYS, PILLARS, type Scores, startSprint } from "@/lib/coach/sprint";
-import { told } from "@/lib/coach/talk";
+import { told, toldSoFar } from "@/lib/coach/talk";
 import { likeliest, topPatterns } from "@/lib/coach/tally";
 import { newest } from "@/lib/coach/week";
 import { usePutDay, useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { eveningDate, type LocalDate } from "@/lib/day";
+import { oneAtATime } from "@/lib/one-at-a-time";
 import { clearSetup, readSetup, type SetupProgress, writeSetup } from "@/lib/store/setup";
 import { PlanPage } from "./plan-page";
 
@@ -32,8 +32,7 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
   const putDay = usePutDay();
   const { timeZone } = useSettings();
   const { on, paused } = useAi();
-  const askDays = useAskDays();
-  const danger = useDanger();
+  const ask = useAskAll();
   const { understand } = useCoach();
   const profiles = useRecords("profiles");
   const sprints = useRecords("sprints");
@@ -74,12 +73,11 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
     if (!on || !navigator.onLine) return null;
     const plan = await new Promise<PlanAnswer | null>((done) => {
       setWait({ until: Date.now() + PLAN_MS, end: () => done(null) });
-      askDays((from) => planAsk(from, today, scores)).then(async (got) => {
-        if (!got || !("danger" in got.answer)) return done(got && !("danger" in got.answer) ? got.answer : null);
-        // Also when it comes late and he has gone on.
-        clearSetup();
-        await danger();
-        done(null);
+      const told = JSON.stringify([scores, toldSoFar(all("talk"), all("app_settings")[0]?.memory)]);
+      oneAtATime("plan", told, () => ask((from) => planAsk(from, today, scores))).then((got) => {
+        // Also when it comes late and he has gone on: help is open then.
+        if (got?.danger) clearSetup();
+        done(got && !got.danger ? got.answer : null);
       }, () => done(null));
     });
     if (here.current) setWait(null);

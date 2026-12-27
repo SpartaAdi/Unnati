@@ -6,7 +6,7 @@ import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { soundsUnsafe } from "@/lib/coach/safety";
 import { eveningDate } from "@/lib/day";
 import type { TableName } from "@/lib/records";
-import { clearDraft, draftNames, readDraft } from "@/lib/store/drafts";
+import { clearDraft, draftNames, readDraft, writeDraft } from "@/lib/store/drafts";
 import { tidySetup } from "@/lib/store/setup";
 import { useNow } from "@/lib/use-now";
 
@@ -23,7 +23,9 @@ const BELONGS: Record<string, TableName> = {
   todo: "mood_checks",
   talk: "talk",
   told: "talk",
+  line: "facts",
 };
+const MORE = "tell-more";
 /** An activity for the day, and what he feared before a meeting, go with their day. */
 const isDay = (id: string) => /^\d{4}-\d\d-\d\d$/.test(id);
 
@@ -38,6 +40,8 @@ export function CleanDrafts({ writing }: { writing: boolean }) {
   const wins = useRecords("wins");
   const activities = useRecords("activities");
   const talk = useRecords("talk");
+  const over = !!useRecords("app_settings")[0]?.onboarded_at;
+  const facts = useRecords("facts");
   const { isDeleted, put, remove } = useStore();
   const { timeZone } = useSettings();
   const now = useNow();
@@ -51,8 +55,14 @@ export function CleanDrafts({ writing }: { writing: boolean }) {
       const [kind, id] = name.split(":");
       if (id && BELONGS[kind] && isDeleted(BELONGS[kind], id)) clearDraft(name);
       if (day && (kind === "meeting" || (kind === "todo" && isDay(id))) && id !== day) clearDraft(name);
+      const asked = kind === "talk" && talk.find((t) => t.id === id);
       // He answered it on the other device.
-      if (kind === "talk" && talk.some((t) => t.id === id && t.answer !== null)) clearDraft(name);
+      if (asked && asked.answer) clearDraft(name);
+      // He ended the talk there, and half an answer is still here: it waits under "Tell me more".
+      else if (asked && over && !readDraft(MORE)) {
+        writeDraft(MORE, { text: `${asked.question}\n${readDraft(name)?.text ?? ""}`, from: "" });
+        clearDraft(name);
+      }
       const of = kind === "fear" && situations.find((s) => s.id === id);
       if (!of) continue;
       if (of.status !== "open") clearDraft(name);
@@ -65,7 +75,7 @@ export function CleanDrafts({ writing }: { writing: boolean }) {
         () => {}, // The draft is still there for the next time.
       );
     }
-  }, [writing, checks, situations, goodThings, wins, talk, isDeleted, put, day]);
+  }, [writing, checks, situations, goodThings, wins, talk, facts, over, isDeleted, put, day]);
   useEffect(() => {
     // Deleted by the older app, which does not know this table, or on a device that had not seen the row yet.
     for (const { id, mood_check_id: entry } of activities) if (entry && isDeleted("mood_checks", entry)) void remove("activities", id).catch(() => {});

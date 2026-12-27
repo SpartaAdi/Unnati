@@ -100,7 +100,7 @@ Until 2c, "Your week" and closing the day on Sunday stay as they are.
 **Files:** Create `src/lib/coach/talk.ts`, `facts.ts`, `tests/unit/coach/talk.test.ts`, `facts.test.ts`.
 
 **Produces:**
-- `talkNow({ rows, settings }): { asked: number; open: Talk[]; told: Talk[]; over: boolean }`. `open` is the page he has not finished. The id of question n is `dayId(user, "talk", "first:" + n)`, so two devices make the same rows.
+- `talkNow({ rows, settings }): { asked: number; open: Talk[]; told: Talk[]; over: boolean }`. `open` is the page he has not finished. The id of a question is `dayId(user, "talk", "first:" + question)`, so the same question is one row on both devices, and two different ones never share a row (changed after the review: with the number as the id, a phone that was offline could wipe an answer).
 - `fixedQuestions(rows): string[]`: the next two of the ten that he has not been asked.
 - `PARTS`: the eight keys in this order, with their titles from the design.
 - `linesOf(facts): Record<Part, { now: Fact[]; before: Fact[] }>`: without "Not me", new ones last.

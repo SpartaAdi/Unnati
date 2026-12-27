@@ -15,6 +15,7 @@ import { AI_NAME } from "@/lib/coach/who";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { dateLabel, localDate, monthsLabel } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
+import { readDraft } from "@/lib/store/drafts";
 import { ToldList } from "./told-list";
 
 type Fact = RecordOf<"facts">;
@@ -35,13 +36,14 @@ export function ProfileDialog({ write, onClose, onPlan }: { write: boolean; onCl
 function Profile({ write, onPlan }: { write: boolean; onPlan(): void }) {
   const facts = useRecords("facts");
   const planned = useRecords("sprints").some((s) => s.status === "active");
-  const { put } = useStore();
+  const { all, put } = useStore();
   const { who, on, paused, seen } = useAi();
   const newLines = useNewLines();
   const { addMore } = useTold();
   const [wait, setWait] = useState(() => (write && on ? { until: Date.now() + WRITE_MS } : null));
   const [note, setNote] = useState<{ text: string; again: boolean } | null>(null);
-  const [more, setMore] = useState(false);
+  // Half a text is there again, also one from a question that he left out on his other device.
+  const [more, setMore] = useState(() => !!readDraft("tell-more")?.text);
   const [told, setTold] = useState(false);
   const [undo, setUndo] = useState<Fact | null>(null);
   const here = useRef(true);
@@ -57,7 +59,7 @@ function Profile({ write, onPlan }: { write: boolean; onPlan(): void }) {
     setWait(null);
     if (!got) return setNote({ text: "No answer this time. Nothing you told me is lost.", again: true });
     if (got.lost) return setNote({ text: "I left out what I could not find in your own words.", again: true });
-    if (!got.added && facts.length) setNote({ text: "Nothing new this time.", again: false });
+    if (!got.added) setNote({ text: "Nothing new this time.", again: !all("facts").length });
   }
   /** The lines are saved also when he does not wait, or closes this. */
   const run = () => void newLines().catch(() => null).then(done);

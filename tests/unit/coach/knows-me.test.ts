@@ -28,7 +28,7 @@ const all = (fields: Partial<Material> = {}): Material => ({
 });
 const answers = [
   talk({ n: 1, question: "What helps you?", answer: "My choir on Tuesdays", created_at: `${DAY}T04:00:00.000Z` }),
-  talk({ n: 2, question: "What do you leave out?", answer: "", created_at: `${DAY}T04:01:00.000Z` }),
+  talk({ n: 2, question: "What do you leave out?", answer: null, skipped: true, created_at: `${DAY}T04:01:00.000Z` }),
   talk({ n: 3, question: "What was hard?", answer: UNSAFE, past: true, created_at: `${DAY}T04:02:00.000Z` }),
 ];
 const from = (table: Origin["table"], id: string): Origin => ({ table, id, from: 0, to: 3, check: "x" });

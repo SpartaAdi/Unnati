@@ -102,10 +102,10 @@ interface Content {
       /** yes: the AI saw danger. no: he said it is not. Either way it is never sent again. */
       danger?: "yes" | "no";
       /**
-       * Hard words he wrote in the first talk, as the answer to this question. 0 is its open page. Gone once he
-       * says that it is now.
+       * Hard words he wrote as an answer: the id of that row in `talk`, or "about" for the open page. Gone once
+       * he says that it is now.
        */
-      talk?: number;
+      talk?: string;
     };
     is_private: boolean;
   };
@@ -167,10 +167,13 @@ interface Content {
     /** Which question of that talk, from 1 on. */
     n: number;
     question: string;
-    /** Empty: he left it out. Null: he has not been there yet. */
     answer: string;
+    /** He left it out. In a field of its own, because his other device may have his answer. */
+    skipped: boolean;
     /** He said that the hard words in it are about something long over. */
     past: boolean;
+    /** An AI has read this answer and saw no danger in it. */
+    seen: boolean;
   };
   /** One line of his profile. Since when is `local_date`. */
   facts: {
@@ -264,7 +267,7 @@ export const CONTENT_FIELDS: { [T in TableName]: (keyof Content[T] & string)[] }
   wins: ["note", "situation_id", "source"],
   activities: ["activity", "mood_check_id", "lighter"],
   ai_use: ["ai", "micros"],
-  talk: ["kind", "n", "question", "answer", "past"],
+  talk: ["kind", "n", "question", "answer", "skipped", "past", "seen"],
   facts: ["part", "line", "more", "sources", "mine", "until"],
 };
 

@@ -37,7 +37,7 @@ describe("everything as text", () => {
         ],
         talk: [
           talk({ question: "Who matters most?", answer: "My sister.\nAnd my choir.", ...on("2026-12-21") }),
-          talk({ question: "What else?", answer: "", ...on("2026-12-21") }),
+          talk({ question: "What else?", answer: null, skipped: true, ...on("2026-12-21") }),
         ],
       },
       ZONE,

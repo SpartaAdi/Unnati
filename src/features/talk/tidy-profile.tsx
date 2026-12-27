@@ -3,11 +3,11 @@
 import { useEffect } from "react";
 import type { Origin } from "@/lib/coach/drives";
 import { orphans } from "@/lib/coach/facts";
-import { useRecords, useStore } from "@/lib/data-provider";
+import { useRecords, useSession, useStore } from "@/lib/data-provider";
 
 /**
  * A deleted text leaves no line behind, wherever it was deleted. Only what is known to be gone counts: on a new
- * phone the lines can be here before the entries they came from.
+ * phone the lines can be here before the entries they came from. An answer that was put aside as hard is not gone.
  */
 export function TidyProfile() {
   const facts = useRecords("facts");
@@ -15,12 +15,13 @@ export function TidyProfile() {
   const checks = useRecords("mood_checks");
   const settings = useRecords("app_settings")[0];
   const { isDeleted, remove } = useStore();
+  const { sync } = useSession();
   useEffect(() => {
     const isGone = ({ table, id }: Origin) =>
       table === "app_settings"
-        ? settings?.id === id && (settings.memory === null || settings.memory === "")
-        : isDeleted(table, id) || (table === "talk" && talk.some((t) => t.id === id && !t.answer));
+        ? sync === "synced" && settings?.id === id && !settings.memory
+        : isDeleted(table, id);
     for (const id of orphans(facts, isGone)) void remove("facts", id).catch(() => {});
-  }, [facts, talk, checks, settings, isDeleted, remove]);
+  }, [facts, talk, checks, settings, sync, isDeleted, remove]);
   return null;
 }

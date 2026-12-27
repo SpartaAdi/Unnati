@@ -19,7 +19,7 @@ const PAGES = [
 const card = (page: Page) => region(page, "Let me get to know you");
 const box = (page: Page, question: string) => sheet(page).getByLabel(question);
 const sql = (supabase: Supabase, text: string) => supabase.db.as(ANNA).query(text);
-const saved = (supabase: Supabase) => () => sql(supabase, "select n, question q, answer a, past p from talk where deleted_at is null order by n");
+const saved = (supabase: Supabase) => () => sql(supabase, "select n, question q, answer a, skipped s, past p from talk where deleted_at is null order by n, created_at");
 const over = (supabase: Supabase) => async () => {
   const [row] = (await sql(supabase, "select onboarded_at is not null as over from app_settings")) as { over: boolean }[];
   return !!row?.over;
@@ -77,12 +77,12 @@ test("each page builds on all he told, and the talk goes on on his other device"
   await expect(box(other, FIXED[0])).toBeVisible();
   await expect.poll(saved(supabase)).toMatchObject([
     { n: 1, q: PAGES[0][0], a: "My chest gets tight", p: null },
-    { n: 2, a: "" },
+    { n: 2, a: null, s: true },
     { n: 3, q: PAGES[1][0], a: "My choir" },
-    { n: 4, a: "" },
-    { n: 5, a: "" },
-    { n: 6, q: FIXED[0], a: null },
-    { n: 7, q: FIXED[1], a: null },
+    { n: 4, a: null, s: true },
+    { n: 5, a: null, s: true },
+    { n: 6, q: FIXED[0], a: null, s: null },
+    { n: 7, q: FIXED[1], a: null, s: null },
   ]);
   // Back here: the next page, and no question twice.
   await comeBack(page);
@@ -90,6 +90,116 @@ test("each page builds on all he told, and the talk goes on on his other device"
   await card(page).getByRole("button", { name: "Go on" }).click();
   await expect(title(page)).toHaveText("Questions 6 and 7 of about 10");
   expect(talks(asked)).toHaveLength(2);
+});
+
+test("a phone that was offline takes no answer away that he gave on the Mac", async ({ page, context, supabase, otherDevice }) => {
+  await settings(supabase, { memory: ABOUT });
+  await inPages(context);
+  await open(page);
+  await start(page);
+  await expect.poll(saved(supabase)).toHaveLength(2);
+  const phone = await otherDevice();
+  await open(phone, "15:00");
+  await card(phone).getByRole("button", { name: "Go on" }).click();
+  await expect(box(phone, PAGES[0][0])).toBeVisible();
+  await phone.context().setOffline(true);
+  await box(page, PAGES[0][0]).fill("My chest gets tight");
+  await box(page, PAGES[0][1]).fill("She knows that");
+  await tap(page, "Next");
+  await expect.poll(saved(supabase)).toMatchObject([{ a: "My chest gets tight" }, { a: "She knows that" }, {}, {}, {}]);
+  // The phone knows nothing of this, and both boxes are empty there.
+  await tap(phone, "That's enough");
+  await expect(title(phone)).toHaveText("My profile");
+  await phone.context().setOffline(false);
+  await comeBack(phone);
+  await expect.poll(over(supabase)).toBe(true);
+  await comeBack(phone);
+  await comeBack(page);
+  await expect.poll(saved(supabase)).toMatchObject([{ a: "My chest gets tight", s: true }, { a: "She knows that", s: true }, { a: null }, {}, {}]);
+  // What he is on here stays, and after it there are no more questions.
+  await box(page, PAGES[1][0]).fill("My choir");
+  await tap(page, "Next");
+  await expect(title(page)).toHaveText("My profile");
+  await expect.poll(saved(supabase)).toMatchObject([{}, {}, { a: "My choir" }, { s: true }, { s: true }]);
+});
+
+test("two devices that begin apart: every answer stays, and no page is asked twice", async ({ page, context, supabase, otherDevice }) => {
+  await settings(supabase, { memory: ABOUT });
+  await inPages(context);
+  const phone = await otherDevice();
+  await open(phone, "14:00");
+  await phone.context().setOffline(true);
+  await start(phone);
+  await box(phone, FIXED[0]).fill("I get up at six");
+  await tap(phone, "Next");
+  await expect(title(phone)).toHaveText("Questions 3 and 4 of about 10");
+  await tap(phone, "Close");
+  await open(page);
+  await start(page);
+  await box(page, PAGES[0][0]).fill("My chest gets tight");
+  await tap(page, "Next");
+  await expect(title(page)).toHaveText("Questions 3 to 5 of about 10");
+  await tap(page, "Close");
+  await phone.context().setOffline(false);
+  await comeBack(phone);
+  await expect.poll(saved(supabase)).toHaveLength(9);
+  await comeBack(page);
+  await expect
+    .poll(() => sql(supabase, "select answer from talk where answer is not null order by answer"))
+    .toEqual([{ answer: "I get up at six" }, { answer: "My chest gets tight" }]);
+  // Two for the third and fourth question, one for the fifth.
+  await card(page).getByRole("button", { name: "Go on" }).click();
+  await expect(title(page)).toHaveText("Questions 3 to 5 of about 10");
+  await expect(sheet(page).getByRole("textbox")).toHaveCount(3);
+});
+
+test("half an answer waits under Tell me more when he ended the talk on the other device", async ({ page, context, supabase, otherDevice }) => {
+  await settings(supabase, { memory: ABOUT });
+  await inPages(context);
+  await open(page);
+  await start(page);
+  await box(page, PAGES[0][1]).fill("She knows that I");
+  await expect.poll(saved(supabase)).toHaveLength(2);
+  const other = await otherDevice();
+  await open(other, "15:00");
+  await card(other).getByRole("button", { name: "Go on" }).click();
+  await tap(other, "That's enough");
+  await expect.poll(over(supabase)).toBe(true);
+  await comeBack(page);
+  await expect(sheet(page)).toBeHidden();
+  await page.goto("/growth");
+  await region(page, "My profile").getByRole("button", { name: "Write my profile" }).click();
+  await expect(sheet(page).getByLabel("Tell me more")).toHaveValue(`${PAGES[0][1]}\nShe knows that I`);
+});
+
+test("when Claude asks the same again, the app's own questions come", async ({ page, context, supabase }) => {
+  await settings(supabase, { memory: ABOUT });
+  await inPages(context, () => ({ json: { questions: PAGES[0] } }));
+  await open(page);
+  await start(page);
+  await box(page, PAGES[0][0]).fill("My chest gets tight");
+  await tap(page, "Next");
+  await expect(box(page, FIXED[0])).toBeVisible();
+  await expect(title(page)).toHaveText("Questions 3 and 4 of about 10");
+  await expect.poll(saved(supabase)).toHaveLength(4);
+});
+
+test("closed and opened again while Claude reads, it is asked once", async ({ page, context, supabase }) => {
+  await settings(supabase, { memory: ABOUT });
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  const asked = await inPages(context, () => ({ json: { questions: PAGES[0] }, after: held }));
+  await open(page);
+  await start(page);
+  await expect.poll(() => talks(asked).length).toBe(1);
+  await tap(page, "Close");
+  await start(page);
+  await expect(title(page)).toHaveText("One moment");
+  release();
+  await expect(title(page)).toHaveText("Questions 1 and 2 of about 10");
+  await page.waitForLoadState("networkidle");
+  expect(talks(asked)).toHaveLength(1);
+  await expect.poll(saved(supabase)).toHaveLength(2);
 });
 
 test("half an answer is still there when he comes back", async ({ page, context, supabase }) => {
@@ -124,7 +234,7 @@ test("That's enough keeps what he wrote and ends it", async ({ page, context, su
   await box(page, PAGES[0][0]).fill("My chest gets tight");
   await tap(page, "That's enough");
   await expect.poll(over(supabase)).toBe(true);
-  await expect.poll(saved(supabase)).toMatchObject([{ a: "My chest gets tight" }, { a: "" }]);
+  await expect.poll(saved(supabase)).toMatchObject([{ a: "My chest gets tight" }, { a: null, s: true }]);
   expect(talks(asked)).toHaveLength(1);
   await expect(card(page)).toHaveCount(0);
 });
@@ -270,6 +380,21 @@ test.describe("hard words", () => {
     await expect(title(page)).toHaveText("Question 1 of about 10");
     await expect(box(page, PAGES[0][0])).toHaveValue("");
     expect(talks(asked)).toHaveLength(1);
+    // Closed without an answer: the next day, in the same open app, it asks about new words again.
+    const again = async () => {
+      await box(page, PAGES[0][0]).fill(HARD);
+      await tap(page, "Next");
+      await expect(title(page)).toHaveText(HELP);
+      await tap(page, "Done");
+      await expect(title(page)).toHaveText(ASK);
+      await tap(page, "Close");
+      await expect(sheet(page)).toBeHidden();
+    };
+    await again();
+    await page.clock.setSystemTime(at("14:20", "2026-12-23"));
+    await page.clock.runFor(20_000);
+    await card(page).getByRole("button", { name: "Go on" }).click();
+    await again();
   });
 
   test("it asks again when the app was closed right there", async ({ page, context, supabase }) => {
@@ -306,7 +431,7 @@ test.describe("hard words", () => {
     await box(page, PAGES[0][0]).fill("I saw no way on");
     await tap(page, "Next");
     await expect(title(page)).toHaveText(HELP);
-    await expect.poll(saved(supabase)).toMatchObject([{ a: null }, { a: "" }]);
+    await expect.poll(saved(supabase)).toMatchObject([{ a: null, s: null }, { a: null, s: true }]);
     await tap(page, "Done");
     await expect(title(page)).toHaveText(ASK);
     await tap(page, "From the past, and I'm safe");

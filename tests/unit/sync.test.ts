@@ -200,7 +200,7 @@ describe("one row, changed on two devices", () => {
   const drive = { pattern: "unheard" as const, trigger: null, thought: "I failed.", does: null, truer: "I spoke.", origin: null };
   const asked = [{ question: "Whose voice?", answer: "A long answer", at: "2026-12-20T10:00:00.000Z" }];
   /** Both have the same row, and then the phone is offline. */
-  async function pair<T extends "app_settings" | "profiles" | "daily_cards">(table: T, fields: Partial<RecordOf<T>>) {
+  async function pair<T extends "app_settings" | "profiles" | "daily_cards" | "talk">(table: T, fields: Partial<RecordOf<T>>) {
     const [phone, mac] = [await device(), await device()];
     const id = await dayId(ANNA, table, SUNDAY);
     await phone.store.put(table, { ...fields, id });
@@ -248,6 +248,30 @@ describe("one row, changed on two devices", () => {
     await mac.store.put("daily_cards", { id, practice: "breaths", practice_done: null });
     await mac.sync.now();
     expect(await both()).toMatchObject({ practice: "breaths", practice_done: null });
+  });
+
+  it.each(["before", "after"])("an answer is not lost when the other device leaves that question out, %s it", async (when) => {
+    const { phone, mac, id, both } = await pair("talk", { kind: "first", n: 1, question: "What helps you?" });
+    const leave = () => phone.store.put("talk", { id, skipped: true }); // it has not seen the answer
+    if (when === "before") await leave();
+    await pause(5);
+    await mac.store.put("talk", { id, answer: "My choir" });
+    await pause(5);
+    if (when === "after") await leave();
+    await mac.sync.now();
+    expect(await both()).toMatchObject({ answer: "My choir", skipped: true });
+  });
+  it("the same question, made on a device that has been offline since, takes no answer away", async () => {
+    const { phone, mac, both } = await pair("talk", { kind: "first", n: 1, question: "What helps you?" });
+    const id = await dayId(ANNA, "talk", "first:What takes most of your energy?");
+    const ask = { id, kind: "first" as const, question: "What takes most of your energy?" };
+    await mac.store.put("talk", { ...ask, n: 3 });
+    await mac.store.put("talk", { id, answer: "The commute" });
+    await mac.sync.now();
+    await pause(5);
+    await phone.store.put("talk", { ...ask, n: 2 });
+    await both();
+    expect(mac.store.all("talk").find((t) => t.id === id)).toMatchObject({ answer: "The commute" });
   });
 
   it("gives up on a change the server keeps refusing, until the next round", async () => {

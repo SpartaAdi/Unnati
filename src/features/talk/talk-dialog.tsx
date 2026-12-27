@@ -5,18 +5,18 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { type BoxHandle, LongText, ROOM_ABOUT_HIM } from "@/components/ui/long-text";
 import { reader, useAi } from "@/features/coach/coach-provider";
-import { useAskDays } from "@/features/coach/use-ask-days";
 import { Moment } from "@/features/write/reply";
 import { useCoach } from "@/features/write/use-coach";
 import { talkAsk } from "@/lib/coach/material";
 import { soundsUnsafe } from "@/lib/coach/safety";
-import { ABOUT, fixedQuestions, MOST_QUESTIONS, talkNow } from "@/lib/coach/talk";
+import { ABOUT, fixedQuestions, MOST_QUESTIONS, OPEN_PAGE, talkNow, toldSoFar } from "@/lib/coach/talk";
 import { AI_NAME } from "@/lib/coach/who";
 import { useFixedId, useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
 import { useHelp } from "@/lib/help-context";
+import { oneAtATime } from "@/lib/one-at-a-time";
 import type { RecordOf } from "@/lib/records";
-import { useDanger } from "./use-told";
+import { useAskAll } from "./use-told";
 
 type Row = RecordOf<"talk">;
 /** Longer than an answer usually takes. After that the app asks its own. */
@@ -34,9 +34,8 @@ export function TalkDialog({ onClose, onDone }: { onClose(): void; onDone(): voi
   const { timeZone, change } = useSettings();
   const fixedId = useFixedId();
   const ai = useAi();
-  const askDays = useAskDays();
+  const ask = useAskAll();
   const { putAside } = useCoach();
-  const danger = useDanger();
   const help = useHelp();
   const settings = useRecords("app_settings")[0];
   const { open, begun } = talkNow(useRecords("talk"), settings);
@@ -61,85 +60,119 @@ export function TalkDialog({ onClose, onDone }: { onClose(): void; onDone(): voi
     if (paused && !sending) leave();
   }, [paused, sending]);
 
-  async function add(questions: string[]) {
-    let n = nowOf().asked;
+  /** True if at least one of them is new. */
+  async function add(questions: string[]): Promise<boolean> {
+    const { asked } = nowOf();
+    let n = asked;
     for (const question of questions) {
-      let id = await fixedId("talk", `first:${++n}`);
-      // He deleted what stood there.
-      while (isDeleted("talk", id)) id = await fixedId("talk", `first:${++n}`);
-      await put("talk", { id, kind: "first", n, question, answer: null, past: null });
+      // The same question is one row on both devices. Two different ones never share a row, so no answer replaces another.
+      const id = await fixedId("talk", `first:${question}`);
+      if (isDeleted("talk", id) || all("talk").some((t) => t.id === id)) continue;
+      await put("talk", { id, kind: "first", n: ++n, question });
     }
+    return n > asked;
   }
   async function finish() {
-    for (const { id } of nowOf().open) await put("talk", { id, answer: "" });
+    for (const { id } of nowOf().open) await put("talk", { id, skipped: true });
     await change({ onboarded_at: new Date().toISOString() });
     if (here.current) onDone();
   }
+
+  /** The next page from the AI. Null if there is none. When he closed this meanwhile, the questions are there the next time. */
+  const nextPage = (asked: number, left: number) =>
+    oneAtATime("talk", toldSoFar(all("talk"), all("app_settings")[0]?.memory), async (): Promise<"page" | "enough" | null> => {
+      const got = await ask((from) => talkAsk(from, localDate(new Date(), timeZone), left));
+      if (!got) return null;
+      if (got.danger) return got.waits ? "page" : null;
+      const now = nowOf();
+      // He did not wait, or his other device was quicker.
+      if (now.open.length || now.asked > asked) return "page";
+      if (!got.answer.questions.length) return "enough";
+      return (await add(got.answer.questions)) ? "page" : null;
+    });
 
   /** The next page: from the AI, or the app's own questions if it takes too long or can't. */
   async function goOn() {
     const { asked, open: unanswered } = nowOf();
     if (unanswered.length) return;
+    // He said "That's enough" on his other device.
+    if (all("app_settings")[0]?.onboarded_at) return onDone();
     const left = MOST_QUESTIONS - asked;
     if (left <= 0) return finish();
-    let settled = false;
-    const read = async (): Promise<"done" | null> => {
-      const got = await askDays((from) => talkAsk(from, localDate(new Date(), timeZone), left));
-      if (!got) return null;
-      if ("danger" in got.answer) return (await danger()) ? "done" : null;
-      const now = nowOf();
-      // He did not wait, or his other device was quicker.
-      if (settled || now.open.length || now.asked > asked) return "done";
-      settled = true;
-      if (got.answer.questions.length) await add(got.answer.questions);
-      else await finish();
-      return "done";
-    };
     if (ai.on && navigator.onLine) {
       const gaveUp = new Promise<null>((done) => setWait({ until: Date.now() + TALK_MS, end: () => done(null) }));
-      const end = await Promise.race([read().catch(() => null), gaveUp]);
+      const next = await Promise.race([nextPage(asked, left).catch(() => null), gaveUp]);
       if (!here.current) return;
       setWait(null);
-      if (end || settled || nowOf().open.length) return;
+      if (next === "enough") return finish();
+      if (nowOf().open.length) return;
+      // Help is open, or his other device has answered that page already.
+      if (next) return onClose();
     }
-    settled = true;
-    const own = fixedQuestions(all("talk").map((t) => t.question));
-    await (own.length ? add(own.slice(0, left)) : finish());
+    const known = all("talk").map((t) => t.question);
+    for (;;) {
+      const own = fixedQuestions(known);
+      if (!own.length) return finish();
+      // He can have deleted one of these. It is not asked again.
+      if (await add(own.slice(0, left))) return;
+      known.push(...own);
+    }
+  }
+
+  /** While it works, an empty page is on its way to the next one. */
+  const busy = useRef(0);
+  async function during(work: () => Promise<void>) {
+    busy.current++;
+    try {
+      await work();
+    } finally {
+      busy.current--;
+    }
   }
 
   // He comes back between two pages, or has told about himself already.
   const arrive = useEffectEvent(() => {
-    if (!open.length && (begun || settings?.memory)) void goOn();
+    if (!open.length && (begun || settings?.memory)) void during(goOn);
   });
   useEffect(() => arrive(), []);
 
-  async function send(enough: boolean) {
-    setSending(open);
-    let [safe, saved] = [true, true];
-    for (const { id, n } of open) {
-      const box = boxes.current.get(id);
-      const ok = await box?.submit(async (text) => {
-        if (!soundsUnsafe(text)) return void (await put("talk", { id, answer: text }));
-        await putAside(text, { talk: n! });
-        safe = false;
-      });
-      if (!ok) saved = false;
-    }
-    if (!safe) help.show();
-    setSending(null);
-    if (safe && saved) await (enough ? finish() : goOn());
-  }
+  const send = (enough: boolean) =>
+    during(async () => {
+      setSending(open);
+      let [safe, saved] = [true, true];
+      for (const { id } of open) {
+        const box = boxes.current.get(id);
+        const ok = await box?.submit(async (text) => {
+          if (!soundsUnsafe(text)) return void (await put("talk", { id, ...(text ? { answer: text } : { skipped: true }) }));
+          await putAside(text, { talk: id });
+          safe = false;
+        });
+        if (!ok) saved = false;
+      }
+      if (!safe) help.show();
+      setSending(null);
+      if (safe && saved) await (enough ? finish() : goOn());
+    });
 
-  async function tell(text: string) {
-    if (soundsUnsafe(text)) {
-      await putAside(text, { talk: 0 });
-      return help.show();
-    }
-    if (text) await change({ memory: text });
-    void goOn();
-  }
+  const tell = (text: string) =>
+    during(async () => {
+      if (soundsUnsafe(text)) {
+        await putAside(text, { talk: OPEN_PAGE });
+        return help.show();
+      }
+      if (text) await change({ memory: text });
+      void during(goOn);
+    });
 
   const page = sending ?? open;
+  // He answered this page, or ended the talk, on his other device: nothing is left to do here.
+  const empty = !page.length && !wait && (begun || !!settings?.memory);
+  const leaveEmpty = useEffectEvent(() => {
+    if (!busy.current) onClose();
+  });
+  useEffect(() => {
+    if (empty) leaveEmpty();
+  }, [empty]);
   return (
     <Dialog page open onClose={onClose} title={wait ? "One moment" : page.length ? titleOf(page) : "Let me get to know you"}>
       {wait ? (

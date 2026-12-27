@@ -1,9 +1,14 @@
 "use client";
 
 import { useCallback } from "react";
+import { refused } from "@/lib/coach/drives";
 import { asFacts, type FoundFact } from "@/lib/coach/facts";
 import type { Made } from "@/lib/coach/material";
 import { useStore } from "@/lib/data-provider";
+
+/** Lines that were saved on this device since the app was opened. */
+const fromHere = new Set<string>();
+export const isFromHere = (id: string) => fromHere.has(id);
 
 /** The request that the lines answer: how many entries went along, and which texts were read. */
 type Read = { lines: number; read: Made<"evening">["read"] };
@@ -24,10 +29,16 @@ export function useKeepLines() {
         entry: read.slice(0, entries).map((id) => ({ table: "mood_checks", id, text: checks.find((c) => c.id === id)?.note ?? "" })),
       },
       all("facts"),
+      // What he refused in Growth, before his profile had lines of its own.
+      refused(all("profiles")).map((r) => r.thought),
     );
     const free = places?.filter((id) => !isDeleted("facts", id) && !all("facts").some((f) => f.id === id));
     const kept = lines.slice(0, free?.length);
-    for (const [i, line] of kept.entries()) await put("facts", { ...(free && { id: free[i] }), ...line, mine: null, until: null });
+    for (const [i, line] of kept.entries()) {
+      const id = free?.[i] ?? crypto.randomUUID();
+      fromHere.add(id);
+      await put("facts", { id, ...line, mine: null, until: null });
+    }
     return { added: kept.length, lost };
   }, [all, put, isDeleted]);
 }

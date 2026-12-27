@@ -6,7 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Paused } from "@/features/help/help-provider";
 import { helpOwed } from "@/lib/coach/meter";
 import { BLANK } from "@/lib/coach/replies";
-import { setAside } from "@/lib/coach/talk";
+import { OPEN_PAGE, setAside, talkNow } from "@/lib/coach/talk";
 import { useFixedId, useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { useNow } from "@/lib/use-now";
 
@@ -23,8 +23,10 @@ export function PastOrNow({ onSafe }: { onSafe(): void }) {
   const rows = useRecords("talk");
   const { put, remove } = useStore();
   const fixedId = useFixedId();
-  const [view, setView] = useState<"ask" | "now" | "later" | null>(null);
-  const found = now ? setAside(checks, rows, now, timeZone) : [];
+  const [view, setView] = useState<"ask" | "now" | null>(null);
+  /** He closed the question about these. It comes back with the next start of the app. */
+  const [later, setLater] = useState<string[]>([]);
+  const found = (now ? setAside(checks, rows, now, timeZone) : []).filter((c) => !later.includes(c.id));
   const waits = found.length > 0 && view === null;
 
   // Help comes first, and nothing opens while he is in the middle of something.
@@ -38,17 +40,11 @@ export function PastOrNow({ onSafe }: { onSafe(): void }) {
   }, [waits]);
 
   async function past() {
-    let n = 0;
+    let n = talkNow(rows, undefined).asked;
     for (const { id, note, review } of found) {
       // The open page can be longer than one answer.
-      const open = review!.talk === 0;
-      const at = open ? ++n : review!.talk!;
-      await put("talk", {
-        id: await fixedId("talk", `first:${at}`),
-        ...(open && { kind: "first", n: at, question: "Tell me about yourself" }),
-        answer: note,
-        past: true,
-      });
+      const own = review!.talk === OPEN_PAGE && { kind: "first" as const, n: ++n, question: "Tell me about yourself" };
+      await put("talk", { id: own ? await fixedId("talk", `first:${id}`) : review!.talk!, ...own, answer: note, past: true });
       await remove("mood_checks", id);
     }
     setView(null);
@@ -66,7 +62,10 @@ export function PastOrNow({ onSafe }: { onSafe(): void }) {
   return (
     <Dialog
       open={view === "ask" || view === "now"}
-      onClose={() => setView("later")}
+      onClose={() => {
+        setView(null);
+        setLater((ids) => [...ids, ...found.map((c) => c.id)]);
+      }}
       title={view === "now" ? "The talk can wait." : "Is this from the past, or is it now?"}
     >
       {view === "now" ? (

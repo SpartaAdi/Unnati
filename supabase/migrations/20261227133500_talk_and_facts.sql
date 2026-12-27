@@ -11,12 +11,15 @@ create table public.talk (
   -- Which question of that talk.
   n smallint check (n > 0),
   question text check (char_length(question) <= 300),
-  -- Empty: he left it out. Null: he has not been there yet.
   answer text check (char_length(answer) <= 15000),
+  -- He left it out. In a field of its own: the other device may have his answer.
+  skipped boolean,
   -- He said that the hard words in it are about something long over.
   past boolean,
+  -- An AI has read this answer, and saw no danger in it.
+  seen boolean,
   constraint talk_deleted_is_empty check (
-    deleted_at is null or num_nonnulls(kind, n, question, answer, past) = 0
+    deleted_at is null or num_nonnulls(kind, n, question, answer, skipped, past, seen) = 0
   )
 );
 

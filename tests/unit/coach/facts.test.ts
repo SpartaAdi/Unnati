@@ -73,7 +73,10 @@ describe("what goes along with a request", () => {
       { part: "now", line: "You teach.", sure: true },
       { part: "now", line: "You sing.", sure: false },
     ]);
-    expect(notMe(lines)).toEqual(["You hate noise."]);
+    expect(notMe(lines, () => true)).toEqual(["You hate noise."]);
+    const rests = fact({ line: "Your sister shouts.", mine: false, sources: [from("My choir")] });
+    expect(notMe([rests], () => false)).toEqual([]);
+    expect(notMe([rests], () => true)).toEqual(["Your sister shouts."]);
   });
   it("waits for his yes on what drives him", () => {
     const more = { trigger: "A late call", does: "You stay awake", truer: "It can wait" };
@@ -149,6 +152,11 @@ describe("his own words behind a line", () => {
   });
 });
 
+it("does not bring back a thought he has said No to elsewhere", () => {
+  const thought = found("You are never good enough.", "I stay awake", { part: "drives" });
+  expect(asFacts([thought], texts, [], ["You are never good enough"]).lines).toEqual([]);
+  expect(asFacts([thought], texts, []).lines).toHaveLength(1);
+});
 it("sends no more lines than the server takes", () => {
   const many = Array.from({ length: 230 }, (_, i) => fact({ line: `Line ${i}`, mine: true }));
   expect(sendable(many, () => true)).toHaveLength(200);

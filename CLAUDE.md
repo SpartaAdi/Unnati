@@ -14,7 +14,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 **Saving**
 - Everything is saved on the device first (`src/lib/store/local-store.ts`), then synced (`src/lib/sync/sync.ts`). Screens use `useRecords` and `useStore`, never Supabase directly.
 - The newest edit wins. A delete is final on every device and blanks every field. The database enforces both (`unnati_guard`).
-- In the four tables that several parts of the app write to (`SHARED` in the store), the newest wins field by field. Such a row is replaced on the server only if it is still the version that was changed here.
+- In the five tables that several parts of the app write to (`SHARED` in the store), the newest wins field by field. Such a row is replaced on the server only if it is still the version that was changed here.
 - A new table or column goes in a new migration and in `src/lib/records.ts`. A test compares the two.
 - One device can still run the older app. A field that is missing in a saved row is unknown, not empty: never fill it in or send it. A new column of his words also needs a trigger, so that a delete from the older app takes it along.
 
@@ -39,7 +39,10 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 
 **The talk and his profile** (`src/lib/coach/talk.ts`, `facts.ts`)
 - One way in, from Today and from Growth (`TalkProvider`): about ten questions, his profile, his 30 days. His text in `app_settings.memory` is the start of the talk. Every question goes by all he told, and none asks what he has answered.
-- Two devices make one set: the id of a question comes from its number (`first:3`), that of an evening's line from the day and its place (`useFixedId`).
+- Two devices make one set: the id of a question comes from its words (`first:What helps you?`), never from its number, or two different questions share a row. That of an evening's line comes from the day and its place (`useFixedId`).
+- A question he left out is `skipped`, never an empty `answer`: his other device may have the answer. `talkNow` shows one question for each number, also when two devices made that page apart.
+- `seen` on an answer: an AI has read it and saw no danger (`useAskAll`). When it warns, only what it read for the first time becomes a private entry (`suspects`).
+- One request of a kind at a time (`oneAtATime`): closing and opening a page never pays twice.
 - A line of the profile is a short rewording with the place of his words (`sources`). The app looks each one up: no source, no line. His sentence is looked up again each time (`saidIn`), never copied. A line without `sources` is his own.
 - After every edit of a text he told, call `reanchor` (`useTold` does), or the lines lose their quotes.
 - A line goes when all its sources are known to be deleted (`TidyProfile`, `isDeleted`). A source that is merely missing is on its way to a new phone.

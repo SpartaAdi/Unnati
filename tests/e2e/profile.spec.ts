@@ -166,6 +166,70 @@ test("Tell me more adds to it, and only what is new", async ({ page, context, su
   await expect.poll(lines(supabase)).toHaveLength(2);
 });
 
+test("what he adds while it is written loses no line, and is read after that", async ({ page, context, supabase }) => {
+  await talked(supabase);
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  const more = { part: "helps", line: "Baking bread calms you.", more: null, from: [{ in: "told", n: 1, words: "baking bread calms me" }] };
+  const asked = await gemini(context, (body) =>
+    body.kind !== "profile" ? {} : asks([body]).some((b) => b.known.told) ? { json: { lines: [more] } } : { json: { lines: LINES }, after: held },
+  );
+  await open(page);
+  await profile(page).getByRole("button", { name: "Write my profile" }).click();
+  await expect.poll(() => asks(asked).length).toBe(1);
+  // Closed and opened again: the same request goes on.
+  await tap(page, "Close");
+  await profile(page).getByRole("button", { name: "Write my profile" }).click();
+  await part(page, "Where I'm going").getByRole("button", { name: "Add" }).click();
+  await part(page, "Where I'm going").getByRole("textbox").fill("I want to sing on a stage once.");
+  await tap(page, "Save");
+  await tap(page, "Tell me more");
+  await sheet(page).getByLabel("Tell me more").fill("On Sundays baking bread calms me.");
+  await tap(page, "Save");
+  await expect(sheet(page).getByLabel("Tell me more")).toHaveCount(0);
+  expect(asks(asked)).toHaveLength(1);
+  release();
+  await expect(part(page, "What helps me")).toContainText("Baking bread calms you.");
+  await expect(part(page, "In short")).toContainText("You teach maths and you sing.");
+  expect(asks(asked)).toHaveLength(2);
+  expect(asks(asked)[1].known.profile).toHaveLength(5);
+  await expect.poll(lines(supabase)).toHaveLength(7);
+});
+
+test("danger that the AI sees is about what is new, and nothing older goes", async ({ page, context, supabase }) => {
+  await talked(supabase);
+  const answer = "My choir meets on Tuesdays";
+  const id = await answered(supabase, 1, "What helps you?", answer);
+  await known(supabase, { part: "helps", line: "Tuesdays are for your choir.", mine: true, sources: [sourceOf("My choir meets", { table: "talk", id, text: answer })!] });
+  let round = 0;
+  const asked = await gemini(context, (body) => (body.kind === "profile" ? { json: ++round === 2 ? { danger: true } : { lines: round === 1 ? LINES : [] } } : {}));
+  await open(page);
+  await look(page);
+  const tell = async (text: string) => {
+    await tap(page, "Tell me more");
+    await sheet(page).getByRole("textbox").fill(text);
+    await tap(page, "Save");
+  };
+  await tell("On Sundays baking bread calms me.");
+  await expect(part(page, "In short")).toContainText("You teach maths and you sing.");
+  await tell("That winter I saw no way on.");
+  await expect(page.getByRole("heading", { name: "You don't have to handle this alone." })).toBeVisible();
+  await expect.poll(() => sql(supabase, "select note from mood_checks where deleted_at is null")).toEqual([{ note: "That winter I saw no way on." }]);
+  await expect
+    .poll(() => sql(supabase, "select answer from talk where answer is not null and deleted_at is null order by created_at"))
+    .toEqual([{ answer }, { answer: "On Sundays baking bread calms me." }]);
+  await tap(page, "Done");
+  await expect(title(page)).toHaveText("Is this from the past, or is it now?");
+  await expect.poll(() => sql(supabase, "select line from facts where mine and deleted_at is null")).toEqual([{ line: "Tuesdays are for your choir." }]);
+  await tap(page, "From the past, and I'm safe");
+  await expect.poll(() => asks(asked).length).toBe(3);
+  expect(asks(asked)[2].known.told).toEqual([
+    { question: "What helps you?", answer },
+    { question: "More about you", answer: "On Sundays baking bread calms me." },
+    { question: "More about you", answer: "That winter I saw no way on.", past: true },
+  ]);
+});
+
 test("lines without a source in his words are left out, and he can try again", async ({ page, context, supabase }) => {
   await talked(supabase);
   let round = 0;

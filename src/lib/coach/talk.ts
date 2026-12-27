@@ -21,28 +21,31 @@ export interface TalkNow {
 export function talkNow(rows: Talk[], settings: Pick<RecordOf<"app_settings">, "onboarded_at"> | undefined): TalkNow {
   const first = rows.filter((r) => r.kind === "first" && r.n).sort((a, b) => a.n! - b.n!);
   const asked = first.at(-1)?.n ?? 0;
-  const open = first.filter((r) => r.answer === null);
+  // Two devices that were apart can both have made this page. What he answered counts, else the one that was first.
+  const done = new Set(first.filter((r) => r.answer || r.skipped).map((r) => r.n));
+  const waiting = first
+    .filter((r) => !done.has(r.n))
+    .sort((a, b) => a.n! - b.n! || Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id));
+  const open = waiting.filter((r, i) => r.n !== waiting[i - 1]?.n);
   return { asked, open, begun: first.length > 0, over: !!settings?.onboarded_at || (asked >= MOST_QUESTIONS && !open.length) };
 }
 
-/** The questions of one page are made within a moment. */
-const ONE_PAGE_MS = 10_000;
-/** His answers on the last page. If the AI sees danger, it was in one of these: it has read the others before. */
-export function unread(rows: Talk[]): Talk[] {
-  const first = rows.filter((r) => r.kind === "first");
-  const made = (r: Talk) => Date.parse(r.created_at);
-  const last = Math.max(0, ...first.map(made));
-  return first.filter((r) => r.answer && !r.past && last - made(r) < ONE_PAGE_MS);
-}
+/** The AI saw danger in what `went` along: it was in one of these answers, because it has read the others before. */
+export const suspects = (rows: Talk[], went: string[]): Talk[] => rows.filter((r) => r.answer && !r.past && !r.seen && went.includes(r.id));
+
+/** All he told, to know if two requests are about the same. */
+export const toldSoFar = (rows: Talk[], about: string | null | undefined): string => JSON.stringify([about ?? "", ...rows.map((r) => r.answer)]);
 
 type Check = RecordOf<"mood_checks">;
+/** Where hard words belong that he wrote before the first question. */
+export const OPEN_PAGE = "about";
 /** Hard words from the talk that wait for "from the past" or "now". Only on their own day: later it does not ask. */
 export function setAside(checks: Check[], rows: Talk[], now: Date, timeZone: string): Check[] {
   const day = eveningDate(now, timeZone);
   return checks.filter((c) => {
-    const n = c.is_private ? c.review?.talk : undefined;
-    if (n === undefined || eveningDate(new Date(c.created_at), timeZone) !== day) return false;
-    return n === 0 || rows.some((r) => r.kind === "first" && r.n === n && r.answer === null);
+    const id = c.is_private ? c.review?.talk : undefined;
+    if (!id || eveningDate(new Date(c.created_at), timeZone) !== day) return false;
+    return id === OPEN_PAGE || rows.some((r) => r.id === id && !r.answer);
   });
 }
 
