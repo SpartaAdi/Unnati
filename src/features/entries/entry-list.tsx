@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { NoteForm } from "@/features/notes/note-form";
 import { useWrite } from "@/features/write/write-provider";
+import { isPage, latestFirst } from "@/lib/coach/journal";
 import { goodReply, toughReply } from "@/lib/coach/replies";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { dateLabel, type LocalDate, timeLabel } from "@/lib/day";
@@ -42,14 +43,15 @@ export function EntryList({
         ...c,
         label: c.emotion ?? (c.side === "good" ? "Good" : "Tough"),
         good: false,
+        page: isPage(c),
         line: worked?.worked ?? (under && `Under it: ${under}`),
-        win: !!worked?.win && c.source !== "activity" && !wins.some((w) => w.situation_id === c.id),
+        win: !!worked?.win && c.source !== "activity" && !isPage(c) && !wins.some((w) => w.situation_id === c.id),
       };
     }),
-    ...goodThings.map((g) => ({ ...g, side: "good" as const, label: "One good thing", good: true, line: null, win: false })),
+    ...goodThings.map((g) => ({ ...g, side: "good" as const, label: "One good thing", good: true, page: false, line: null, win: false })),
   ]
     .filter((e) => (ids ? ids.includes(e.id) : e.local_date === date))
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    .sort(latestFirst);
 
   return (
     <>
@@ -74,7 +76,7 @@ export function EntryList({
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="min-w-0 font-semibold wrap-anywhere">{entry.label}</span>
                       <span className="shrink-0 text-[15px] text-muted">
-                        {ids ? dateLabel(entry.local_date) : timeLabel(new Date(entry.created_at), timeZone)}
+                        {ids ? dateLabel(entry.local_date) : entry.page ? "From my journal" : timeLabel(new Date(entry.created_at), timeZone)}
                       </span>
                     </span>
                     {entry.note && (

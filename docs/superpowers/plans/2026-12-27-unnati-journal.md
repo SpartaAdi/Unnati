@@ -28,13 +28,13 @@
 **Files:** create `src/lib/coach/journal.ts`, `supabase/migrations/20261227163000_journal.sql`, `tests/unit/coach/journal.test.ts`. Change `records.ts` (`source`), `week.ts`, `progress.ts`, `drives.ts`, `export.ts`, `use-card.ts`, `today-screen.tsx`, `entry-list.tsx`, `tests/db/core.test.ts`.
 
 **Produces:**
-- `isPage(c)`, `timed(checks)`: all but pages. `newestFirst(a, b)`: by day, then by the moment.
+- `isPage(c)`, `timed(checks)`: all but pages. `latestFirst(a, b)`: by day, then by the moment.
 - `isOldPage(c, now, zone)`: from before yesterday, counted from `eveningDate(now)`.
 - `already(checks, text)`: the entry with exactly these words, or undefined.
 - `pageDay(date, today)`: "Friday 18 December", with the year when it is another one.
 
 - [ ] Tests first: the database takes `journal` and still refuses other words. Five hard pages make no "When it gets hard", no better reminder time and no part of the day in "What drives me". They do count in `topPatterns`, `weeks`, `lastDays`, `activeDays`. My copy says "from my journal" instead of a time.
-- [ ] `timed` in `hardTimes`, `betterTime`, `drivers` (`part`) and the sky. `newestFirst` in `drivers`.
+- [ ] `timed` in `hardTimes`, `betterTime`, `drivers` (`part`) and the sky. `latestFirst` in `drivers`.
 - [ ] `use-card.ts`: a page is no `goodChecks`, and one pasted after `done_at` does not change that day's card.
 - [ ] `entry-list.tsx`: "From my journal" in the place of the time, no "Keep it as a win".
 

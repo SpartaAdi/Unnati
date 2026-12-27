@@ -154,7 +154,7 @@ describe("limits", () => {
   });
   it.each([
     ["mood_checks", "side", ["good", "tough"]],
-    ["mood_checks", "source", ["check", "evening"]],
+    ["mood_checks", "source", ["check", "evening", "activity", "journal"]],
     ["situations", "ownership", ["mine", "partly", "not_mine"]],
     ["situations", "choice", ["say", "do", "let_go"]],
     ["situations", "status", ["open", "closed"]],

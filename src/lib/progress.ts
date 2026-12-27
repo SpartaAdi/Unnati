@@ -2,6 +2,7 @@
  * What he can see of his own way: points, days, the EQ score and the hours that are hard.
  * All of it is counted from what he saved. Nothing is stored, private entries never count, and no feeling earns more than another.
  */
+import { timed } from "./coach/journal";
 import { moments } from "./coach/tally";
 import { addDays, type LocalDate, localDate, type Part, partOfDay, weekday } from "./day";
 import type { RecordOf, TableName } from "./records";
@@ -146,7 +147,7 @@ const LEAST_HARD = 5;
 /** When the hard moments of the last 30 days came. */
 export function hardTimes(checks: RecordOf<"mood_checks">[], today: LocalDate, timeZone: string): HardTimes | null {
   const from = addDays(today, -HARD_DAYS);
-  const lately = moments(open(checks)).filter((c) => c.side && c.local_date <= today && c.local_date > from);
+  const lately = timed(moments(open(checks))).filter((c) => c.side && c.local_date <= today && c.local_date > from);
   const tough = lately.filter((c) => c.side === "tough");
   if (tough.length < LEAST_HARD) return null;
   const cells = Object.fromEntries(PARTS.map((part) => [part, WEEK.map(() => 0)])) as HardTimes["cells"];

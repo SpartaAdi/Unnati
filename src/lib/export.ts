@@ -3,6 +3,7 @@ import { ACTIVITIES, isActivity, lineOf } from "./coach/activities";
 import { FACTS } from "./coach/areas";
 import { confirmed } from "./coach/drives";
 import { linesOf, PART_KEYS, PARTS } from "./coach/facts";
+import { isPage } from "./coach/journal";
 import { CHOICES, isPattern, PLAYBOOK } from "./coach/playbook";
 import { PRACTICES } from "./coach/practices";
 import { PILLAR_KEYS, PILLARS } from "./coach/sprint";
@@ -29,7 +30,7 @@ const meeting = (s: RecordOf<"situations">) =>
   [`- Before a meeting, I feared: ${under(s.feared!)}`, ...went(s)].filter(Boolean).join("\n");
 
 function entry(c: RecordOf<"mood_checks">, saved: Saved, timeZone: string): string {
-  const time = timeLabel(new Date(c.created_at), timeZone);
+  const time = isPage(c) ? "from my journal" : timeLabel(new Date(c.created_at), timeZone);
   const { pattern, place } = c.review ?? {};
   const head = c.is_private
     ? [time, "private"]

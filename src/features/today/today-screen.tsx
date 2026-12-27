@@ -8,6 +8,7 @@ import { SideButtons } from "@/components/ui/side-buttons";
 import { EntryList } from "@/features/entries/entry-list";
 import { TalkToSomeone } from "@/features/help/help-provider";
 import { useWrite } from "@/features/write/write-provider";
+import { timed } from "@/lib/coach/journal";
 import { coachingPaused } from "@/lib/coach/safety";
 import { useCovered } from "@/lib/cover";
 import { useRecords, useSettings } from "@/lib/data-provider";
@@ -66,7 +67,7 @@ export function TodayScreen() {
   const today = now && localDate(now, timeZone);
 
   const marks = (day: string): Mark[] =>
-    checks
+    timed(checks)
       .filter((c) => c.local_date === day && c.side)
       .map((c) => ({ minute: localMinutes(new Date(c.created_at), timeZone), side: c.side! }));
 

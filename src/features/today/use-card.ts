@@ -5,6 +5,7 @@ import { type TodoNow, todoNow } from "@/lib/coach/activities";
 import { STEPS } from "@/lib/coach/playbook";
 import { type Practice, practiceFor } from "@/lib/coach/practices";
 import { confirmed, usable } from "@/lib/coach/drives";
+import { isPage, timed } from "@/lib/coach/journal";
 import { byEvening } from "@/lib/coach/material";
 import { toughReply } from "@/lib/coach/replies";
 import { basedOn } from "@/lib/coach/timeline";
@@ -35,7 +36,7 @@ export function useCard(date: LocalDate): {
   todo: TodoNow;
 } {
   const { timeZone } = useSettings();
-  const checks = useRecords("mood_checks");
+  const every = useRecords("mood_checks");
   const situations = useRecords("situations");
   const wins = useRecords("wins");
   const goodThings = useRecords("good_things");
@@ -44,10 +45,15 @@ export function useCard(date: LocalDate): {
   const profiles = useRecords("profiles");
   const activities = useRecords("activities");
   const saved = cards.find((c) => c.local_date === date);
+  // Once he is done with the card, a page about an earlier day changes only the next one.
+  const checks = every.filter(
+    (c) => !(saved?.done_at && isPage(c) && c.local_date < date && Date.parse(c.created_at) > Date.parse(saved.done_at)),
+  );
   const putDay = usePutDay();
 
   // What he wrote to feel better can be about something bad, also when it did.
-  const goodChecks = moments(checks).filter((c) => c.side === "good" && c.note && !c.is_private && !c.review?.pattern);
+  // A page is about a whole day, so its first lines can be about anything.
+  const goodChecks = timed(moments(checks)).filter((c) => c.side === "good" && c.note && !c.is_private && !c.review?.pattern);
   const text = tomorrow({
     checks,
     situations,

@@ -6,6 +6,7 @@ import { addDays, type LocalDate, localDate, type Part, partOfDay } from "../day
 import type { RecordOf } from "../records";
 import type { FoundDrive } from "./asks";
 import { staysHere } from "./digest";
+import { latestFirst, timed } from "./journal";
 import { isPattern, type Pattern, type Place, PLAYBOOK } from "./playbook";
 import { moments } from "./tally";
 
@@ -84,7 +85,7 @@ export function drivers(
   }
   return [...found]
     .map(([pattern, all]) => {
-      const newest = all.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+      const newest = all.sort(latestFirst);
       const hard = newest.filter((c) => c.side === "tough");
       const entries = hard.map((c) => c.id);
       const mine = situations.filter((s) => entries.includes(s.mood_check_id ?? ""));
@@ -93,7 +94,7 @@ export function drivers(
         pattern,
         times: hard.length,
         place: mostOf(hard.map((c) => c.review?.place)),
-        part: mostOf(hard.map((c) => partOfDay(new Date(c.created_at), timeZone))),
+        part: mostOf(timed(hard).map((c) => partOfDay(new Date(c.created_at), timeZone))),
         hours: middle(mine.filter(isClosed).map(hoursOf)),
         entries,
         proof: {
