@@ -2,25 +2,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { digestLines } from "@/lib/coach/digest";
 import { KINDS } from "@/lib/coach/asks";
 import { ANSWERS, ASKS } from "./coach/ask-samples";
-
-const URL_ = "https://project.example";
-const b64 = (data: object | ArrayBuffer) =>
-  Buffer.from(data instanceof ArrayBuffer ? new Uint8Array(data) : JSON.stringify(data)).toString("base64url");
-const makeKeys = () => crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
-let keys: CryptoKeyPair;
-let jwk: JsonWebKey;
-
-async function token(claims: object = {}, signer = keys) {
-  const body = `${b64({ alg: "ES256", typ: "JWT", kid: "k1" })}.${b64({
-    sub: "a-person",
-    role: "authenticated",
-    aud: "authenticated",
-    exp: Math.floor(Date.now() / 1000) + 600,
-    ...claims,
-  })}`;
-  const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, signer.privateKey, Buffer.from(body));
-  return `${body}.${b64(signature)}`;
-}
+import { b64, keysOf, makeKeys, ready, token, URL_ } from "./signed";
 
 const answer = (value: unknown) =>
   Response.json({
@@ -29,10 +11,7 @@ const answer = (value: unknown) =>
   });
 let google: ReturnType<typeof vi.fn<(init: RequestInit) => Promise<Response> | Response>>;
 
-beforeAll(async () => {
-  keys = await makeKeys();
-  jwk = { ...(await crypto.subtle.exportKey("jwk", keys.publicKey)), alg: "ES256", use: "sig", kid: "k1" } as JsonWebKey;
-});
+beforeAll(ready);
 beforeEach(() => {
   vi.stubEnv("GEMINI_API_KEY", "test-key");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", URL_);
@@ -40,7 +19,7 @@ beforeEach(() => {
   google = vi.fn(() => answer(ANSWERS.tough));
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = String(input instanceof Request ? input.url : input);
-    if (url === `${URL_}/auth/v1/.well-known/jwks.json`) return Response.json({ keys: [jwk] });
+    if (url === `${URL_}/auth/v1/.well-known/jwks.json`) return keysOf();
     if (url === "https://generativelanguage.googleapis.com/v1beta/interactions") return google(init);
     return Response.json({ message: "no" }, { status: 401 });
   });
