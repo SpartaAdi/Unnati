@@ -41,7 +41,20 @@ describe("a request", () => {
     expect(readAsk({ ...own, feeling: "a".repeat(61) })).toBeNull();
   });
 
+  it("goes with a page from his journal, however old, and with a mark on one that is new", () => {
+    const line = (when: string, more = {}) => ({ ...ASKS.evening.lines[1], when, ...more });
+    const lines = [line("today, journal"), line("yesterday, journal"), line("40 days ago, journal", { fresh: true }), line("9999 days ago, journal")];
+    const evening = { ...ASKS.evening, lines };
+    expect(readAsk(copy(evening))).toEqual(evening);
+    const reply = { ...ASKS.tough, when: "yesterday, journal" };
+    expect(readAsk(copy(reply))).toEqual(reply);
+  });
+
   const broken: [string, unknown][] = [
+    ["a page of no day", { ...ASKS.evening, lines: [{ ...ASKS.evening.lines[1], when: "0 days ago, journal" }] }],
+    ["an entry from 40 days ago", { ...ASKS.evening, lines: [{ ...ASKS.evening.lines[1], when: "40 days ago, night" }] }],
+    ["a mark that says more", { ...ASKS.evening, lines: [{ ...ASKS.evening.lines[1], fresh: "x" }] }],
+    ["a page with its date", { ...ASKS.tough, when: "2026-12-21" }],
     ["nothing", null],
     ["a kind it does not know", { ...ASKS.tough, kind: "chat" }],
     ["one field too many", { ...ASKS.tough, email: "x" }],

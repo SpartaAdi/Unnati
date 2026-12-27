@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readAsk } from "@/lib/coach/asks";
-import { eveningAsk, eveningRead, goodAsk, type Material, maySend, speedAsk, stillThere, toughAsk, weekAsk } from "@/lib/coach/material";
+import { eveningAsk, eveningRead, goodAsk, type Material, maySend, profileAsk, speedAsk, stillThere, toughAsk, weekAsk } from "@/lib/coach/material";
 import { check, did, situation } from "./make";
 
 const DAY = "2026-12-21";
@@ -164,6 +164,82 @@ describe("the evening and the week", () => {
     expect(eveningRead(all({ checks: [morning, late, early] }), DAY)).toEqual(made.read);
     // The next evening it is a day old, not today's.
     expect(eveningAsk(all({ checks: [late, early] }), "2026-12-22")!.ask.lines.map((l) => l.when)).toEqual(["today, morning", "yesterday, night"]);
+  });
+  describe("with a page from his journal", () => {
+    /** Pasted at 9 in the evening of `pasted`. */
+    const page = (day: string, pasted = DAY, more: Parameters<typeof check>[0] = {}, about = {}) =>
+      at(pasted, "21:00", `Page of ${day}`, { local_date: day, source: "journal", ...more }, about);
+    const texts = (made: { ask: { lines?: { text: string }[] } } | null) => made?.ask.lines?.map((l) => l.text);
+
+    it("say how long ago its day was, and no part of the day", () => {
+      const checks = [morning, page(DAY), page("2026-12-20"), page("2026-12-18"), before];
+      const made = eveningAsk(all({ checks }), DAY)!;
+      expect(made.ask.lines.map((l) => [l.when, l.text])).toEqual([
+        ["today, journal", "Page of 2026-12-21"],
+        ["today, morning", "First"],
+        ["yesterday, journal", "Page of 2026-12-20"],
+        ["yesterday, afternoon", "Third"],
+        ["3 days ago, journal", "Page of 2026-12-18"],
+      ]);
+      expect(readAsk(JSON.parse(JSON.stringify(made.ask)))).toEqual(made.ask);
+    });
+    it("leave its day alone when he pastes it at night", () => {
+      const late = page("2026-12-20", DAY, { created_at: "2026-12-21T20:00:00.000Z" }); // 1:30 am on the 22nd
+      expect(eveningAsk(all({ checks: [late] }), DAY)!.ask.lines[0].when).toBe("yesterday, journal");
+    });
+    it("bring it for two weeks from the day he pasted it, however old its day is", () => {
+      const old = page("2025-03-02");
+      const on = (date: string) => texts(eveningAsk(all({ checks: [old] }), date));
+      expect(on(DAY)).toEqual([old.note]);
+      expect(on("2027-01-03")).toEqual([old.note]);
+      expect(on("2027-01-04")).toBeUndefined();
+      const [line] = eveningAsk(all({ checks: [old] }), DAY)!.ask.lines;
+      expect(line.when).toBe("659 days ago, journal");
+      expect(eveningAsk(all({ checks: [page("1995-01-01")] }), DAY)!.ask.lines[0].when).toBe("9999 days ago, journal");
+      for (const made of [speedAsk(all({ checks: [old] }), DAY), profileAsk(all({ checks: [old] }), DAY)]) {
+        expect(texts(made)).toEqual([old.note]);
+        expect(readAsk(JSON.parse(JSON.stringify(made!.ask)))).toEqual(made!.ask);
+      }
+    });
+    it("make this morning's card anew for yesterday's page, not for an older one", () => {
+      const pasted = (day: string) => page(day, "2026-12-22", { created_at: "2026-12-22T03:00:00.000Z" });
+      expect(eveningRead(all({ checks: [morning] }), DAY)).toEqual([morning.id]);
+      const [last, older] = [pasted(DAY), pasted("2026-12-19")];
+      expect(eveningRead(all({ checks: [morning, last, older] }), DAY)).toEqual([last.id, morning.id]);
+      expect(eveningRead(all({ checks: [morning, last, older] }), "2026-12-22")).toEqual([last.id, morning.id, older.id]);
+    });
+    it("mark an older one until an evening has read it", () => {
+      const checks = [page(DAY), page("2026-12-19"), page("2026-11-02")];
+      const fresh = (cards: object[], date = DAY) => eveningAsk(all({ checks, cards: cards as Material["cards"] }), date)!.ask.lines.map((l) => l.fresh);
+      expect(fresh([])).toEqual([undefined, true, true]);
+      const card = (day: string, ...read: string[]) => ({ local_date: day, practice: null, practice_done: null, coach: { read } });
+      expect(fresh([card(DAY, checks[1].id)])).toEqual([undefined, undefined, true]);
+      // The card for tomorrow is the one being made: a second look must see the same.
+      expect(fresh([card("2026-12-22", ...checks.map((c) => c.id))])).toEqual([undefined, true, true]);
+      expect(fresh([card("2026-12-22", ...checks.map((c) => c.id))], "2026-12-22")).toEqual([undefined, undefined, undefined]);
+    });
+    it("find room for the last two days first, then for what is new, then for the rest", () => {
+      const long = (c: ReturnType<typeof check>) => ({ ...c, note: `${c.note} ${"word ".repeat(2_990)}`.trim() });
+      const rest = Array.from({ length: 8 }, (_, i) => long(at(`2026-12-${19 - i}`, "10:00", `Rest ${i}`)));
+      const [now, old] = [long(morning), long(page("2026-11-02"))];
+      const { read } = eveningAsk(all({ checks: [...rest, old, now] }), DAY)!;
+      expect(read).toEqual([now.id, ...rest.slice(0, 6).map((c) => c.id), old.id]);
+    });
+    it("look back on a week by its day, also when he pasted it on Monday", () => {
+      const checks = [page("2026-12-19", DAY), page("2026-11-02", "2026-12-19"), before];
+      const made = weekAsk(all({ checks }), "2026-12-20")!;
+      expect(made.ask.lines.map((l) => l.when)).toEqual(["today, afternoon", "yesterday, journal"]);
+    });
+    it("never bring one that stays here", () => {
+      expect(eveningAsk(all({ checks: [page(DAY, DAY, {}, { kept: true }), page("2026-11-02", DAY, { is_private: true })] }), DAY)).toBeNull();
+    });
+    it("say so in the reply to it, and only there", () => {
+      const own = page("2026-12-20");
+      const made = toughAsk(own, all({ checks: [own, morning] }), DAY)!;
+      expect(made.ask.when).toBe("yesterday, journal");
+      expect(readAsk(JSON.parse(JSON.stringify(made.ask)))).toEqual(made.ask);
+      expect(toughAsk(morning, all({ checks: [own, morning] }), DAY)!.ask).not.toHaveProperty("when");
+    });
   });
   it("carry how it went, but only with an entry that goes", () => {
     const situations = [

@@ -30,7 +30,7 @@ export interface Feared {
   went: string | null;
 }
 export interface Line {
-  /** "today, morning", "3 days ago, night". Never a date. */
+  /** "today, morning", "3 days ago, night", "40 days ago, journal". Never a date. */
   when: string;
   side: Side;
   feeling: string | null;
@@ -39,6 +39,8 @@ export interface Line {
   feared?: string;
   /** "How did it go?" */
   went?: string;
+  /** A page from his journal about an earlier day, which no evening has read yet. */
+  fresh?: true;
 }
 export interface Thought {
   pattern: Pattern;
@@ -73,6 +75,8 @@ interface Setup {
   told: Told[];
 }
 interface Entry {
+  /** Only for a page from his journal: "yesterday, journal". */
+  when?: string;
   text: string;
   feeling: string | null;
   pattern: Pattern | null;
@@ -222,7 +226,9 @@ const has = (v: unknown, fields: Record<string, (item: unknown) => boolean>): v 
 /** His own words, or the app's. Only danger is refused: that is for a person, not for an AI. */
 const isText = (most: number) => (v: unknown) =>
   typeof v === "string" && v.trim() !== "" && [...v].length <= most && !soundsUnsafe(v);
-const WHEN = /^(?:today|yesterday|(?:[2-9]|[12]\d|30) days ago), (?:morning|afternoon|evening|night)$/;
+/** Only a page from his journal can be about a day of long ago, and it says no part of the day. */
+const WHEN = /^(?:(?:today|yesterday|(?:[2-9]|[12]\d|30) days ago), (?:morning|afternoon|evening|night)|(?:today|yesterday|(?:[2-9]|[1-9]\d{1,3}) days ago), journal)$/;
+const PAGE = /, journal$/;
 /** A whole entry, also from an older copy of the app, whose placeholders are longer than the names. */
 const ENTRY = 40_000;
 const isWhen = (v: unknown) => typeof v === "string" && WHEN.test(v);
@@ -272,7 +278,7 @@ const isLine = (more: Record<string, (item: unknown) => boolean> = {}) => (v: un
   hasSome(
     v,
     { ...more, when: isWhen, side: (s) => s === "good" || s === "tough", feeling: orNull(isFelt), text: isText(ENTRY) },
-    { feared: isText(ENTRY), went: isText(ENTRY) },
+    { feared: isText(ENTRY), went: isText(ENTRY), fresh: (f) => f === true },
   );
 const isOne = (kind: Kind) => (v: unknown) => v === kind;
 
@@ -299,7 +305,8 @@ export function readAsk(value: unknown): Ask | null {
   const knows = isRow(value) && Object.hasOwn(value, "known");
   const plan = knows ? { ...setup, ...speed, told: (t: unknown) => isList(t, 0, 0, isTold) } : setup;
   const fields = { question: setup, plan, tough: entry, good: entry, evening: days, week, speed, talk, profile: speed }[kind];
-  return has(value, { kind: isOne(kind), ...fields }) ? (value as unknown as Ask) : null;
+  const isPageDay = (w: unknown) => isWhen(w) && PAGE.test(w as string);
+  return hasSome(value, { kind: isOne(kind), ...fields }, fields === entry ? { when: isPageDay } : {}) ? (value as unknown as Ask) : null;
 }
 
 /** Every text in a request as he wrote it, to look a word up in. In JSON a new line is a letter, right before his word. */

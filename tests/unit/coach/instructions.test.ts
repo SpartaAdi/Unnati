@@ -15,6 +15,29 @@ it("keeps the last two days apart from the two weeks before", () => {
   expect([near, at[0], at[1], far, at[2], at[3]]).toEqual([near, at[0], at[1], far, at[2], at[3]].toSorted((a, b) => a - b));
 });
 
+it("knows a page from his journal, and keeps an old one out of tomorrow", () => {
+  const input = evening(
+    line("yesterday, journal", "One"),
+    line("3 days ago, night", "Two"),
+    { ...line("40 days ago, journal", "Three"), fresh: true },
+    line("41 days ago, journal", "Four"),
+  );
+  expect(input).toContain("Entry 1. yesterday, a page from their journal about the whole day. tough");
+  const at = ["These decide", "One", "New pages from their journal", "Entry 3. 40 days ago, a page from", "Three", "Earlier. Background only", "Two", "Four"].map((t) => input.indexOf(t));
+  expect(at).toEqual(at.toSorted((a, b) => a - b));
+  expect(Math.min(...at)).toBeGreaterThanOrEqual(0);
+  expect(evening(line("today, night", "One"))).not.toContain("journal");
+  expect(instructionsFor(ASKS.evening)).toMatch(/an entry from today or a new page from their journal/);
+  // Nothing from the last two days: still no advice from a page of last month.
+  expect(evening({ ...line("40 days ago, journal", "Three"), fresh: true })).toContain("Nothing from today and yesterday");
+});
+
+it("answers a page for the whole day, not its first line", () => {
+  expect(inputFor({ ...ASKS.tough, when: "yesterday, journal" })).toContain("It is a page from their journal about the whole of yesterday. Answer what weighs most in it.");
+  expect(inputFor({ ...ASKS.good, when: "today, journal" })).toContain("about the whole of today");
+  expect(inputFor(ASKS.tough)).not.toContain("journal");
+});
+
 it("says so when there is nothing from the last two days, or nothing before", () => {
   expect(evening(line("3 days ago, night", "Three"))).toContain("Nothing from today and yesterday");
   expect(evening(line("today, night", "One"))).not.toContain("Earlier. Background only");

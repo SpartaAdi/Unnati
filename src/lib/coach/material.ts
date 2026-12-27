@@ -8,6 +8,7 @@ import { areas } from "./areas";
 import { digest, isFelt, staysHere } from "./digest";
 import { confirmed, drivers, type Origin, refused } from "./drives";
 import { notMe, sendable } from "./facts";
+import { isPage, latestFirst } from "./journal";
 import { isPattern, type Pattern, type Side } from "./playbook";
 import { isPractice } from "./practices";
 import { pastOf, read } from "./read";
@@ -167,6 +168,7 @@ function entryAsk<K extends "tough" | "good">(kind: K, entry: Check, all: Materi
   const guess = read(entry.note, { felt: entry.side, past: pastOf(all.checks, entry.id) }).feeling;
   const ask = {
     kind,
+    ...(isPage(entry) && { when: when(entry, date, all.timeZone) }),
     text: entry.note,
     // Only what he named himself. The AI would keep to the app's guess as if it were his.
     feeling: entry.emotion !== guess ? felt(entry.emotion) : null,
@@ -184,23 +186,37 @@ export function exampleAsk({ side, text }: { side: Side; text: string }): AskOf<
   return { kind: side, text, feeling: null, pattern: read(text, { felt: side, past: [] }).pattern, known: known(nothing, "2026-01-01") };
 }
 
-/** "today, morning". Never a date or a clock time. */
-function when(entry: Pick<Check, "local_date" | "created_at">, date: LocalDate, timeZone: string): string {
-  const days = Math.max(0, Math.round((Date.parse(date) - Date.parse(entry.local_date)) / 86_400_000));
-  const part = partOfDay(new Date(entry.created_at), timeZone);
+/** "today, morning", or "40 days ago, journal". Never a date or a clock time. */
+function when(entry: Pick<Check, "local_date" | "created_at"> & Partial<Pick<Check, "source">>, date: LocalDate, timeZone: string): string {
+  const days = Math.min(9_999, Math.max(0, Math.round((Date.parse(date) - Date.parse(entry.local_date)) / 86_400_000)));
+  const part = entry.source === "journal" ? "journal" : partOfDay(new Date(entry.created_at), timeZone);
   return `${days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}, ${part}`;
 }
 
-/** The newest entries that may go and fit, whole ones only. */
-function linesOf(all: Material, date: LocalDate, days: number, room = ROOM): { lines: (Line & { about: Pattern | null })[]; read: string[] } {
-  const from = addDays(date, 1 - days);
-  const lines: (Line & { about: Pattern | null })[] = [];
-  const read: string[] = [];
+/**
+ * Whether it is one of the last days. A page from his journal is, from the day he pasted it, however old its own day
+ * is. In the morning only the page of the evening before comes in late: an older one waits for the next evening.
+ */
+function isLately(entry: Check, from: LocalDate, date: LocalDate, timeZone: string): boolean {
+  if (entry.local_date > date) return false;
+  if (!isPage(entry) || entry.local_date === date) return entry.local_date >= from;
+  const pasted = eveningDate(new Date(entry.created_at), timeZone);
+  return pasted >= from && pasted <= date;
+}
+
+/**
+ * The entries that may go and fit, whole ones only, the newest first. When there is no room for all: the last two
+ * days, then what no evening has read yet, then the newest.
+ */
+function linesOf(all: Material, date: LocalDate, isIn: (entry: Check) => boolean, room = ROOM): { lines: (Line & { about: Pattern | null })[]; read: string[] } {
+  const near = addDays(date, -1);
+  const had = new Set(all.cards.filter((c) => c.local_date <= date).flatMap((c) => c.coach?.read ?? []));
+  const isFresh = (c: Check) => isPage(c) && c.local_date < near && !had.has(c.id);
+  const rank = (c: Check) => (c.local_date >= near ? 0 : isFresh(c) ? 1 : 2);
+  const found: { entry: Check; line: Line & { about: Pattern | null } }[] = [];
   let left = room;
-  const newest = all.checks
-    .filter((c) => c.local_date >= from && c.local_date <= date)
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-  for (const entry of all.reads ? newest : []) {
+  const inTurn = all.checks.filter(isIn).sort((a, b) => rank(a) - rank(b) || latestFirst(a, b));
+  for (const entry of all.reads ? inTurn : []) {
     if (!maySend(entry) || !entry.side) continue;
     const mine = all.situations.filter((s) => s.mood_check_id === entry.id && !s.is_private);
     // Both from the same one: a fear never stands next to how something else went.
@@ -214,6 +230,7 @@ function linesOf(all: Material, date: LocalDate, days: number, room = ROOM): { l
       text: entry.note,
       ...(feared && { feared }),
       ...(went && { went }),
+      ...(isFresh(entry) && { fresh: true as const }),
       // What he wrote to feel better is read, but it is not one more of these.
       about: isPattern(pattern) && entry.source !== "activity" ? pattern : null,
     };
@@ -221,26 +238,29 @@ function linesOf(all: Material, date: LocalDate, days: number, room = ROOM): { l
     // One long evening must not hide the days before it.
     if (length > left) continue;
     left -= length;
-    lines.push(line);
-    read.push(entry.id);
+    found.push({ entry, line });
   }
-  return { lines, read };
+  found.sort((a, b) => latestFirst(a.entry, b.entry));
+  return { lines: found.map((f) => f.line), read: found.map((f) => f.entry.id) };
 }
+const lately = (all: Material, date: LocalDate, days: number) =>
+  linesOf(all, date, (c) => isLately(c, addDays(date, 1 - days), date, all.timeZone));
 
 /** For the advice, a night belongs to the evening before it: what he writes at 1 am is his newest word, not tomorrow's. */
 export const byEvening = (checks: Check[], timeZone: string): Check[] =>
   checks.map((c) => {
+    if (isPage(c)) return c;
     const at = new Date(c.created_at);
     return localDate(at, timeZone) === c.local_date ? { ...c, local_date: eveningDate(at, timeZone) } : c;
   });
 const evenings = (all: Material): Material => ({ ...all, checks: byEvening(all.checks, all.timeZone) });
 
 /** The entries that the advice for the day after `date` goes by. */
-export const eveningRead = (all: Material, date: LocalDate): string[] => linesOf(evenings(all), date, WINDOW).read;
+export const eveningRead = (all: Material, date: LocalDate): string[] => lately(evenings(all), date, WINDOW).read;
 
 export function eveningAsk(saved: Material, date: LocalDate): Made<"evening"> | null {
   const all = evenings(saved);
-  const { lines, read } = linesOf(all, date, WINDOW);
+  const { lines, read } = lately(all, date, WINDOW);
   if (!lines.length) return null;
   // Such a request is made anew right before it goes, so only there can such a text not be outdated.
   const noticed = noticedIn(all, date);
@@ -250,7 +270,7 @@ export function eveningAsk(saved: Material, date: LocalDate): Made<"evening"> | 
 /** Everything at once: his last days and all that is known, and whether there are words of his in it. */
 function everything(saved: Material, date: LocalDate, days: number) {
   const all = evenings(saved);
-  const { lines, read } = linesOf(all, date, days);
+  const { lines, read } = lately(all, date, days);
   const knows = { ...known(all, date), noticed: noticedIn(all, date) };
   return {
     parts: { lines: lines.map(({ about: _, ...line }) => line), known: knows },
@@ -294,7 +314,8 @@ export function weekAsk(all: Material, sunday: LocalDate): Made<"week"> | null {
       return told ? [{ id: p.id, told }] : [];
     })
     .slice(0, MOST_TOLD);
-  const { lines, read } = linesOf(all, sunday, 30, ROOM - answers.reduce((n, a) => n + a.told.answer.length, 0));
+  const isIn = (c: Check) => c.local_date >= addDays(sunday, -29) && c.local_date <= sunday;
+  const { lines, read } = linesOf(all, sunday, isIn, ROOM - answers.reduce((n, a) => n + a.told.answer.length, 0));
   if (!lines.length) return null;
   const his = confirmed(all.profiles).map((d) => d.pattern);
   const enough = (pattern: Pattern) => lines.filter((l) => l.side === "tough" && l.about === pattern).length >= LEAST;

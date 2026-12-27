@@ -116,7 +116,7 @@ how: how to catch it early and steady it, in one sentence. At most 110 character
 practice: one for tomorrow. If the last one was not done, a smaller one or the same again is fine.
 note: one or two sentences about how they are changing: what is moving in the right direction, or what to look after. At most 200 characters.
 ${todo("for tomorrow, of another kind than the practice")}
-grow: new lines for their profile, at most three, and most evenings none. Only when an entry from today shows something about them that the profile does not say yet and that will still matter in a month. Nothing they said is not true about them.
+grow: new lines for their profile, at most three, and most evenings none. Only when an entry from today or a new page from their journal shows something about them that the profile does not say yet and that will still matter in a month. Nothing they said is not true about them.
   part: one of the parts, but not "short".
 ${lineFields('in: "entry", n: the number of the entry.')}`,
   week: `Look back over the last 30 days and help them see themselves more clearly. Don't retell single moments.
@@ -223,9 +223,10 @@ const knows = ({ digest, plan, missed, practice, lifted = [], mine, noticed, abo
       : []),
   ].join("\n");
 
+const PAGE = /^(.+), journal$/;
 const entry = (l: Line) =>
   [
-    `${l.when}. ${l.side}${l.feeling ? `, ${l.feeling}` : ""}\n${material(l.text)}`,
+    `${l.when.replace(PAGE, "$1, a page from their journal about the whole day")}. ${l.side}${l.feeling ? `, ${l.feeling}` : ""}\n${material(l.text)}`,
     l.feared && `They feared: ${material(l.feared)}`,
     l.went && `How it went: ${material(l.went)}`,
   ]
@@ -247,18 +248,22 @@ export function inputFor(ask: Ask): string {
     case "tough":
     case "good":
       return [
+        ...(ask.when ? [`It is a page from their journal about the whole of ${ask.when.replace(PAGE, "$1")}. Answer what weighs most in it.`] : []),
         `The entry\n${material(ask.text)}`,
         `They named the feeling: ${ask.feeling ?? "no"}. The app thinks it is about: ${ask.pattern ?? "not sure"}.`,
         knows(ask.known),
       ].join("\n\n");
     case "evening": {
       const isNear = (l: Line) => /^(?:today|yesterday),/.test(l.when);
-      const [near, far] = [ask.lines.filter(isNear), ask.lines.filter((l) => !isNear(l))];
+      const isNew = (l: Line) => !isNear(l) && !!l.fresh;
+      const [near, pages, far] = [ask.lines.filter(isNear), ask.lines.filter(isNew), ask.lines.filter((l) => !isNear(l) && !isNew(l))];
+      const numbered = (l: Line) => `Entry ${ask.lines.indexOf(l) + 1}. ${entry(l)}`;
       return [
         ...(near.length
-          ? ["Today and yesterday. These decide. Newest first", ...near.map((l) => `Entry ${ask.lines.indexOf(l) + 1}. ${entry(l)}`)]
+          ? ["Today and yesterday. These decide. Newest first", ...near.map(numbered)]
           : ["Nothing from today and yesterday. Go by the newest of these"]),
-        ...(near.length && far.length ? ["Earlier. Background only. Newest first"] : []),
+        ...(pages.length ? ["New pages from their journal, about earlier days. You see them for the first time. They can add to the profile, but they don't decide what tomorrow is about", ...pages.map(numbered)] : []),
+        ...((near.length || pages.length) && far.length ? ["Earlier. Background only. Newest first"] : []),
         ...far.map(entry),
         knows(ask.known),
       ].join("\n\n");
