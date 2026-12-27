@@ -1,6 +1,6 @@
 # Unnati knows me
 
-Status: waiting for the owner's approval. Changes the earlier designs where they differ.
+Status: approved by the owner on 27 December 2026, with font C. Changes the earlier designs where they differ.
 
 ## Why
 
@@ -173,10 +173,7 @@ The AI may speak about his past only as far as he wrote about it, never as the c
 
 ## 9. The look
 
-**Font.** Anek goes. Chosen from three on the same page (his choice is still open):
-- **A** Figtree: clear and friendly
-- **B** Nunito: soft and round
-- **C** Literata for headings and for his own sentences, Figtree for the rest. So he sees at a glance what he said and what the app says.
+**Font.** Anek goes. He chose from three on the same page: Literata for headings and for his own sentences, Figtree for the rest. So he sees at a glance what he said and what the app says.
 
 Hindi letters come from Mukta. The font is part of the saved copy, so the first paint stays within 300 ms.
 
