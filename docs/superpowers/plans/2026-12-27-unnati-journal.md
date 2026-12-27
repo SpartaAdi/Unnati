@@ -25,7 +25,7 @@
 
 ### Task 1: The rules and the counting
 
-**Files:** create `src/lib/coach/journal.ts`, `supabase/migrations/20261227163000_journal.sql`, `tests/unit/coach/journal.test.ts`. Change `records.ts` (`source`), `week.ts`, `progress.ts`, `drives.ts`, `export.ts`, `use-card.ts`, `today-screen.tsx`, `entry-list.tsx`, `tests/db/core.test.ts`.
+**Files:** create `src/lib/coach/journal.ts`, `supabase/migrations/20261227180303_journal.sql`, `tests/unit/coach/journal.test.ts`. Change `records.ts` (`source`), `week.ts`, `progress.ts`, `drives.ts`, `export.ts`, `use-card.ts`, `today-screen.tsx`, `entry-list.tsx`, `tests/db/core.test.ts`.
 
 **Produces:**
 - `isPage(c)`, `timed(checks)`: all but pages. `latestFirst(a, b)`: by day, then by the moment.
