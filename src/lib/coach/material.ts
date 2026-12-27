@@ -2,16 +2,18 @@
 import { addDays, eveningDate, type LocalDate, localDate, partOfDay } from "../day";
 import type { Pillar, RecordOf } from "../records";
 import { isMeeting } from "../situations";
-import type { AskOf, Feared, Known, Line, Told } from "./asks";
+import type { AskOf, Feared, Kind, Known, Line, Told } from "./asks";
 import { whatLifts } from "./activities";
 import { areas } from "./areas";
 import { digest, isFelt, staysHere } from "./digest";
-import { confirmed, drivers, refused } from "./drives";
+import { confirmed, drivers, type Origin, refused } from "./drives";
+import { notMe, sendable } from "./facts";
 import { isPattern, type Pattern, type Side } from "./playbook";
 import { isPractice } from "./practices";
 import { pastOf, read } from "./read";
 import { soundsUnsafe } from "./safety";
 import type { Scores } from "./sprint";
+import { told } from "./talk";
 import { WINDOW } from "./tally";
 
 type Check = RecordOf<"mood_checks">;
@@ -24,13 +26,15 @@ export interface Material {
   cards: RecordOf<"daily_cards">[];
   profiles: Profile[];
   activities: RecordOf<"activities">[];
+  talk: RecordOf<"talk">[];
+  facts: RecordOf<"facts">[];
   /** What he told about himself. */
   about: string | null;
   /** False while nobody answers. */
   reads: boolean;
   timeZone: string;
 }
-export interface Made<K extends "tough" | "good" | "evening" | "week" | "speed"> {
+export interface Made<K extends Exclude<Kind, "question">> {
   ask: AskOf<K>;
   /** The entries that go along, in that order, then the rows of his answers. Never sent, but kept with the answer. */
   read: string[];
@@ -50,12 +54,14 @@ function toldIn({ interview }: Profile): Told | null {
   const { question, answer, kept } = interview?.at(-1) ?? {};
   return !kept && question && answer && safe(answer) ? { question, answer } : null;
 }
-type Texts = Pick<Material, "checks" | "profiles" | "reads">;
+type Texts = Pick<Material, "checks" | "profiles" | "talk" | "reads">;
 /** What would go along for this entry, or this row of answers. */
-function textOf(id: string, { checks, profiles, reads }: Texts): string | null {
+function textOf(id: string, { checks, profiles, talk, reads }: Texts): string | null {
   if (!reads) return null;
   const entry = checks.find((c) => c.id === id);
   if (entry) return maySend(entry) ? entry.note : null;
+  const answer = talk.find((t) => t.id === id);
+  if (answer) return told([answer]).list[0]?.answer ?? null;
   const row = profiles.find((p) => p.id === id);
   return (row && toldIn(row)?.answer) ?? null;
 }
@@ -123,9 +129,15 @@ function known(all: Material, date: LocalDate): Known {
     .at(-1);
   const here = new Set(all.checks.filter(staysHere).map((c) => c.id));
   const about = safe(all.about);
+  const { list } = told(all.talk);
+  const lines = sendable(all.facts, (o: Origin) => (o.table === "app_settings" ? !!about : textOf(o.id, all) !== null));
+  const refusals = notMe(all.facts);
   const [scored, fears] = [areasIn(all.profiles.filter((p) => p.local_date <= date)), fearsIn(all, date)];
   return {
     ...(about && { about }),
+    ...(list.length && { told: list }),
+    ...(lines.length && { profile: lines }),
+    ...(refusals.length && { notMe: refusals }),
     ...(scored && { areas: scored }),
     ...(fears.length && { feared: fears }),
     digest: digest({ checks: all.checks, situations: all.situations, sprint: all.sprint, date }),
@@ -161,7 +173,7 @@ export const goodAsk = (entry: Check, all: Material, date: LocalDate) => entryAs
 
 /** The same request for an invented entry, with nothing of his in it. */
 export function exampleAsk({ side, text }: { side: Side; text: string }): AskOf<"tough" | "good"> {
-  const nothing = { checks: [], situations: [], sprint: null, cards: [], profiles: [], activities: [], about: null, reads: true, timeZone: "UTC" };
+  const nothing = { checks: [], situations: [], sprint: null, cards: [], profiles: [], activities: [], talk: [], facts: [], about: null, reads: true, timeZone: "UTC" };
   return { kind: side, text, feeling: null, pattern: read(text, { felt: side, past: [] }).pattern, known: known(nothing, "2026-01-01") };
 }
 
@@ -228,14 +240,39 @@ export function eveningAsk(saved: Material, date: LocalDate): Made<"evening"> | 
   return { ask: { kind: "evening", lines: lines.map(({ about: _, ...line }) => line), known: { ...known(all, date), noticed } }, read };
 }
 
-/** Everything at once: two weeks and all that is known. Null when there is nothing to read yet. */
-export function speedAsk(saved: Material, date: LocalDate): Made<"speed"> | null {
-  if (!saved.reads) return null;
+/** Everything at once: his last days and all that is known, and whether there are words of his in it. */
+function everything(saved: Material, date: LocalDate, days: number) {
   const all = evenings(saved);
-  const { lines, read } = linesOf(all, date, WINDOW);
+  const { lines, read } = linesOf(all, date, days);
   const knows = { ...known(all, date), noticed: noticedIn(all, date) };
-  if (!lines.length && !knows.about && !knows.areas && !knows.plan.length) return null;
-  return { ask: { kind: "speed", lines: lines.map(({ about: _, ...line }) => line), known: knows }, read };
+  return {
+    parts: { lines: lines.map(({ about: _, ...line }) => line), known: knows },
+    read: [...read, ...told(all.talk).read],
+    words: saved.reads && !!(lines.length || knows.about || knows.told),
+  };
+}
+/** Null when there is nothing to read yet. */
+export function speedAsk(saved: Material, date: LocalDate): Made<"speed"> | null {
+  const { parts, read, words } = everything(saved, date, WINDOW);
+  if (!saved.reads || (!words && !parts.known.areas && !parts.known.plan.length)) return null;
+  return { ask: { kind: "speed", ...parts }, read };
+}
+const MONTH = 30;
+/** The next page of the first talk. Null when there is nothing to build on: then the app asks its own. */
+export function talkAsk(saved: Material, date: LocalDate, left: number): Made<"talk"> | null {
+  const { parts, read, words } = everything(saved, date, MONTH);
+  const skipped = saved.talk.flatMap((t) => (t.answer === "" && safe(t.question) ? [t.question!] : [])).slice(-20);
+  return words ? { ask: { kind: "talk", ...parts, skipped, left }, read } : null;
+}
+/** New lines for his profile. */
+export function profileAsk(saved: Material, date: LocalDate): Made<"profile"> | null {
+  const { parts, read, words } = everything(saved, date, MONTH);
+  return words ? { ask: { kind: "profile", ...parts }, read } : null;
+}
+/** A plan for 30 days, from all of it. */
+export function planAsk(saved: Material, date: LocalDate, scores: Scores): Made<"plan"> | null {
+  const { parts, read, words } = everything(saved, date, MONTH);
+  return words ? { ask: { kind: "plan", scores, told: [], ...parts }, read } : null;
 }
 
 const LEAST = 3;

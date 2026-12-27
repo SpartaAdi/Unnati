@@ -49,7 +49,7 @@ describe("a hard moment he wrote about once more stays one", () => {
     expect(drivers({ checks, situations: [], timeZone: ZONE }, DAY)).toEqual([]);
     const three = [...checks, hard(addDays(DAY, -3))];
     expect(drivers({ checks: three, situations: [], timeZone: ZONE }, DAY)).toMatchObject([{ times: 3, proof: { calm: [] } }]);
-    const all = { checks: three, situations: [], sprint: null, cards: [], profiles: [], activities: [], about: null, reads: true, timeZone: ZONE } as Material;
+    const all = { checks: three, situations: [], sprint: null, cards: [], profiles: [], activities: [], talk: [], facts: [], about: null, reads: true, timeZone: ZONE } as Material;
     const asked = weekAsk(all, DAY)!.ask;
     expect(asked.explain).toEqual(["unheard"]);
     // He wrote it, so it is read. It is only not one more of them.

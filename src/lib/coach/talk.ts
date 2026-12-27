@@ -8,8 +8,6 @@ type Talk = RecordOf<"talk">;
 /** What he is told to expect. */
 export const ABOUT = 10;
 export const MOST_QUESTIONS = 12;
-/** On one page. */
-export const MOST_AT_ONCE = 3;
 
 export interface TalkNow {
   /** The number of the last question. */

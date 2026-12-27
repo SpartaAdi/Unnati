@@ -12,6 +12,8 @@ const all = (fields: Partial<Material> = {}): Material => ({
   cards: [],
   profiles: [],
   activities: [],
+  talk: [],
+  facts: [],
   about: null,
   reads: true,
   timeZone: "Asia/Kolkata",

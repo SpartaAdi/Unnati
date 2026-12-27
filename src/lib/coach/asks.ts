@@ -1,5 +1,5 @@
 /**
- * The seven things an AI is asked, and what counts as an answer.
+ * The nine things an AI is asked, and what counts as an answer. `question` comes only from an older copy of the app.
  * The device makes a request, the server reads it again with `readAsk`, and only what `readAnswer` lets
  * through is ever shown. One unknown field or label and all of it is refused.
  * Nothing of his is hidden. Only an older copy of the app still sends placeholders for names.
@@ -7,6 +7,7 @@
 import type { Pillar } from "../records";
 import { ACTIVITY_KEYS, isActivity, type Lift, type Todo } from "./activities";
 import { type Digest, isFelt, readDigest } from "./digest";
+import { type FoundFact, isPart, type KnownLine, type More, PART_KEYS, PARTS } from "./facts";
 import { CHOICE_KEYS, type Choice, FEELINGS, type Feeling, isPattern, isStep, type Pattern, type Side, type Step } from "./playbook";
 import { CONTACT, PLACEHOLDER } from "./placeholders";
 import { isPractice, type Practice } from "./practices";
@@ -43,10 +44,16 @@ export interface Thought {
   pattern: Pattern;
   thought: string;
 }
-/** What the app knows about him. The last four are missing in an older copy of the app, or when there is nothing. */
+/** What the app knows about him. What can be missing is missing in an older copy of the app, or when there is nothing. */
 export interface Known {
   /** What he told about himself, in his own words. */
   about?: string;
+  /** What he answered in the talks, in the order he gave it. */
+  told?: Told[];
+  /** His profile, line by line. */
+  profile?: KnownLine[];
+  /** "Not me". Never to be said again. */
+  notMe?: string[];
   /** His own scores, the ones before them, and on how many of 7 days he did the one thing he counts. */
   areas?: { scores: Scores; before: Scores | null; days: Partial<Record<Pillar, number>> };
   feared?: Feared[];
@@ -75,6 +82,16 @@ interface Days {
   lines: Line[];
   known: Known;
 }
+/** `told` is empty now: everything he told is in `known`. An older copy sends three answers and nothing else. */
+interface Plan extends Setup {
+  lines?: Line[];
+  known?: Known;
+}
+interface Talk extends Days {
+  /** Questions he left out. */
+  skipped: string[];
+  left: number;
+}
 interface Week {
   lines: (Line & { about: Pattern | null })[];
   known: Known;
@@ -87,15 +104,19 @@ interface Week {
 }
 interface Asks {
   question: Setup;
-  plan: Setup;
+  plan: Plan;
   tough: Entry;
   good: Entry;
   evening: Days;
   week: Week;
   /** Everything at once, for an AI that takes over. */
   speed: Days;
+  /** The next page of the first talk. */
+  talk: Talk;
+  /** New lines for his profile. */
+  profile: Days;
 }
-export const KINDS = ["question", "plan", "tough", "good", "evening", "week", "speed"] as const;
+export const KINDS = ["question", "plan", "tough", "good", "evening", "week", "speed", "talk", "profile"] as const;
 export type Kind = (typeof KINDS)[number];
 export type AskOf<K extends Kind> = { [T in K]: { kind: T } & Asks[T] }[K];
 export type Ask = AskOf<Kind>;
@@ -137,6 +158,8 @@ export interface EveningAnswer extends Partial<Todo> {
   how: string;
   practice: Practice;
   note: string;
+  /** What this day adds to his profile. */
+  grow?: FoundFact[];
 }
 /** Why a pattern drives him. `origin` points to his own words, and they are checked on the device. */
 export interface FoundDrive {
@@ -167,11 +190,20 @@ export interface Answers {
   week: WeekAnswer | Danger;
   /** What it understood about him, a few sentences. */
   speed: { understood: string[] };
+  /** None: nothing important is missing any more. */
+  talk: { questions: string[] } | Danger;
+  profile: { lines: FoundFact[] } | Danger;
 }
 /** The ids of the entries an answer was made from. Once one of them is gone, so is the answer. */
 export interface Read {
   read: string[];
 }
+
+/** On one page of the talk. */
+export const MOST_AT_ONCE = 3;
+const MOST_LINES = PART_KEYS.reduce((n, part) => n + PARTS[part].most, 0);
+/** From one evening. */
+export const MOST_GROW = 3;
 
 type Row = Record<string, unknown>;
 const isRow = (v: unknown): v is Row => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -211,6 +243,14 @@ const isFeared = (v: unknown) =>
 /** Like `has`, but these may be missing. A phone can keep the older app for days, and refused it would get no look at danger. */
 const hasSome = (v: unknown, fields: Record<string, (item: unknown) => boolean>, maybe: Record<string, (item: unknown) => boolean>) =>
   has(v, { ...fields, ...Object.fromEntries(Object.entries(maybe).filter(([key]) => isRow(v) && Object.hasOwn(v, key))) });
+/** Hard words may go only once he has said that they are about something long over. */
+const isPast = (v: unknown) => typeof v === "string" && v.trim() !== "" && [...v].length <= ENTRY;
+const isTold = (v: unknown) =>
+  isRow(v) && Object.hasOwn(v, "past")
+    ? has(v, { question: isText(300), answer: isPast, past: (p) => p === true })
+    : has(v, { question: isText(300), answer: isText(ENTRY) });
+const isMore = (v: unknown) => has(v, { trigger: orNull(isText(300)), does: orNull(isText(300)), truer: isText(300) });
+const isKnownLine = (v: unknown) => hasSome(v, { part: isPart, line: isText(300), sure: (s) => typeof s === "boolean" }, { more: isMore });
 const isKnown = (v: unknown) =>
   hasSome(v, {
     digest: (d) => readDigest(d) !== null,
@@ -222,6 +262,9 @@ const isKnown = (v: unknown) =>
   }, {
     lifted: (l) => isList(l, 0, ACTIVITY_KEYS.length, (one) => has(one, { activity: isActivity, helped: isTimes, tried: isTimes })),
     about: isText(ENTRY),
+    told: (t) => isList(t, 1, 300, isTold),
+    profile: (p) => isList(p, 1, 200, isKnownLine),
+    notMe: (n) => isList(n, 1, 20, isText(300)),
     areas: (a) => has(a, { scores: isScores, before: orNull(isScores), days: isDays }),
     feared: (f) => isList(f, 1, 10, isFeared),
   });
@@ -231,7 +274,6 @@ const isLine = (more: Record<string, (item: unknown) => boolean> = {}) => (v: un
     { ...more, when: isWhen, side: (s) => s === "good" || s === "tough", feeling: orNull(isFelt), text: isText(ENTRY) },
     { feared: isText(ENTRY), went: isText(ENTRY) },
   );
-const isTold = (v: unknown) => has(v, { question: isText(200), answer: isText(ENTRY) });
 const isOne = (kind: Kind) => (v: unknown) => v === kind;
 
 /** For the server: a request, or nothing. */
@@ -249,7 +291,14 @@ export function readAsk(value: unknown): Ask | null {
     told: (t: unknown) => isList(t, 0, 5, isTold),
     refused: (r: unknown) => isList(r, 0, 10, isThought),
   };
-  const fields = { question: setup, plan: setup, tough: entry, good: entry, evening: days, week, speed }[kind];
+  const talk = {
+    ...speed,
+    skipped: (s: unknown) => isList(s, 0, 20, isText(300)),
+    left: (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 20,
+  };
+  const knows = isRow(value) && Object.hasOwn(value, "known");
+  const plan = knows ? { ...setup, ...speed, told: (t: unknown) => isList(t, 0, 0, isTold) } : setup;
+  const fields = { question: setup, plan, tough: entry, good: entry, evening: days, week, speed, talk, profile: speed }[kind];
   return has(value, { kind: isOne(kind), ...fields }) ? (value as unknown as Ask) : null;
 }
 
@@ -374,6 +423,7 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
       practice: one(value.practice, isPractice),
       note: text(value.note, 240),
       ...todo(value),
+      ...growing(value.grow),
     }),
     week: () => {
       if (value.danger === true) return { danger: true };
@@ -391,6 +441,53 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
       if (!understood.length) ok = false;
       return { understood };
     },
+    talk: () => {
+      if (value.danger === true) return { danger: true };
+      if (!Array.isArray(value.questions)) ok = false;
+      const all = Array.isArray(value.questions) ? value.questions : [];
+      const { left } = ask as AskOf<"talk">;
+      const questions = all.map((q) => lineOf(q, 240)).filter((q) => q !== null).slice(0, Math.min(MOST_AT_ONCE, left));
+      // None at all means that the talk is over. None that can be used does not.
+      if (all.length && !questions.length) ok = false;
+      return { questions };
+    },
+    profile: () => {
+      if (value.danger === true) return { danger: true };
+      const all = Array.isArray(value.lines) ? value.lines : [null];
+      const lines = factsIn(all, MOST_LINES, ["about", "told", "entry"]);
+      if (all.length && !lines.length) ok = false;
+      return { lines };
+    },
+  };
+  const growing = (from: unknown): Pick<EveningAnswer, "grow"> => {
+    const grow = Array.isArray(from) ? factsIn(from, MOST_GROW, ["entry"]) : [];
+    return grow.length ? { grow } : {};
+  };
+  /** Lines for his profile. Like the reasons below: one that is wrong is left out, and the others stay. */
+  const factsIn = (from: unknown[], most: number, places: FoundFact["from"][number]["in"][]): FoundFact[] => {
+    const { known: knows, lines } = ask as AskOf<"profile">;
+    const there = { about: knows.about ? 1 : 0, told: knows.told?.length ?? 0, entry: lines.length };
+    const maybe = (words: unknown) => (typeof words !== "string" || !words.trim() ? null : lineOf(words, 200));
+    const moreOf = (more: unknown): More | null => {
+      if (!isRow(more)) return null;
+      const truer = lineOf(more.truer, 200);
+      return truer === null ? null : { trigger: maybe(more.trigger), does: maybe(more.does), truer };
+    };
+    return from
+      .filter(isRow)
+      .flatMap((d): FoundFact[] => {
+        const line = lineOf(d.line, 200);
+        const more = d.part === "drives" ? moreOf(d.more) : null;
+        // The words themselves are looked up on the device.
+        const sources = (Array.isArray(d.from) ? d.from.filter(isRow) : []).flatMap(({ in: at, n, words }) => {
+          const place = places.find((p) => p === at);
+          const right = place && Number.isInteger(n) && (n as number) >= 1 && (n as number) <= there[place];
+          return right && typeof words === "string" && words.trim() && words.length <= 400 ? [{ in: place, n: n as number, words }] : [];
+        });
+        if (!isPart(d.part) || line === null || !sources.length || (d.part === "drives" && !more)) return [];
+        return [{ part: d.part, line, more, from: sources.slice(0, 3) }];
+      })
+      .slice(0, most);
   };
   /** Unlike everywhere else, one that is wrong is left out and the others stay. */
   const reasons = (from: unknown): FoundDrive[] => {

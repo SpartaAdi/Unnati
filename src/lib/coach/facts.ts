@@ -37,7 +37,7 @@ export type NewFact = { part: Part; line: string; more: More | null; sources: Or
 /** A text of his, and where it is saved. */
 export type Text = Pick<Origin, "table" | "id"> & { text: string };
 /** What goes along with a request. Not sure: he has not said yet whether it is true. */
-export interface Known {
+export interface KnownLine {
   part: Part;
   line: string;
   sure: boolean;
@@ -93,7 +93,7 @@ export function asFacts(found: FoundFact[], texts: Record<FoundFact["from"][numb
  * What stands, for a request. A line that rests only on something that stays here is his alone, and what drives
  * him waits for his "That's me". What he wrote himself has no source and always goes.
  */
-export const sendable = (facts: Fact[], may: (origin: Origin) => boolean): Known[] =>
+export const sendable = (facts: Fact[], may: (origin: Origin) => boolean): KnownLine[] =>
   PART_KEYS.flatMap((part) => linesOf(facts)[part].now)
     .filter((f) => f.part !== "drives" || f.mine)
     .filter((f) => !f.sources?.length || f.sources.some(may))

@@ -13,7 +13,7 @@ describe("a request", () => {
 
   it.each(["tough", "good", "evening", "week"] as const)("%s also goes through from an older copy of the app", (kind) => {
     const old = copy(ASKS[kind]);
-    for (const field of ["about", "areas", "feared", "lifted"] as const) delete old.known[field];
+    for (const field of ["about", "areas", "feared", "lifted", "told", "profile", "notMe"] as const) delete old.known[field];
     expect(readAsk(old)).toEqual(old);
     expect(inputFor(old)).not.toMatch(/Activities they did|about themselves|scored|before a meeting/i);
   });

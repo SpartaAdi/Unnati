@@ -42,6 +42,8 @@ export const ASKS: { [K in Kind]: AskOf<K> } = {
     refused: [{ pattern: "unheard", thought: "Nobody likes me." }],
   },
   speed: { kind: "speed", lines: [{ when: "today, morning", side: "tough", feeling: "Left out", text: "Rahul was cold." }], known },
+  talk: { kind: "talk", lines: [], known, skipped: ["What do you earn?"], left: 9 },
+  profile: { kind: "profile", lines: [{ when: "today, morning", side: "tough", feeling: "Low", text: "Rahul was cold." }], known },
 };
 
 export const ANSWERS: Answers = {
@@ -101,6 +103,18 @@ export const ANSWERS: Answers = {
       },
     ],
     question: "What did you need in that moment?",
+  },
+  talk: { questions: ["You say yes too fast. What happens in you right before the yes?", "What does your sister know about it?"] },
+  profile: {
+    lines: [
+      { part: "people", line: "Your sister lives next door.", more: null, from: [{ in: "about", n: 1, words: "My sister lives next door" }] },
+      {
+        part: "drives",
+        line: "If I say no, they will be let down.",
+        more: { trigger: "Someone asks for a favour", does: "I say yes and regret it.", truer: "A clear no is kinder than a late one." },
+        from: [{ in: "about", n: 1, words: "I say yes too fast" }],
+      },
+    ],
   },
   speed: { understood: ["You say yes too fast, and later you regret it.", "Walking makes it lighter.", "It seems that Rahul matters to you."] },
 };

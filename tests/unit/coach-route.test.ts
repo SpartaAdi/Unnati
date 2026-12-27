@@ -48,12 +48,12 @@ it.each(KINDS)("%s goes to Google and comes back", async (kind) => {
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual(ANSWERS[kind]);
   expect(response.headers.get("cache-control")).toBe("no-store");
-  const strong = kind === "plan" || kind === "week" || kind === "speed";
+  const strong = ["plan", "week", "speed", "talk", "profile"].includes(kind);
   expect(sent()).toMatchObject({
     model: strong ? "gemini-3.8-flash" : "gemini-3.5-flash-lite",
     store: false,
     generation_config: strong
-      ? { thinking_level: "low", max_output_tokens: 4_000 }
+      ? { thinking_level: "low", max_output_tokens: kind === "profile" ? 8_000 : 4_000 }
       : { thinking_level: "minimal", max_output_tokens: 1_000 },
   });
   expect(new Headers(google.mock.calls[0][0].headers).get("x-goog-api-key")).toBe("test-key");
@@ -143,6 +143,13 @@ it.each(["week", "plan"] as const)("gives the %s more room on the small model", 
   google.mockImplementationOnce(() => answer(ANSWERS[kind]));
   expect((await ask(ASKS[kind])).status).toBe(200);
   expect(sent(1)).toMatchObject({ model: "gemini-3.5-flash-lite", generation_config: { max_output_tokens: 1_600 } });
+});
+
+it("gives a whole profile room for all its lines, on the small model too", async () => {
+  google.mockImplementationOnce(() => new Response("busy", { status: 503 }));
+  google.mockImplementationOnce(() => answer(ANSWERS.profile));
+  expect((await ask(ASKS.profile)).status).toBe(200);
+  expect(sent(1)).toMatchObject({ model: "gemini-3.5-flash-lite", generation_config: { max_output_tokens: 6_000 } });
 });
 
 it.each([404, 429, 503])("asks the small model once when the strong one says %i", async (status) => {

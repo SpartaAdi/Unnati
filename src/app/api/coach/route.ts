@@ -6,8 +6,8 @@ import { parse, signedIn } from "@/lib/server/signed-in";
 
 /** Two weeks of long entries, and what he told about himself. */
 const LARGEST = 400_000;
-/** The longest look back, with one more try. */
-export const maxDuration = 120;
+/** A whole profile, with one more try. */
+export const maxDuration = 150;
 
 /** Asks the AI that the device names. An older copy of the app names none and means Gemini. */
 function asks(request: Request): ((ask: Ask, token: string) => Promise<object | null>) | null {

@@ -23,6 +23,8 @@ export function useMaterial(): () => Material {
         cards: all("daily_cards"),
         profiles: all("profiles"),
         activities: all("activities"),
+        talk: all("talk"),
+        facts: all("facts"),
         about: settings?.memory ?? null,
         reads: answering(settings, localDate(new Date(), timeZone)) !== "nobody",
         timeZone,
@@ -41,7 +43,7 @@ export function useAskDays() {
   const { on, ask } = useAi();
   const material = useMaterial();
   return useCallback(
-    async <K extends "evening" | "week" | "speed">(make: (all: Material) => Made<K> | null): Promise<{ answer: Answers[K]; made: Made<K> } | null> => {
+    async <K extends "evening" | "week" | "speed" | "talk" | "profile" | "plan">(make: (all: Material) => Made<K> | null): Promise<{ answer: Answers[K]; made: Made<K> } | null> => {
       // His other device may have entries, or have taken some back.
       if (!on || !(await refresh())) return null;
       const then = material();
