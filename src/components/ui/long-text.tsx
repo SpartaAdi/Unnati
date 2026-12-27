@@ -39,6 +39,7 @@ export function LongText({
   buttons,
   onReturn,
   ownCheck,
+  short,
 }: {
   draftKey: string;
   /** The saved text. Shown unless there is unsaved text that started from it. */
@@ -56,6 +57,8 @@ export function LongText({
   onReturn?(text: string): void;
   /** Its own save looks for unsafe words. Only for entries. */
   ownCheck?: boolean;
+  /** For a word or two: a small box, where Return alone saves. */
+  short?: boolean;
 }) {
   const help = useContext(HelpContext);
   const id = useId();
@@ -173,7 +176,9 @@ export function LongText({
           ))}
         </ul>
       )}
-      <div className="mt-3 grid min-h-[calc(5lh+2rem)] rounded-[20px] bg-soft text-[17px] leading-[1.5] lg:min-h-[calc(7lh+2rem)]">
+      <div
+        className={`mt-3 grid rounded-[20px] bg-soft text-[17px] leading-[1.5] ${short ? "" : "min-h-[calc(5lh+2rem)] lg:min-h-[calc(7lh+2rem)]"}`}
+      >
         {/* A hidden copy of the text sets the height, so the box grows without scripts or jumps. */}
         <div aria-hidden="true" className={`${TYPE} invisible`}>
           {`${text}\n`}
@@ -182,6 +187,8 @@ export function LongText({
           ref={box}
           id={id}
           defaultValue={initial}
+          rows={short ? 1 : undefined}
+          enterKeyHint={short ? "done" : undefined}
           aria-describedby={hint ? `${id}-hint` : undefined}
           onInput={({ currentTarget: { value, selectionEnd } }) => {
             // In one go, and at the end. While he types, the browser itself follows him.
@@ -189,7 +196,7 @@ export function LongText({
             changed(value, older);
           }}
           onKeyDown={(event) => {
-            if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || event.nativeEvent.isComposing) return;
+            if (event.key !== "Enter" || !(short || event.metaKey || event.ctrlKey) || event.nativeEvent.isComposing) return;
             event.preventDefault();
             if (onReturn) onReturn(event.currentTarget.value);
             else if (onSubmit && !empty && !tooLong) void submit(onSubmit);

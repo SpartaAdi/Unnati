@@ -92,6 +92,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - His answers in the setup stay on the device until the plan is made or the day ends, and are never saved.
 - The reader learns only from what he corrected (`review.told`), never from its own guesses.
 - He says whether it was good or tough. The app only guesses what it was about, and one tap corrects it.
+- A feeling can be a word of his own (`src/lib/coach/feelings.ts`), so never treat `emotion` as one of the app's ten. The list is looked up in his entries, never stored. Such a word never goes to Gemini.
 - `npm run reader` makes `weights.data.ts` from `tools/reader/examples.jsonl`. Never move a line from `exam.jsonl` into the examples.
 - Corrections go through `useCoach().change`, which saves them one after the other.
 

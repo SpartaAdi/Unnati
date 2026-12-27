@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { type Feeling, isPattern, type Pattern, PLAYBOOK, type Side } from "@/lib/coach/playbook";
+import { isPattern, type Pattern, PLAYBOOK, type Side } from "@/lib/coach/playbook";
 import { pastOf, read, type Reading } from "@/lib/coach/read";
 import type { Answers } from "@/lib/coach/asks";
 import { BLANK, withoutDanger, withReply } from "@/lib/coach/replies";
@@ -208,7 +208,7 @@ export function useCoach() {
     });
 
   /** Three taps and no words. */
-  async function tap(side: Side, feeling: Feeling, as: As = {}): Promise<Check> {
+  async function tap(side: Side, feeling: string, as: As = {}): Promise<Check> {
     return put("mood_checks", {
       side,
       emotion: feeling,

@@ -51,7 +51,7 @@ export function Dialog({
       className={`${page ? PAGE : CARD} overflow-y-auto overscroll-contain bg-ground text-ink backdrop:bg-[#0B2130]/55 lg:my-auto lg:max-w-xl lg:p-8`}
     >
       <div className="flex items-start justify-between gap-4">
-        <h2 id={titleId} className="text-2xl font-semibold leading-tight">
+        <h2 id={titleId} className="min-w-0 text-2xl font-semibold leading-tight wrap-anywhere">
           {title}
         </h2>
         <button

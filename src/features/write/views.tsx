@@ -12,8 +12,6 @@ import type { Todo } from "@/lib/coach/activities";
 import {
   type Choice,
   CHOICES,
-  FEELINGS,
-  type Feeling,
   isPattern,
   type Pattern,
   PATTERN_KEYS,
@@ -30,6 +28,7 @@ import { addDays, localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
 import { isMeeting, linkedTo } from "@/lib/situations";
 import { useNow } from "@/lib/use-now";
+import { AddFeeling, useFeelings } from "./feelings";
 import { Fear, Pair, Proof } from "./proof";
 import { TodoCard, useTodos } from "./todo-card";
 import { type As, type Saved, useCoach } from "./use-coach";
@@ -37,7 +36,6 @@ import { type As, type Saved, useCoach } from "./use-coach";
 type Check = RecordOf<"mood_checks">;
 type Situation = RecordOf<"situations">;
 
-export const feelingOptions = (side: Side) => FEELINGS[side].map((f) => [f, f] as const);
 const patternOptions = (keys: readonly Pattern[]) => keys.map((key) => [key, PLAYBOOK[key].name] as const);
 export const aside = "min-h-11 font-semibold text-muted underline-offset-4 hover:underline";
 
@@ -113,13 +111,17 @@ export function Feel({
   as?: As;
 }) {
   const { tap } = useCoach();
+  const options = useFeelings(side);
+  const save = async (feeling: string) => onPicked(await tap(side, feeling, as));
   return (
     <>
-      <Picks
-        label="Feeling"
-        options={feelingOptions(side)}
-        onPick={async (feeling) => onPicked(await tap(side, feeling, as))}
-      />
+      <AddFeeling side={side} draftKey={`feeling:${side}`} onAdd={save}>
+        {(plus) => (
+          <Picks label="Feeling" options={options} onPick={save}>
+            {plus}
+          </Picks>
+        )}
+      </AddFeeling>
       <button type="button" onClick={onWrite} className={`mt-6 ${aside}`}>
         Write about it
       </button>
@@ -175,6 +177,8 @@ export function Correct({ check, withSide }: { check: Check; withSide?: boolean 
   const { change } = useCoach();
   const [side, setSide] = useState<Side>(check.side ?? "tough");
   const about = isPattern(check.review?.pattern) ? check.review.pattern : null;
+  const felt = check.side === side ? check.emotion : null;
+  const options = useFeelings(side, felt);
   return (
     <div className="flex flex-col gap-6">
       {withSide && (
@@ -186,12 +190,13 @@ export function Correct({ check, withSide }: { check: Check; withSide?: boolean 
           }}
         />
       )}
-      <Chips
-        label="How it felt"
-        options={feelingOptions(side)}
-        value={(check.side === side ? check.emotion : null) as Feeling | null}
-        onPick={(emotion) => change(check, { side, emotion })}
-      />
+      <AddFeeling key={side} side={side} draftKey={`feeling:${check.id}:${side}`} onAdd={(emotion) => change(check, { side, emotion })}>
+        {(plus) => (
+          <Chips label="How it felt" options={options} value={felt} onPick={(emotion) => change(check, { side, emotion })}>
+            {plus}
+          </Chips>
+        )}
+      </AddFeeling>
       {side === "tough" && (
         <Chips
           label="What it was about"
@@ -264,7 +269,7 @@ export function WaysOut({
   return (
     <>
       <p className="flex flex-wrap items-center gap-x-3 text-muted">
-        <span>{check.emotion ?? "Tough"}</span>
+        <span className="min-w-0 wrap-anywhere">{check.emotion ?? "Tough"}</span>
         <button type="button" aria-expanded={changing} onClick={() => setChanging(!changing)} className={aside}>
           {changing ? "That's right" : "Change"}
         </button>

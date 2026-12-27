@@ -104,6 +104,11 @@ describe("the evening and the week", () => {
     expect(made.read).toEqual([late.id, night.id, morning.id, before.id]);
     expect(readAsk(JSON.parse(JSON.stringify(made.ask)))).not.toBeNull();
   });
+  it("leave out a feeling he named himself, also when it is counted", () => {
+    const own = at(DAY, "10:00", "He cut me off", { emotion: "Left out" });
+    const made = [eveningAsk(all({ checks: [own] }), DAY)!, weekAsk(all({ checks: [own] }), DAY)!, toughAsk(own, all({ checks: [own] }), DAY)!];
+    for (const { ask } of made) expect(JSON.stringify(ask)).not.toMatch(/left out/i);
+  });
   it("reach back 14 and 30 days", () => {
     const checks = [at("2026-11-21", "10:00", "Thirty-one"), at("2026-11-22", "10:00", "Thirty"), at("2026-12-07", "10:00", "Fifteen"), at("2026-12-08", "10:00", "Fourteen")];
     const long = { checks, since: "2026-01-01T00:00:00.000Z" };

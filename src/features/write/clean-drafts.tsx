@@ -13,6 +13,7 @@ import { useNow } from "@/lib/use-now";
 /** Which entry an unfinished text belongs to, from its name: "entry:<id>", or "todo:<id>:walk". */
 const BELONGS: Record<string, TableName> = {
   entry: "mood_checks",
+  feeling: "mood_checks",
   say: "situations",
   do: "situations",
   outcome: "situations",

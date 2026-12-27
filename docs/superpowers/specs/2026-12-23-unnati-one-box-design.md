@@ -50,6 +50,7 @@ Unfair, Not heard, Off plan, Kept it in, Replaying, A comment stung, Self-doubt,
 - **Hard:** a 30-second body step when it is strong; then Say it, Do one thing or Let it go, with the one that works best for him first.
 - **Unclear:** "What was it about?" with the three likeliest patterns.
 - **In a hurry:** Good or Tough, one feeling, done. Three taps, no typing.
+- **A feeling of his own** (27 December 2026, asked for in the first design and lost in this one): "+ Add your own" after the last feeling, also where he corrects an entry. At most 40 characters. The four he uses most come first, then the rest of the ten, then up to ten of his own. They are looked up in his entries, so there is no list to store, and a word goes when its last entry goes. Gemini never gets it.
 - **Danger:** human help, no coaching, as before. Checked in every text box, not only this one. "Talk to someone" is always there in the tough flow and in Me, because a word list misses some.
 
 Mood Check, Clear it and One good thing are no longer separate tools. The three check-in times stay.

@@ -35,6 +35,12 @@ export const ANSWERS: Answer[] = [
     also: "button mood check feeling write",
   },
   {
+    id: "own-feeling",
+    ask: "Can I add my own feeling?",
+    answer: "Yes. Tap Good or Tough with an empty box, then + Add your own. It stays in the list as long as one of your entries has it. The four you use most come first. Google never gets a feeling you add.",
+    also: "add options plus sign emotion emotions other custom list missing choose",
+  },
+  {
     id: "choices",
     ask: "What are Say it, Do one thing and Let it go?",
     answer: "Three ways out of something tough. Say it to the person, do one small thing yourself, or put it down. What you want to say or do stays open in Today until it is done.",

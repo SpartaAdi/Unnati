@@ -168,7 +168,7 @@ function Days({ days }: { days: DayLine[] }) {
           </div>
         </div>
       </div>
-      <p data-day-said aria-hidden="true" className="mt-2 text-[15px] text-muted">
+      <p data-day-said aria-hidden="true" className="mt-2 text-[15px] text-muted wrap-anywhere">
         {sentence}
       </p>
     </div>

@@ -41,6 +41,9 @@ describe("the guide on this device", () => {
       ["change time zone", "time-zone"],
       ["sign out", "sign-out"],
       ["help me reply to an email", "message"],
+      ["add my own feeling", "own-feeling"],
+      ["can I add more options", "own-feeling"],
+      ["plus sign for emotions", "own-feeling"],
     ];
     for (const [words, id] of asked) expect(first(words), words).toBe(id);
   });
