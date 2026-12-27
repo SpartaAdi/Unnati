@@ -1,6 +1,6 @@
 # Unnati: a page from my journal
 
-27 December 2026. Adds to `2026-12-27-unnati-knows-me-design.md`. Waiting for his yes.
+27 December 2026. Adds to `2026-12-27-unnati-knows-me-design.md`. Approved 27 December 2026.
 
 ## Why
 
@@ -31,12 +31,13 @@ The sentence names whoever answers, Claude or Gemini, and is left out while Nobo
 
 **Where he finds it:** under its day, in "Today so far" or Past days. "From my journal" stands where other entries show their time. A tap opens it, like every entry. There he can also change the day.
 
-**The same page twice:** "This page is here already.", and nothing is saved again.
+**The same page twice:** "This page is here already." with its day and "Open it", and nothing is saved again.
 
 ## How it counts
 
 - It is one entry on its day: good or tough, what it was about, "How I'm changing", active days.
-- It has no time of day. So it stays out of "My hard times" and off the sky on Today, and no part of the day goes along to the AI.
+- It has no time of day. So it stays out of "When it gets hard", out of the advice on reminder times and off the sky on Today, and no part of the day goes along to the AI.
+- A page is about a whole day. So a good one is never a win by itself, nor something to remember on the morning card: the app would quote its first lines, whatever they are about.
 - A page about something he already wrote with + counts as one more. That is accepted: it touches all counts alike, and a question about it each time would cost more than it gives.
 
 ## What the AI reads
