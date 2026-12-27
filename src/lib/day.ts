@@ -60,6 +60,23 @@ export function eveningDate(at: Date, timeZone: string): LocalDate {
 /** 0 on a Sunday, 6 on a Saturday. */
 export const weekday = (date: LocalDate): number => new Date(`${date}T00:00:00Z`).getUTCDay();
 
+const inMonth = (year: number, month: number, day: number): LocalDate => {
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return localDate(new Date(Date.UTC(year, month - 1, Math.min(day, last))), "UTC");
+};
+/** The latest day up to `date` with this number in its month. A shorter month has its last day instead. */
+export function lastMonthly(date: LocalDate, day: number): LocalDate {
+  const [year, month] = date.split("-").map(Number);
+  const here = inMonth(year, month, day);
+  return here <= date ? here : inMonth(month === 1 ? year - 1 : year, month === 1 ? 12 : month - 1, day);
+}
+/** The first one after `date`. */
+export function nextMonthly(date: LocalDate, day: number): LocalDate {
+  const [year, month] = date.split("-").map(Number);
+  const here = inMonth(year, month, day);
+  return here > date ? here : inMonth(month === 12 ? year + 1 : year, month === 12 ? 1 : month + 1, day);
+}
+
 export function isTimeZone(value: string): boolean {
   if (!value) return false;
   try {
@@ -102,6 +119,11 @@ export function timeLabel(at: Date, timeZone: string): string {
 export function dateLabel(date: LocalDate): string {
   const at = new Date(`${date}T00:00:00Z`);
   return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(at);
+}
+
+/** "21 January" */
+export function monthDay(date: LocalDate): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "long" }).format(new Date(`${date}T00:00:00Z`));
 }
 
 /** "14 Dec" */
