@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dayAndHour, isTimeZone, localDate, localMinutes, endOf } from "@/lib/day";
+import { addDays, dayAndHour, isTimeZone, localDate, localMinutes, endOf, monthsLabel } from "@/lib/day";
 
 const INDIA = "Asia/Kolkata";
 
@@ -58,4 +58,10 @@ it("knows the last moment of a day where he is, also when the clocks change", ()
       expect(localDate(endOf(day, zone), zone), `${zone} ${day}`).toBe(day);
       expect(localDate(new Date(endOf(day, zone).getTime() + 1), zone), `${zone} ${day}`).toBe(addDays(day, 1));
     }
+});
+
+it("names the months in which something was true", () => {
+  expect(monthsLabel("2026-12-01", "2026-12-28")).toBe("December 2026");
+  expect(monthsLabel("2026-11-20", "2026-12-28")).toBe("November to December 2026");
+  expect(monthsLabel("2026-11-20", "2027-01-03")).toBe("November 2026 to January 2027");
 });

@@ -131,6 +131,15 @@ export function shortDate(date: LocalDate): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** "December 2026", "November to December 2026", "November 2026 to January 2027" */
+export function monthsLabel(from: LocalDate, to: LocalDate): string {
+  const label = (date: LocalDate, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long", ...options }).format(new Date(`${date}T00:00:00Z`));
+  const [first, last] = [from, to].map((date) => label(date, { year: "numeric" }));
+  if (first === last) return last;
+  return `${from.slice(0, 4) === to.slice(0, 4) ? label(from, {}) : first} to ${last}`;
+}
+
 export type Part = "morning" | "afternoon" | "evening" | "night";
 export function partOfDay(at: Date, timeZone: string): Part {
   const hour = localMinutes(at, timeZone) / 60;

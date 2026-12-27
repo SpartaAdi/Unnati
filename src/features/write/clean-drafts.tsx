@@ -21,6 +21,8 @@ const BELONGS: Record<string, TableName> = {
   good: "good_things",
   win: "wins",
   todo: "mood_checks",
+  talk: "talk",
+  told: "talk",
 };
 /** An activity for the day, and what he feared before a meeting, go with their day. */
 const isDay = (id: string) => /^\d{4}-\d\d-\d\d$/.test(id);
@@ -35,6 +37,7 @@ export function CleanDrafts({ writing }: { writing: boolean }) {
   const goodThings = useRecords("good_things");
   const wins = useRecords("wins");
   const activities = useRecords("activities");
+  const talk = useRecords("talk");
   const { isDeleted, put, remove } = useStore();
   const { timeZone } = useSettings();
   const now = useNow();
@@ -48,6 +51,8 @@ export function CleanDrafts({ writing }: { writing: boolean }) {
       const [kind, id] = name.split(":");
       if (id && BELONGS[kind] && isDeleted(BELONGS[kind], id)) clearDraft(name);
       if (day && (kind === "meeting" || (kind === "todo" && isDay(id))) && id !== day) clearDraft(name);
+      // He answered it on the other device.
+      if (kind === "talk" && talk.some((t) => t.id === id && t.answer !== null)) clearDraft(name);
       const of = kind === "fear" && situations.find((s) => s.id === id);
       if (!of) continue;
       if (of.status !== "open") clearDraft(name);
@@ -60,7 +65,7 @@ export function CleanDrafts({ writing }: { writing: boolean }) {
         () => {}, // The draft is still there for the next time.
       );
     }
-  }, [writing, checks, situations, goodThings, wins, isDeleted, put, day]);
+  }, [writing, checks, situations, goodThings, wins, talk, isDeleted, put, day]);
   useEffect(() => {
     // Deleted by the older app, which does not know this table, or on a device that had not seen the row yet.
     for (const { id, mood_check_id: entry } of activities) if (entry && isDeleted("mood_checks", entry)) void remove("activities", id).catch(() => {});

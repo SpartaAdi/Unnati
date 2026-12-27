@@ -17,6 +17,7 @@ import { Drives } from "./drives";
 import { EqScore } from "./eq-score";
 import { Fears } from "./fears";
 import { HardTimesGrid } from "./hard-times";
+import { MyProfile } from "./profile";
 import { Section } from "./section";
 import { SprintCard } from "./sprint-card";
 import { times } from "./words";
@@ -32,6 +33,7 @@ export function GrowthScreen() {
         <div className="grid gap-9 lg:grid-cols-2 lg:gap-16">
           <div className="parts min-w-0">
             <YourWeek today={today} />
+            <MyProfile />
             <SprintCard today={today} />
             <Changing today={today} />
             <FourAreas today={today} />

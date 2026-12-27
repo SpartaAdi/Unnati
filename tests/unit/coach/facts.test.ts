@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { asFacts, type FoundFact, linesOf, newOnes, notMe, orphans, PART_KEYS, reanchor, sendable, sourceOf } from "@/lib/coach/facts";
+import { asFacts, type FoundFact, linesOf, newOnes, notMe, orphans, PART_KEYS, reanchor, saidIn, sendable, sourceOf } from "@/lib/coach/facts";
 import type { Origin } from "@/lib/coach/drives";
-import { fact } from "./make";
+import { check, fact, settings, talk } from "./make";
 
 const TEXT = "I teach maths at a school. When my sister calls late, I stay awake. My choir helps me.";
 const about = { table: "app_settings" as const, id: "about", text: TEXT };
@@ -27,36 +27,36 @@ describe("the lines of his profile", () => {
 
 describe("a line from the AI", () => {
   it("is kept with the place where he said it", () => {
-    const [line] = asFacts([found("You teach maths.", "teach Maths at a school")], texts, []);
+    const { lines: [line] } = asFacts([found("You teach maths.", "teach Maths at a school")], texts, []);
     expect(line).toEqual({ part: "now", line: "You teach maths.", more: null, sources: [from("teach maths at a school")] });
     expect(TEXT.slice(line.sources[0].from, line.sources[0].to)).toBe("teach maths at a school");
-    const [other] = asFacts([found("You bake.", "I bake bread", { from: [{ in: "told", n: 1, words: "I bake bread" }] })], texts, []);
+    const { lines: [other] } = asFacts([found("You bake.", "I bake bread", { from: [{ in: "told", n: 1, words: "I bake bread" }] })], texts, []);
     expect(other.sources[0]).toMatchObject({ table: "talk", id: "t1" });
   });
   it("is dropped without a source, and keeps the source that is right", () => {
-    expect(asFacts([found("You are a painter.", "I paint every day")], texts, [])).toEqual([]);
-    expect(asFacts([found("You teach.", "x", { from: [{ in: "told", n: 7, words: "I bake bread" }] })], texts, [])).toEqual([]);
+    expect(asFacts([found("You are a painter.", "I paint every day")], texts, []).lines).toEqual([]);
+    expect(asFacts([found("You teach.", "x", { from: [{ in: "told", n: 7, words: "I bake bread" }] })], texts, []).lines).toEqual([]);
     const two = found("You teach.", "", { from: [{ in: "about", n: 1, words: "I am a pilot" }, { in: "about", n: 1, words: "I teach maths" }] });
-    expect(asFacts([two], texts, [])[0].sources).toEqual([from("I teach maths")]);
+    expect(asFacts([two], texts, []).lines[0].sources).toEqual([from("I teach maths")]);
   });
   it("is dropped when it stands there already, when he refused it, or when he closed it", () => {
     for (const had of [fact({ line: "you teach maths" }), fact({ line: "You teach maths!", mine: false }), fact({ line: "You teach maths.", until: "2026-12-30" })])
-      expect(asFacts([found("You teach maths.", "I teach maths")], texts, [had])).toEqual([]);
+      expect(asFacts([found("You teach maths.", "I teach maths")], texts, [had]).lines).toEqual([]);
     const twice = [found("You teach maths.", "I teach maths"), found("You teach maths", "I teach maths")];
-    expect(asFacts(twice, texts, [])).toHaveLength(1);
+    expect(asFacts(twice, texts, []).lines).toHaveLength(1);
   });
   it("comes in no greater number than its part takes at once, and never fills a part for good", () => {
     const many = (n: number, at = 0) => Array.from({ length: n }, (_, i) => found(`Line number ${at + i}`, "I teach maths"));
-    expect(asFacts(many(7), texts, [])).toHaveLength(4);
+    expect(asFacts(many(7), texts, []).lines).toHaveLength(4);
     const had = Array.from({ length: 6 }, (_, i) => fact({ line: `Old ${i}`, mine: true }));
-    expect(asFacts(many(7), texts, had)).toHaveLength(4);
+    expect(asFacts(many(7), texts, had).lines).toHaveLength(4);
     const full = Array.from({ length: 11 }, (_, i) => fact({ line: `Old ${i}`, mine: true }));
-    expect(asFacts(many(7), texts, full)).toHaveLength(1);
+    expect(asFacts(many(7), texts, full).lines).toHaveLength(1);
   });
   it("makes the short summary once, and leaves it alone after that", () => {
     const short = found("You care for many people.", "I teach maths", { part: "short" });
-    expect(asFacts([short], texts, [])).toHaveLength(1);
-    expect(asFacts([short], texts, [fact({ part: "short", line: "Another one" })])).toEqual([]);
+    expect(asFacts([short], texts, []).lines).toHaveLength(1);
+    expect(asFacts([short], texts, [fact({ part: "short", line: "Another one" })]).lines).toEqual([]);
   });
 });
 
@@ -117,5 +117,34 @@ describe("when his texts change", () => {
     const [one, two, his] = [fact({ sources: [at("gone")] }), fact({ sources: [at("gone"), at("here")] }), fact({ mine: true, sources: [] })];
     expect(orphans([one, two, his], gone)).toEqual([one.id]);
     expect(orphans([one, two, his], () => false)).toEqual([]);
+  });
+});
+
+it("counts only the lines whose words are nowhere in what he told", () => {
+  const had = [fact({ line: "You teach maths." })];
+  const lines = [found("You teach maths.", "I teach maths"), found("You paint.", "I paint every day"), found("You sing.", "My choir helps me")];
+  expect(asFacts(lines, texts, had)).toMatchObject({ lines: [{ line: "You sing." }], lost: 1 });
+});
+
+describe("his own words behind a line", () => {
+  const row = settings({ memory: TEXT });
+  const answer = talk({ answer: "Bread calms me!\nI bake on Sundays, with my nephew", local_date: "2026-12-28" });
+  const entry = check({ note: "He was late. I waited.", local_date: "2026-12-27", is_private: false });
+  const saved = { checks: [entry], talk: [answer], settings: row };
+  const at = (words: string, table: Origin["table"], id: string, text: string) => saidIn(sourceOf(words, { table, id, text })!, saved);
+  it("are the whole sentence, with the day he said it", () => {
+    expect(at("my sister calls late", "app_settings", row.id, TEXT)).toEqual({ words: "When my sister calls late, I stay awake.", day: null });
+    expect(at("bake on Sundays", "talk", answer.id, answer.answer!)).toEqual({ words: "I bake on Sundays, with my nephew", day: "2026-12-28" });
+    expect(at("I waited", "mood_checks", entry.id, entry.note!)).toEqual({ words: "I waited.", day: "2026-12-27" });
+  });
+  it("are gone with what he told, and stay private with a private entry", () => {
+    const from = sourceOf("I waited", { table: "mood_checks", id: entry.id, text: entry.note! })!;
+    expect(saidIn(from, { ...saved, checks: [] })).toBeNull();
+    expect(saidIn(from, { ...saved, checks: [{ ...entry, is_private: true }] })).toBeNull();
+    expect(saidIn(from, { ...saved, checks: [{ ...entry, note: "Something else" }] })).toBeNull();
+  });
+  it("are only the words themselves in a text without an end", () => {
+    const text = `${"and then ".repeat(60)}my knee hurt${" and so on".repeat(60)}`;
+    expect(saidIn(sourceOf("my knee hurt", { table: "talk", id: answer.id, text })!, { ...saved, talk: [{ ...answer, answer: text }] })?.words).toBe("my knee hurt");
   });
 });

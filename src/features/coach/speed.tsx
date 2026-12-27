@@ -6,6 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { LongText, ROOM_ABOUT_HIM } from "@/components/ui/long-text";
 import { speedAsk } from "@/lib/coach/material";
 import { AI_NAME, type Who } from "@/lib/coach/who";
+import { useTold } from "@/features/talk/use-told";
 import { useRecords, useSettings } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
 import { reader, useAi } from "./coach-provider";
@@ -29,7 +30,8 @@ export function SpeedDialog({ open, onClose }: { open: boolean; onClose(): void 
 
 function Speed({ onClose }: { onClose(): void }) {
   const { who, paused, seen } = useAi();
-  const { timeZone, change } = useSettings();
+  const { timeZone } = useSettings();
+  const { saveAbout } = useTold();
   const memory = useRecords("app_settings")[0]?.memory ?? "";
   const askDays = useAskDays();
   const material = useMaterial();
@@ -100,7 +102,7 @@ function Speed({ onClose }: { onClose(): void }) {
                 onClick={() =>
                   submit(async (text) => {
                     if (text === memory) return onClose();
-                    await change({ memory: text || null });
+                    await saveAbout(text);
                     // It reads once more, so that he sees whether it is right now.
                     setRound((n) => n + 1);
                   })

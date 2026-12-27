@@ -101,6 +101,11 @@ interface Content {
       kept?: boolean;
       /** yes: the AI saw danger. no: he said it is not. Either way it is never sent again. */
       danger?: "yes" | "no";
+      /**
+       * Hard words he wrote in the first talk, as the answer to this question. 0 is its open page. Gone once he
+       * says that it is now.
+       */
+      talk?: number;
     };
     is_private: boolean;
   };

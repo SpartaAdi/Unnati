@@ -1,4 +1,5 @@
 /** His profile, line by line: which parts it has, which lines stand, and where each one comes from. */
+import type { LocalDate } from "../day";
 import type { RecordOf } from "../records";
 import { type Origin, originOf, sameThought, wordsAt } from "./drives";
 import { soundsUnsafe } from "./safety";
@@ -67,26 +68,30 @@ export const newOnes = (facts: Fact[]): Fact[] => facts.filter((f) => stands(f) 
 export const sourceOf = (words: string, text: Text): Origin | null => originOf(words, text);
 
 /** The AI's lines in the app's own shape. Each quote is looked up again: no source, no line. */
-export function asFacts(found: FoundFact[], texts: Record<FoundFact["from"][number]["in"], Text[]>, had: Fact[]): NewFact[] {
+export function asFacts(found: FoundFact[], texts: Record<FoundFact["from"][number]["in"], Text[]>, had: Fact[]): { lines: NewFact[]; lost: number } {
   const good: NewFact[] = [];
+  let lost = 0;
   const said = [...had.map((f) => f.line ?? "")];
   for (const { part, line, more, from } of found) {
     if (said.some((s) => sameThought(s, line))) continue;
     const there = had.filter((f) => f.part === part);
     // He reads the summary once. The review on Sunday makes a new one.
     if (part === "short" && there.length) continue;
-    const room = Math.min(PARTS[part].most, FULL - there.filter(stands).length);
-    if (good.filter((g) => g.part === part).length >= room) continue;
     const sources = from.flatMap(({ in: place, n, words }) => {
       const text = texts[place]?.[n - 1];
       const origin = text && sourceOf(words, text);
       return origin ? [origin] : [];
     });
-    if (!sources.length) continue;
+    if (!sources.length) {
+      lost++;
+      continue;
+    }
+    const room = Math.min(PARTS[part].most, FULL - there.filter(stands).length);
+    if (good.filter((g) => g.part === part).length >= room) continue;
     good.push({ part, line, more: part === "drives" ? more : null, sources });
     said.push(line);
   }
-  return good;
+  return { lines: good, lost };
 }
 
 /**
@@ -108,6 +113,26 @@ export const notMe = (facts: Fact[]): string[] =>
     .sort((a, b) => byAge(b, a))
     .slice(0, MOST_REFUSED)
     .map((f) => f.line!);
+
+const LONGEST_SENTENCE = 300;
+/** The sentence he said it in, and the day. Null once it is gone, private or changed. No day: from the text about himself. */
+export function saidIn(
+  origin: Origin,
+  { checks, talk, settings }: { checks: RecordOf<"mood_checks">[]; talk: RecordOf<"talk">[]; settings: RecordOf<"app_settings"> | undefined },
+): { words: string; day: LocalDate | null } | null {
+  const entry = origin.table === "mood_checks" ? checks.find((c) => c.id === origin.id && !c.is_private) : undefined;
+  const answer = origin.table === "talk" ? talk.find((t) => t.id === origin.id) : undefined;
+  const text = origin.table === "app_settings" ? settings?.memory : (entry?.note ?? answer?.answer);
+  const words = wordsAt(origin, text);
+  if (!words) return null;
+  const before = text!.slice(0, origin.from).search(/[^.!?।\n]*$/);
+  const after = text!.slice(origin.to - 1).search(/[.!?।\n]/);
+  const sentence = text!.slice(before, after < 0 ? undefined : origin.to + after).trim();
+  return {
+    words: sentence.length > LONGEST_SENTENCE ? words.replace(/\s+/g, " ") : sentence,
+    day: entry?.local_date ?? answer?.local_date ?? null,
+  };
+}
 
 /** After he edited a text: the lines whose quotes stand somewhere else now, with their new places. */
 export function reanchor(facts: Fact[], where: Pick<Origin, "table" | "id">, before: string, after: string): Pick<Fact, "id" | "sources">[] {

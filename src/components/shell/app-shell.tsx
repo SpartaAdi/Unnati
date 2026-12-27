@@ -7,6 +7,7 @@ import { MeScreen } from "@/features/me/me-screen";
 import { TodayScreen } from "@/features/today/today-screen";
 import { Welcome } from "@/features/sign-in/welcome";
 import { HelpProvider } from "@/features/help/help-provider";
+import { TalkProvider } from "@/features/talk/talk-provider";
 import { WriteProvider } from "@/features/write/write-provider";
 import { DataProvider, useSession } from "@/lib/data-provider";
 import { TABS, type Tab } from "@/lib/tabs";
@@ -50,14 +51,16 @@ function Frame({ initialTab }: { initialTab: Tab }) {
         <CoachProvider>
           <RepliesProvider>
             <WriteProvider>
-              <div className="lg:flex">
-                <Sidebar />
-                {/* From here on his entries are there. The browser tests wait for it. */}
-                <main data-ready={status === "ready" || undefined} className="min-w-0 flex-1 pb-[calc(124px+env(safe-area-inset-bottom))] lg:pb-16">
-                  <Screens />
-                </main>
-              </div>
-              <Dock />
+              <TalkProvider>
+                <div className="lg:flex">
+                  <Sidebar />
+                  {/* From here on his entries are there. The browser tests wait for it. */}
+                  <main data-ready={status === "ready" || undefined} className="min-w-0 flex-1 pb-[calc(124px+env(safe-area-inset-bottom))] lg:pb-16">
+                    <Screens />
+                  </main>
+                </div>
+                <Dock />
+              </TalkProvider>
             </WriteProvider>
           </RepliesProvider>
         </CoachProvider>

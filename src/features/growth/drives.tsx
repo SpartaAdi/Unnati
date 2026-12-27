@@ -8,6 +8,7 @@ import { useAi } from "@/features/coach/coach-provider";
 import { EntryList } from "@/features/entries/entry-list";
 import { PRESS } from "@/features/today/for-today";
 import { decide, type Drive, driveFor, type Driver, drivers, quoteOf, sameThought, thenAndNow } from "@/lib/coach/drives";
+import { linesOf } from "@/lib/coach/facts";
 import { PLAYBOOK } from "@/lib/coach/playbook";
 import { planFor } from "@/lib/coach/tally";
 import { lastSunday, rowOf } from "@/lib/coach/week";
@@ -36,7 +37,9 @@ export function Drives() {
   const evenings = useRecords("evenings");
   const sprint = useRecords("sprints").findLast((s) => s.status === "active") ?? null;
   const [open, setOpen] = useState(false);
-  if (!now || paused || !checks.some((c) => c.side === "tough" && !c.is_private)) return null;
+  // His profile says it better, once it does.
+  const known = linesOf(useRecords("facts")).drives.now.length > 0;
+  if (!now || paused || known || !checks.some((c) => c.side === "tough" && !c.is_private)) return null;
 
   const sunday = lastSunday(now, timeZone, evenings);
   const all = drivers({ checks, situations, timeZone }, sunday);

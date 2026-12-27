@@ -45,7 +45,7 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
   const putDay = usePutDay();
   const { timeZone } = useSettings();
   const ai = useAi();
-  const { understand, keepDanger } = useCoach();
+  const { understand, putAside } = useCoach();
   const replies = useReplies();
   const profiles = useRecords("profiles");
   const sprints = useRecords("sprints");
@@ -93,7 +93,7 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
         if (!got || !("danger" in got)) return done(got as Exclude<Answers[K], Danger> | null);
         // Also when it comes late and he has gone on. The newest answer is the likeliest reason.
         clearSetup();
-        await keepDanger(answers.at(-1)!);
+        await putAside(answers.at(-1)!, { danger: "yes" });
         replies.danger();
       });
     });

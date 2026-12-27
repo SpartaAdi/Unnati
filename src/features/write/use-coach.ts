@@ -6,7 +6,9 @@ import { pastOf, read, type Reading } from "@/lib/coach/read";
 import type { Answers } from "@/lib/coach/asks";
 import { BLANK, withoutDanger, withReply } from "@/lib/coach/replies";
 import { coachingPaused, soundsUnsafe } from "@/lib/coach/safety";
+import { pieces } from "@/lib/coach/talk";
 import { answering } from "@/lib/coach/who";
+import { ROOM_TO_WRITE } from "@/components/ui/long-text";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
@@ -194,18 +196,23 @@ export function useCoach() {
       if (entry.side === "tough" && entry.note && opens(entry) && !about(id).length) await keepOpen(id, entry.note);
     });
 
-  /** The AI saw danger in words that were no entry yet, such as an answer in the setup. */
-  const keepDanger = (note: string): Promise<void> =>
+  /**
+   * Words that were no entry yet, and are a private one now: the word list or the AI found them unsafe.
+   * `talk`: they are the answer to this question of the first talk, and he can still say that it is long over.
+   */
+  const putAside = (text: string, review: Pick<Review, "danger" | "talk"> = {}): Promise<void> =>
     inTurn(async () => {
-      const { id } = await put("mood_checks", {
-        side: "tough",
-        note,
-        emotion: null,
-        source: "check",
-        is_private: true,
-        review: { ...BLANK, danger: "yes" },
-      });
-      await hush(id);
+      for (const note of pieces(text, ROOM_TO_WRITE)) {
+        const { id } = await put("mood_checks", {
+          side: "tough",
+          note,
+          emotion: null,
+          source: "check",
+          is_private: true,
+          review: { ...BLANK, ...review },
+        });
+        await hush(id);
+      }
     });
 
   /** Three taps and no words. */
@@ -259,5 +266,5 @@ export function useCoach() {
 
   const change = ({ id }: Pick<Check, "id">, next: Change): Promise<void> => inTurn(() => apply(id, next));
 
-  return { save, tap, change, keepOpen, understand, attach, keepHere, falseAlarm, keepDanger, forget };
+  return { save, tap, change, keepOpen, understand, attach, keepHere, falseAlarm, putAside, forget };
 }

@@ -228,6 +228,18 @@ export function usePutDay() {
   );
 }
 
+/** The id of a row with a place of its own, such as the third question of the talk. The same on every device. */
+export function useFixedId() {
+  const userId = useContext(OpenContext)?.userId;
+  return useCallback(
+    async (table: "talk" | "facts", place: string) => {
+      if (!userId) throw new Error("Not signed in");
+      return dayId(userId, table, place);
+    },
+    [userId],
+  );
+}
+
 /** The one row of settings, the same on every device. */
 export function useSettings() {
   const userId = useContext(OpenContext)?.userId;

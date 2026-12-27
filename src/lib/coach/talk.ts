@@ -1,6 +1,7 @@
 /** The first talk: which questions are open, when it is over, and what is asked without an AI. */
 import type { RecordOf } from "../records";
 import type { Told } from "./asks";
+import { eveningDate } from "../day";
 import { soundsUnsafe } from "./safety";
 
 type Talk = RecordOf<"talk">;
@@ -22,6 +23,33 @@ export function talkNow(rows: Talk[], settings: Pick<RecordOf<"app_settings">, "
   const asked = first.at(-1)?.n ?? 0;
   const open = first.filter((r) => r.answer === null);
   return { asked, open, begun: first.length > 0, over: !!settings?.onboarded_at || (asked >= MOST_QUESTIONS && !open.length) };
+}
+
+/** The questions of one page are made within a moment. */
+const ONE_PAGE_MS = 10_000;
+/** His answers on the last page. If the AI sees danger, it was in one of these: it has read the others before. */
+export function unread(rows: Talk[]): Talk[] {
+  const first = rows.filter((r) => r.kind === "first");
+  const made = (r: Talk) => Date.parse(r.created_at);
+  const last = Math.max(0, ...first.map(made));
+  return first.filter((r) => r.answer && !r.past && last - made(r) < ONE_PAGE_MS);
+}
+
+type Check = RecordOf<"mood_checks">;
+/** Hard words from the talk that wait for "from the past" or "now". Only on their own day: later it does not ask. */
+export function setAside(checks: Check[], rows: Talk[], now: Date, timeZone: string): Check[] {
+  const day = eveningDate(now, timeZone);
+  return checks.filter((c) => {
+    const n = c.is_private ? c.review?.talk : undefined;
+    if (n === undefined || eveningDate(new Date(c.created_at), timeZone) !== day) return false;
+    return n === 0 || rows.some((r) => r.kind === "first" && r.n === n && r.answer === null);
+  });
+}
+
+/** A text as it can be saved: one answer or entry holds no more than `most` characters. */
+export function pieces(text: string, most: number): string[] {
+  const all = [...text];
+  return Array.from({ length: Math.ceil(all.length / most) }, (_, i) => all.slice(i * most, (i + 1) * most).join(""));
 }
 
 const FIXED = [

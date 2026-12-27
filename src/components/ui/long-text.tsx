@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useId, useRef, useState } from "react";
+import { useContext, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import { soundsUnsafe } from "@/lib/coach/safety";
 import { HelpContext } from "@/lib/help-context";
 import { clearDraft, readDraft, writeDraft } from "@/lib/store/drafts";
@@ -23,6 +23,12 @@ interface Box {
   tooLong: boolean;
 }
 
+/** For a page with several boxes and one button. */
+export interface BoxHandle {
+  /** Saves what is in it, also nothing. False if it could not, or if it is too long: then it says so itself. */
+  submit(save: (text: string) => Promise<void> | void): Promise<boolean>;
+}
+
 /**
  * A text box for dictation. The textarea is uncontrolled and has no maxLength:
  * React never rewrites it while text arrives, and the browser never cuts it.
@@ -30,6 +36,7 @@ interface Box {
  * Words that sound unsafe go to human help instead of where the box would have saved them.
  */
 export function LongText({
+  ref,
   draftKey,
   initialText = "",
   label,
@@ -43,6 +50,7 @@ export function LongText({
   ownCheck,
   short,
 }: {
+  ref?: React.Ref<BoxHandle>;
   draftKey: string;
   /** The saved text. Shown unless there is unsaved text that started from it. */
   initialText?: string;
@@ -57,7 +65,7 @@ export function LongText({
   buttons?(box: Box): React.ReactNode;
   /** Command-Return, instead of pressing the one button. */
   onReturn?(text: string): void;
-  /** Its own save looks for unsafe words. Only for entries. */
+  /** Its own save looks for unsafe words. Only for entries and the first talk. */
   ownCheck?: boolean;
   /** For a word or two: a small box, where Return alone saves. */
   short?: boolean;
@@ -125,8 +133,8 @@ export function LongText({
     fill(sentence, [...new Set([older, own])].filter(Boolean).join("\n\n") || undefined);
   }
 
-  async function submit(save: (text: string) => Promise<void> | void) {
-    if (saving.current) return;
+  async function submit(save: (text: string) => Promise<void> | void): Promise<boolean> {
+    if (saving.current) return false;
     saving.current = true;
     setFailed(false);
     const sent = box.current!.value;
@@ -141,10 +149,12 @@ export function LongText({
         setOlder(undefined);
       }
       if (!box.current?.value) clearDraft(draftKey);
+      return true;
     } catch {
       setFailed(true);
       // Help never waits for the words to be saved.
       if (soundsUnsafe(sent)) help?.show();
+      return false;
     } finally {
       saving.current = false;
     }
@@ -152,6 +162,12 @@ export function LongText({
 
   const empty = !text.trim();
   const tooLong = over > 0;
+  useImperativeHandle(ref, () => ({
+    async submit(save) {
+      if (tooLong) box.current?.focus();
+      return !tooLong && submit(save);
+    },
+  }));
 
   return (
     <div data-writing>

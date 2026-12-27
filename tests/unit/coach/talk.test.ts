@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ABOUT, fixedQuestions, MOST_QUESTIONS, talkNow, told } from "@/lib/coach/talk";
-import { settings, talk } from "./make";
+import { ABOUT, fixedQuestions, MOST_QUESTIONS, pieces, setAside, talkNow, told, unread } from "@/lib/coach/talk";
+import { check, settings, talk } from "./make";
 
 const asked = (n: number, answer: string | null, more = {}) => talk({ kind: "first", n, question: `Question ${n}?`, answer, ...more });
 
@@ -64,5 +64,35 @@ describe("what he told", () => {
     const words = "I wanted to end my life";
     expect(told([asked(1, words)]).list).toEqual([]);
     expect(told([asked(1, words, { past: true })]).list).toHaveLength(1);
+  });
+});
+
+describe("when hard words turn up", () => {
+  const at = (time: string) => `2026-12-28T${time}:00.000Z`;
+  it("the AI meant the answers of the last page, also on a device whose clock runs ahead", () => {
+    const rows = [
+      asked(1, "Early", { created_at: at("10:00"), updated_at: at("10:20") }),
+      // The database sets an edit that lies in its future back to now.
+      asked(2, "Late", { created_at: at("10:30"), updated_at: at("10:25") }),
+      asked(3, "", { created_at: at("10:30") }),
+      asked(4, "Long over", { created_at: at("10:30"), past: true }),
+      talk({ kind: "more", answer: "More", created_at: at("10:40") }),
+    ];
+    expect(unread(rows).map((r) => r.n)).toEqual([2]);
+    expect(unread([])).toEqual([]);
+  });
+  it("they wait for his word on that day only, while the question is still open", () => {
+    const words = (n: number | undefined, fields = {}) => check({ is_private: true, created_at: at("10:00"), ...fields }, { talk: n });
+    const rows = [asked(1, null), asked(2, "Answered since")];
+    const found = (checks: ReturnType<typeof check>[], time = "12:00") => setAside(checks, rows, new Date(at(time)), "Asia/Kolkata").map((c) => c.review?.talk);
+    expect(found([words(1), words(2), words(0), words(undefined), words(1, { is_private: false })])).toEqual([1, 0]);
+    // 4 am in India is 22:30 the evening before in UTC.
+    expect(found([words(1)], "22:20")).toEqual([1]);
+    expect(found([words(1)], "22:40")).toEqual([]);
+  });
+  it("a long text is kept whole, in pieces that fit", () => {
+    expect(pieces("नमस्ते 👋 hello", 5).join("")).toBe("नमस्ते 👋 hello");
+    expect(pieces("abcdef", 4)).toEqual(["abcd", "ef"]);
+    expect(pieces("👋👋👋", 2)).toEqual(["👋👋", "👋"]);
   });
 });

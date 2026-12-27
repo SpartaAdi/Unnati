@@ -7,7 +7,7 @@ import { useCoach } from "@/features/write/use-coach";
 import { HelpContext, useHelp } from "@/lib/help-context";
 
 export function HelpProvider({ children }: { children: React.ReactNode }) {
-  const { save } = useCoach();
+  const { putAside } = useCoach();
   const [open, setOpen] = useState(false);
   const show = useCallback(() => setOpen(true), []);
   const value = useMemo(
@@ -15,11 +15,11 @@ export function HelpProvider({ children }: { children: React.ReactNode }) {
       open,
       show,
       keep: async (text: string) => {
-        await save(text, "tough");
+        await putAside(text);
         show();
       },
     }),
-    [open, show, save],
+    [open, show, putAside],
   );
   return (
     <HelpContext value={value}>
