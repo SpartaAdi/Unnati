@@ -13,7 +13,7 @@ import { useCovered } from "@/lib/cover";
 import { useRecords, useSettings } from "@/lib/data-provider";
 import { addDays, dayAndHour, eveningDate, type LocalDate, localDate, localMinutes } from "@/lib/day";
 import type { Mark } from "@/lib/ridge";
-import { checkQuestion, type Times } from "@/lib/reminders/slots";
+import { sinceQuestion } from "@/lib/reminders/slots";
 import { todayPlan } from "@/lib/today-plan";
 import { useNow } from "@/lib/use-now";
 import { EveningDialog } from "./evening";
@@ -28,12 +28,14 @@ import { TakeAMoment } from "./take-a-moment";
 
 const CARD = "rounded-[28px] border border-ink/10 p-6";
 
-function CheckCard({ minutes, times }: { minutes: number; times: Times }) {
+function CheckCard({ now }: { now: Date }) {
   const { open } = useWrite();
+  const { timeZone } = useSettings();
+  const last = useRecords("mood_checks").reduce((latest, c) => Math.max(latest, Date.parse(c.created_at)), 0);
   return (
     <section aria-labelledby="check-card" className={CARD}>
       <h2 id="check-card" className="text-2xl font-semibold leading-tight">
-        {checkQuestion(times, minutes >= times[2] ? 2 : minutes >= times[1] ? 1 : 0)}
+        {sinceQuestion(last ? new Date(last) : null, now, timeZone)}
       </h2>
       <div className="mt-5">
         <SideButtons onPick={(side) => open({ kind: "feel", side })} />
@@ -116,7 +118,7 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
         {!paused && !restful && <StartHere today={today} />}
         {open === "evening" && <EveningCard onStart={() => setClosing(evening)} />}
         {forToday && <ForToday date={today} />}
-        {open === "check" && <CheckCard minutes={localMinutes(now, timeZone)} times={times} />}
+        {open === "check" && <CheckCard now={now} />}
         {!open && <p className="text-muted">{night ? "Day closed. Rest well." : `Next check-in at ${next}`}</p>}
         <TakeAMoment date={evening} bare={paused} />
         <WeekLine />

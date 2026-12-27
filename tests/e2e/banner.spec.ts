@@ -1,6 +1,5 @@
 import type { BrowserContext, Page, Worker } from "@playwright/test";
 import { reminderMessage } from "../../src/lib/reminders/message.ts";
-import { DEFAULT_TIMES } from "../../src/lib/reminders/slots.ts";
 import { box, plus, sheet } from "./box";
 import { expect, started, test } from "./test";
 
@@ -16,9 +15,9 @@ interface WorkerScope {
   opened?: string;
 }
 
-const CHECK = reminderMessage(0, DEFAULT_TIMES, null);
-const LATER = reminderMessage(1, DEFAULT_TIMES, null);
-const EVENING = reminderMessage(3, DEFAULT_TIMES, null);
+const CHECK = reminderMessage(0, null, "How is it going so far?");
+const LATER = reminderMessage(1, null, "How have you been since 10:05 am today?");
+const EVENING = reminderMessage(3, null, "");
 
 /** Plays the part of Apple or Google, and of his finger. */
 async function phone(page: Page, context: BrowserContext, path = "/today") {
@@ -73,7 +72,7 @@ test("a new reminder takes the place of the old one", async ({ page, context }) 
   await push(CHECK);
   expect(await shown()).toEqual(["Mood Check: How is it going so far?"]);
   await push(LATER);
-  expect(await shown()).toEqual(["Mood Check: How has it been since 10?"]);
+  expect(await shown()).toEqual(["Mood Check: How have you been since 10:05 am today?"]);
 });
 
 test("a reminder comes while no window of the app is open", async ({ page, context }) => {

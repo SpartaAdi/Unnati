@@ -29,12 +29,16 @@ test("asks for a check-in only when it is due", async ({ page }) => {
   await expect(page.getByText("Next check-in at 10 am")).toBeVisible();
   await page.clock.setSystemTime(at("14:05"));
   await page.clock.runFor(20_000);
-  const card = page.getByRole("region", { name: "How has it been since 10?" });
+  const card = page.getByRole("region", { name: "How is it going so far?" });
   await card.getByRole("button", { name: "Good" }).click();
   await tap(page, "Steady");
   await expect(sheet(page)).toBeHidden();
   await expect(card).toHaveCount(0);
   await expect(page.getByText("Next check-in at 6 pm")).toBeVisible();
+  // The next one says since when, as the reminder does.
+  await page.clock.setSystemTime(at("18:05"));
+  await page.clock.runFor(20_000);
+  await expect(page.getByRole("region", { name: "How have you been since 2:05 pm today?" })).toBeVisible();
 });
 
 test("one question at a time about what is still open", async ({ page, supabase }) => {

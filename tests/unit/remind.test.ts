@@ -112,10 +112,26 @@ describe("the timer", () => {
     await timer("14:00");
     await timer("18:00");
     expect(sent.map((s) => [s.message.body, s.message.open])).toEqual([
-      ["Today's practice: thank one person today.", "/pulse"],
-      ["How has it been since 10?", "/pulse"],
-      ["Did you get to today's practice?", "/today"],
+      ["How is it going so far?\nToday's practice: thank one person today.", "/pulse"],
+      ["How is it going so far?", "/pulse"],
+      ["How is it going so far?\nDid you get to today's practice?", "/today"],
     ]);
+  });
+  it("says since when: his last entry, in his time zone", async () => {
+    await register(ANNA, phone);
+    const entry = (time: string, day = DAY) =>
+      supabase.db
+        .as(ANNA)
+        .query("insert into mood_checks (id, local_date, created_at, note) values (gen_random_uuid(), $1, $2, 'zebra')", [day, `${day}T${time}:00+05:30`]);
+    await entry("21:10", "2026-12-20");
+    await timer("10:00");
+    await entry("11:05");
+    await timer("14:00");
+    expect(sent.map((s) => s.message.body)).toEqual([
+      "How have you been since 9:10 pm yesterday?",
+      "How have you been since 11:05 am today?",
+    ]);
+    expect(JSON.stringify(sent)).not.toContain("zebra");
   });
   it("goes by the day in his time zone", async () => {
     await register(ANNA, phone);
@@ -125,13 +141,13 @@ describe("the timer", () => {
     await card("2026-12-20", "thank");
     await card(DAY, "walk", true);
     expect(await timer("04:30")).toEqual({ sent: 1 }); // 18:00 on the 20th in New York
-    expect(sent[0].message.body).toBe("Did you get to today's practice?");
+    expect(sent[0].message.body).toBe("How is it going so far?\nDid you get to today's practice?");
   });
   it("says the usual line once it is done", async () => {
     await register(ANNA, phone);
     await card(DAY, "thank", true);
     await timer("18:00");
-    expect(sent[0].message).toMatchObject({ body: "How has it been since 2?", open: "/pulse" });
+    expect(sent[0].message).toMatchObject({ body: "How is it going so far?", open: "/pulse" });
   });
 
   it("a repeat is the same message: with the browser closed only the newest one arrives, so it must show anywhere", async () => {
@@ -165,7 +181,6 @@ describe("the timer", () => {
       .query("insert into app_settings (id, local_date, slot_times) values (gen_random_uuid(), $1, $2)", [DAY, ["10:00", "14:20", "18:00", "21:00"]]);
     expect(await timer("14:20")).toEqual({ sent: 0 });
     expect(await timer("18:00")).toEqual({ sent: 1 });
-    expect(sent.at(-1)!.message.body).toBe("How has it been since 2:20?");
   });
 
   it("does not repeat a check-in from earlier when he moves its time", async () => {

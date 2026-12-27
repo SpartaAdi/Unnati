@@ -1,4 +1,4 @@
-import { clockLabel } from "../day.ts";
+import { addDays, dateLabel, localDate, timeLabel } from "../day.ts";
 
 /** Three check-ins and the evening, in minutes since midnight. Today and the reminders share them. */
 export type Times = [first: number, second: number, third: number, evening: number];
@@ -36,8 +36,14 @@ export function slotTimes(saved: string[] | null | undefined): Times {
   return timesProblem(times) ? DEFAULT_TIMES : times;
 }
 
-/** "How has it been since 2:30?" */
-export function checkQuestion(times: Times, slot: 0 | 1 | 2): string {
-  if (slot === 0) return "How is it going so far?";
-  return `How has it been since ${clockLabel(times[slot - 1]).split(" ")[0]}?`;
+/** After more days than this, a date on his lock screen would only say how long he has been away. */
+const RECENT_DAYS = 3;
+
+/** "How have you been since 9:10 pm yesterday?" He asked for it. Only the time of his last entry, never what it says. */
+export function sinceQuestion(last: Date | null, now: Date, timeZone: string): string {
+  if (!last) return "How is it going so far?";
+  const [day, today] = [localDate(last, timeZone), localDate(now, timeZone)];
+  if (day < addDays(today, -RECENT_DAYS)) return "How have you been lately?";
+  const when = day >= today ? "today" : day === addDays(today, -1) ? "yesterday" : `on ${dateLabel(day)}`;
+  return `How have you been since ${timeLabel(last, timeZone)} ${when}?`;
 }

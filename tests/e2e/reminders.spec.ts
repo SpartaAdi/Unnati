@@ -30,7 +30,7 @@ test("he can change a time, and Today follows on every device", async ({ page, s
   await expect(other.getByText("Next check-in at 10 am")).toBeVisible();
   await other.clock.setSystemTime(at("18:05"));
   await other.clock.runFor(20_000);
-  await expect(other.getByRole("region", { name: "How has it been since 2:30?" })).toBeVisible();
+  await expect(other.getByRole("region", { name: "How is it going so far?" })).toBeVisible();
 });
 
 test("times that are too close are not saved, and it says why", async ({ page, supabase }) => {

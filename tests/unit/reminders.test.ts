@@ -82,29 +82,29 @@ describe("how long one waits for a Mac that sleeps, or a browser that is closed"
 });
 
 describe("what it says", () => {
-  const times: Times = [600, 870, 1080, 1260];
-  const all = ([0, 1, 2, 3] as Slot[]).map((slot) => reminderMessage(slot, times, null));
+  const SINCE = "How have you been since 10:05 am today?";
+  const all = ([0, 1, 2, 3] as Slot[]).map((slot) => reminderMessage(slot, null, SINCE));
 
   it("is the question Today asks, and nothing more", () => {
     // Nothing else either. With `web_push: 8030`, Safari would load the page on a tap and close the box he is writing in.
     expect(all).toEqual([
-      { title: "Mood Check", body: "How is it going so far?", open: "/pulse" },
-      { title: "Mood Check", body: "How has it been since 10?", open: "/pulse" },
-      { title: "Mood Check", body: "How has it been since 2:30?", open: "/pulse" },
+      { title: "Mood Check", body: SINCE, open: "/pulse" },
+      { title: "Mood Check", body: SINCE, open: "/pulse" },
+      { title: "Mood Check", body: SINCE, open: "/pulse" },
       { title: "Close the day", body: "A few minutes, then rest.", open: "/today" },
     ]);
     expect(testMessage).toEqual({ title: "Reminders are on", body: "This is how they look.", open: "/today" });
   });
   const walk = { key: "walk", done: false } as const;
-  it("names the practice in the first one, and asks about it in the third", () => {
-    expect(reminderMessage(0, times, walk)).toEqual({
+  it("names the practice below the question in the first one, and asks about it in the third", () => {
+    expect(reminderMessage(0, walk, SINCE)).toEqual({
       title: "Mood Check",
-      body: "Today's practice: walk for five minutes between meetings.",
+      body: `${SINCE}\nToday's practice: walk for five minutes between meetings.`,
       open: "/pulse",
     });
-    expect(reminderMessage(2, times, walk)).toEqual({ title: "Mood Check", body: "Did you get to today's practice?", open: "/today" });
-    for (const slot of [1, 3] as const) expect(reminderMessage(slot, times, walk)).toEqual(all[slot]);
-    for (const slot of [0, 1, 2, 3] as const) expect(reminderMessage(slot, times, { key: "walk", done: true })).toEqual(all[slot]);
+    expect(reminderMessage(2, walk, SINCE)).toEqual({ title: "Mood Check", body: `${SINCE}\nDid you get to today's practice?`, open: "/today" });
+    for (const slot of [1, 3] as const) expect(reminderMessage(slot, walk, SINCE)).toEqual(all[slot]);
+    for (const slot of [0, 1, 2, 3] as const) expect(reminderMessage(slot, { key: "walk", done: true }, SINCE)).toEqual(all[slot]);
   });
 
   it("takes only a practice from the list, of that very day", () => {
@@ -113,7 +113,7 @@ describe("what it says", () => {
     for (const nothing of [practiceOn(DAY, practices), practiceOn("2026-12-20", practices), practiceOn(DAY, undefined)]) expect(nothing).toBeNull();
   });
   it("never names a feeling", () => {
-    const practices = PRACTICE_KEYS.flatMap((key) => [reminderMessage(0, times, { key, done: false }), reminderMessage(2, times, { key, done: false })]);
+    const practices = PRACTICE_KEYS.flatMap((key) => [reminderMessage(0, { key, done: false }, SINCE), reminderMessage(2, { key, done: false }, SINCE)]);
     const said = JSON.stringify([...all, ...practices, testMessage]).toLowerCase();
     for (const feeling of Object.values(FEELINGS).flat()) expect(said).not.toMatch(new RegExp(`\\b${feeling}\\b`, "i"));
   });

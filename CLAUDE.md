@@ -65,7 +65,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 
 **Reminders**
 - A Supabase timer calls the function `remind` every 5 minutes. What is due and what it says is decided in `src/lib/reminders/`, which the app, the function and the tests share.
-- A lock screen is public: a reminder never holds a feeling, a count or a word of his. The function reaches the database only through named SQL functions, and none returns his words.
+- A lock screen is public: a reminder never holds a feeling, a count or a word of his. It says since when it asks (`sinceQuestion`, the same on Today): the time of his last entry, and after three days no date, because that would read like a reproach. The function reaches the database only through named SQL functions, and none returns his words.
 - `push_devices` and `reminder_log` are for the server only, so they are not in `src/lib/records.ts`. No device address or key in logs or replies.
 - A reminder waits for a closed browser until the next one is due, at most three hours. Then only the newest one arrives, so a repeat is the same message as the first. Never use `requireInteraction`: on a Mac, Chrome needs a second permission for it, and without that nothing shows.
 - `EARLY` (90 minutes) is one number for Today and the reminders. An entry that recent counts as the check-in.

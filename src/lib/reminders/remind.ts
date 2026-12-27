@@ -2,7 +2,7 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { DEFAULT_TIME_ZONE, isTimeZone, type LocalDate } from "../day.ts";
 import { dueReminder, lastsSeconds } from "./due.ts";
 import { practiceOn, type PushMessage, reminderMessage, testMessage } from "./message.ts";
-import { slotTimes } from "./slots.ts";
+import { sinceQuestion, slotTimes } from "./slots.ts";
 
 /**
  * Sends the reminders. It runs as a Supabase function, called every 5 minutes by the database's timer,
@@ -101,19 +101,20 @@ async function remind(person: Person, pair: Pair, env: Env): Promise<number> {
   const times = slotTimes(person.slot_times);
   const now = env.now();
   const timeZone = person.time_zone && isTimeZone(person.time_zone) ? person.time_zone : DEFAULT_TIME_ZONE;
+  const lastWrote = person.last_wrote ? new Date(person.last_wrote) : null;
   const due = dueReminder({
     now,
     timeZone,
     times,
     repeat: person.repeat_minutes ? { minutes: person.repeat_minutes, count: person.repeat_count ?? 1 } : null,
-    lastWrote: person.last_wrote ? new Date(person.last_wrote) : null,
+    lastWrote,
     closed: person.closed,
   });
   if (!due) return 0;
   const claim = { user_id: person.user_id, local_date: due.date, slot: due.slot, attempt: due.attempt };
   // The database lets only one caller through, so overlapping runs can't both send.
   if (!(await rpc<boolean>(env, "claim_reminder", claim))) return 0;
-  const message = reminderMessage(due.slot, times, practiceOn(due.date, person.practices));
+  const message = reminderMessage(due.slot, practiceOn(due.date, person.practices), sinceQuestion(lastWrote, now, timeZone));
   const lasts = lastsSeconds({ now, timeZone, times, slot: due.slot });
   const outcomes = await Promise.all(person.devices.map((device) => deliver(device, message, lasts, pair, env)));
   const sent = outcomes.filter((o) => o === "sent").length;

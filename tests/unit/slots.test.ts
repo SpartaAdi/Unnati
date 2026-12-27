@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { clockLabel } from "@/lib/day";
-import { checkQuestion, DEFAULT_TIMES, slotTimes, type Times, timesProblem, toClock } from "@/lib/reminders/slots";
+import { DEFAULT_TIMES, sinceQuestion, slotTimes, type Times, timesProblem, toClock } from "@/lib/reminders/slots";
 
 describe("his times", () => {
   it("are 10, 2, 6 and 9 until he changes them", () => {
@@ -35,11 +35,31 @@ it("says what is wrong with a set of times", () => {
   expect(problem(600, NaN, 1080, 1260)).toBe("Fill in all four times.");
 });
 
-it("asks about the time since the check-in before", () => {
-  const times: Times = [600, 870, 1080, 1260];
-  expect(checkQuestion(times, 0)).toBe("How is it going so far?");
-  expect(checkQuestion(times, 1)).toBe("How has it been since 10?");
-  expect(checkQuestion(times, 2)).toBe("How has it been since 2:30?");
+describe("since when it asks", () => {
+  const now = new Date("2026-12-27T18:00:00+05:30");
+  const since = (last: string | null, at = now, timeZone = "Asia/Kolkata") => sinceQuestion(last ? new Date(last) : null, at, timeZone);
+  it("names the time of his last entry, and the day unless it is today", () => {
+    expect(since("2026-12-27T10:05:00+05:30")).toBe("How have you been since 10:05 am today?");
+    expect(since("2026-12-27T00:30:00+05:30")).toBe("How have you been since 12:30 am today?");
+    expect(since("2026-12-26T21:10:00+05:30")).toBe("How have you been since 9:10 pm yesterday?");
+    expect(since("2026-12-25T16:10:00+05:30")).toBe("How have you been since 4:10 pm on Friday 25 December?");
+    expect(since("2026-12-24T08:00:00+05:30")).toBe("How have you been since 8:00 am on Thursday 24 December?");
+  });
+  it("names no date after more than three days: that would sound like a reproach", () => {
+    expect(since("2026-12-23T23:59:00+05:30")).toBe("How have you been lately?");
+    expect(since("2026-11-02T10:00:00+05:30")).toBe("How have you been lately?");
+  });
+  it("asks about today before his first entry", () => {
+    expect(since(null)).toBe("How is it going so far?");
+  });
+  it("goes by the day where he is, not by the device's or UTC", () => {
+    const night = new Date("2026-12-27T02:00:00+05:30");
+    expect(since("2026-12-26T23:00:00+05:30", night)).toBe("How have you been since 11:00 pm yesterday?");
+    expect(since("2026-12-26T23:00:00+05:30", night, "America/New_York")).toBe("How have you been since 12:30 pm today?");
+  });
+  it("a clock that runs ahead on the other device is still today", () => {
+    expect(since("2026-12-27T18:04:00+05:30")).toBe("How have you been since 6:04 pm today?");
+  });
 });
 
 it("writes a time the way people say it", () => {
