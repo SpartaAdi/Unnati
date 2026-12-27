@@ -4,7 +4,7 @@ import type { Origin } from "../../src/lib/coach/drives";
 import { dayId } from "../../src/lib/store/local-store";
 import { ANNA } from "../db/harness.ts";
 import { comeBack, say, sheet, tap, title } from "./box";
-import { type Body, gemini, region, settings, type Supabase, wrote } from "./coach";
+import { answered, type Body, gemini, region, settings, type Supabase, wrote } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
 const at = (time: string, day = "2026-12-21") => new Date(`${day}T${time}:00+05:30`);
@@ -33,14 +33,6 @@ async function known(supabase: Supabase, fields: { part?: string; line: string; 
     `insert into facts (id, local_date, created_at, updated_at, part, line, mine, sources)
      values (gen_random_uuid(), $1, $2, $2, $3, $4, $5, $6) returning id`,
     [day, at("10:00", day).toISOString(), inPart, text, mine, JSON.stringify(sources)],
-  )) as { id: string }[];
-  return id;
-}
-async function answered(supabase: Supabase, n: number, question: string, answer: string) {
-  const [{ id }] = (await sql(
-    supabase,
-    `insert into talk (id, local_date, created_at, updated_at, kind, n, question, answer) values (gen_random_uuid(), '2026-12-20', $1, $1, 'first', $2, $3, $4) returning id`,
-    [at("09:00", "2026-12-20").toISOString(), n, question, answer],
   )) as { id: string }[];
   return id;
 }

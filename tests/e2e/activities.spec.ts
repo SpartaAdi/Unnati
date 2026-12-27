@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
 import { box, comeBack, entries, openOnes, plus, say, sheet, tap, title } from "./box";
-import { allow, gemini, plan, region, type Supabase, wrote } from "./coach";
+import { allow, answered, gemini, plan, region, type Supabase, wrote } from "./coach";
 import { expect, started, test } from "./test";
 
 const at = (time: string, day = "2026-12-23") => new Date(`${day}T${time}:00+05:30`);
@@ -194,22 +194,17 @@ test("what he does on the other device shows here", async ({ page, supabase }) =
   await expect(region(page, "For today")).toContainText("Walk without my phone. Done.");
 });
 
-test("Start here takes 15,000 characters for each question, and its plan comes with something to do", async ({ page, context, supabase }) => {
-  await allow(supabase);
+test("a plan reads three answers of 15,000 characters, and comes with something to do", async ({ page, context, supabase }) => {
+  const long = "मैं मीटिंग में चुप रहता हूँ ".repeat(600).slice(0, 14_990).trim();
+  for (const n of [1, 2, 3]) await answered(supabase, n, `Question ${n}?`, `${n} ${long}`);
   const asked = await gemini(context);
   await open(page, "11:00", "/growth");
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Set up my 30 days" }).click();
   await tap(page, "Next");
-  const long = "मैं मीटिंग में चुप रहता हूँ ".repeat(600).slice(0, 14_990).trim();
-  for (const n of [1, 2, 3]) {
-    await expect(title(page)).toHaveText(`Question ${n} of 3`);
-    await sheet(page).getByRole("textbox").fill(`${n} ${long}`);
-    await tap(page, "Next");
-  }
   await expect(title(page)).toHaveText("Your 30 days");
-  const told = (asked.at(-1) as unknown as { told: { answer: string }[] }).told;
-  expect(told.map((t) => t.answer.length > 14_000)).toEqual([true, true, true]);
+  const { known } = asked.find((a) => a.kind === "plan") as unknown as { known: { told: { answer: string }[] } };
+  expect(known.told.map((t) => t.answer.length > 14_000)).toEqual([true, true, true]);
   await expect(sheet(page)).toContainText("Prepare the talk, 10 minutes. Write the one line you kept in today");
   await tap(page, "Another one");
   await expect(sheet(page)).toContainText("Write it out, 10 minutes.");

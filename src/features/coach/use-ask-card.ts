@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback } from "react";
-import type { EveningAnswer } from "@/lib/coach/asks";
+import { useKeepLines } from "@/features/talk/use-keep-lines";
+import { type EveningAnswer, MOST_GROW } from "@/lib/coach/asks";
 import { usable } from "@/lib/coach/drives";
 import { eveningAsk, eveningRead, type Material } from "@/lib/coach/material";
-import { usePutDay } from "@/lib/data-provider";
+import { useFixedId, usePutDay } from "@/lib/data-provider";
 import { addDays, type LocalDate } from "@/lib/day";
 import { useAskDays, useMaterial } from "./use-ask-days";
 
@@ -25,6 +26,8 @@ export function useAskCard() {
   const askDays = useAskDays();
   const material = useMaterial();
   const putDay = usePutDay();
+  const keep = useKeepLines();
+  const fixedId = useFixedId();
   return useCallback(
     async (day: LocalDate): Promise<EveningAnswer | null> => {
       const had = freshFor(material(), day);
@@ -33,13 +36,20 @@ export function useAskCard() {
       const needless = (all: Material) => !!cardOf(all, day)?.done_at || !!freshFor(all, day);
       const got = await askDays((all) => (needless(all) ? null : eveningAsk(all, addDays(day, -1))));
       if (!got) return freshFor(material(), day);
-      const coach = { ...got.answer, read: got.made.read };
+      const { grow, ...advice } = got.answer;
+      const { ask, read } = got.made;
+      const coach = { ...advice, read };
       await putDay("daily_cards", day, {
         coach,
         ...(cardOf(material(), day)?.practice_done == null && { practice: coach.practice }),
       });
+      if (grow) {
+        // Three places for each evening: neither a second look nor his other device makes it more.
+        const places = await Promise.all(Array.from({ length: MOST_GROW }, (_, i) => fixedId("facts", `${day}:${i}`)));
+        await keep(grow.filter((line) => line.part !== "short"), { lines: ask.lines.length, read }, places);
+      }
       return coach;
     },
-    [askDays, material, putDay],
+    [askDays, material, putDay, keep, fixedId],
   );
 }

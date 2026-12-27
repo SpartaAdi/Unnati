@@ -33,7 +33,7 @@ export function SprintCard({ today }: { today: LocalDate }) {
         <Running sprint={sprint} day={day} onNext={paused ? null : () => setSettingUp(true)} />
       ) : (
         <>
-          <p className="mt-2 text-muted">Two minutes: how life is now, what stays with you, and one thing to change.</p>
+          <p className="mt-2 text-muted">Two minutes: how life is now, then one plan from all you told me.</p>
           {!paused && (
             <Button className="mt-5" onClick={() => setSettingUp(true)}>
               Set up my 30 days

@@ -1,28 +1,28 @@
 import { ANNA } from "../db/harness.ts";
 import type { Page } from "@playwright/test";
 import { openOnes, say, sheet, tap, title } from "./box";
-import { allow, gemini, nobody, region } from "./coach";
+import { answered, gemini, nobody, region, settings } from "./coach";
 import { expect, started, test } from "./test";
 
 const NOW = new Date("2026-12-21T14:20:00+05:30");
 
-/** The answers, one after the other. */
-async function answers(page: Page, texts: string[]) {
-  for (const [i, text] of texts.entries()) {
-    await expect(title(page)).toHaveText(`Question ${i + 1} of 3`);
-    await sheet(page).getByRole("textbox").fill(text);
-    await tap(page, "Next");
-  }
-}
-
-test("when nobody answers, two minutes to set up 30 days", async ({ page, context, supabase }) => {
-  await nobody(supabase);
-  const asked = await gemini(context);
+/** From the sliders on. */
+async function setUp(page: Page) {
   await page.clock.install({ time: NOW });
   await page.goto("/growth");
   await started(page);
+  await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Set up my 30 days" }).click();
   await expect(title(page)).toHaveText("How is life now?");
+}
+const ABOUT = "I teach maths. Vikram cuts me off in every review.";
+
+test("when nobody answers, two minutes to set up 30 days", async ({ page, context, supabase }) => {
+  await nobody(supabase);
+  await answered(supabase, 1, "What bothers you?", "He cut me off three times in the review");
+  await answered(supabase, 2, "What do you do then?", "I say nothing");
+  const asked = await gemini(context);
+  await setUp(page);
   const health = sheet(page).getByRole("slider", { name: "Health" });
   await health.fill("2");
   await expect(sheet(page)).toContainText("Tired most days");
@@ -30,8 +30,6 @@ test("when nobody answers, two minutes to set up 30 days", async ({ page, contex
   await expect(sheet(page)).not.toContainText("Tired most days");
   await sheet(page).getByRole("slider", { name: "Career" }).fill("3");
   await tap(page, "Next");
-  await expect(sheet(page)).toContainText("What has been bothering you most lately?");
-  await answers(page, ["He cut me off three times in the review", "I say nothing", "I speak up"]);
   await expect(title(page)).toHaveText("What stays with you most?");
   await expect(sheet(page).getByRole("button", { name: "Not heard" })).toHaveAttribute("aria-pressed", "true"); // from his answer
   await expect(sheet(page).getByRole("button", { name: "Kept it in" })).toHaveAttribute("aria-pressed", "true");
@@ -95,37 +93,28 @@ test("past days open one at a time", async ({ page, supabase }) => {
   await expect(days).toContainText("Slow Sunday");
 });
 
-test("each question follows from his answers, and the plan is his to change", async ({ page, context, supabase }) => {
-  const asked = await gemini(context, (body, count) =>
-    body.kind === "question" ? { json: { question: count === 1 ? "What does Vikram make you believe?" : "Where did you learn that?" } } : {},
-  );
-  await page.clock.install({ time: NOW });
-  await page.goto("/today");
-  await started(page);
-  await region(page, "Start here").getByRole("button", { name: "Start" }).click();
+test("the plan is made from all he told, and is his to change", async ({ page, context, supabase }) => {
+  await settings(supabase, { memory: ABOUT });
+  await answered(supabase, 1, "What does that make you believe?", "That my work does not count");
+  const asked = await gemini(context);
+  await setUp(page);
   await tap(page, "Next");
-  await answers(page, ["Vikram cuts me off in every review"]);
-  await expect(sheet(page)).toContainText("What does Vikram make you believe?");
-  expect(asked[0]).toMatchObject({ kind: "question", told: [{ answer: "Vikram cuts me off in every review" }] });
-  await sheet(page).getByRole("textbox").fill("That my work does not count");
-  await tap(page, "Next");
-  await expect(sheet(page)).toContainText("Where did you learn that?");
+  await expect(title(page)).toHaveText("Your 30 days");
+  const plans = asked.filter((a) => a.kind === "plan");
+  expect(plans).toMatchObject([
+    { scores: { health: 5 }, told: [], known: { about: ABOUT, told: [{ question: "What does that make you believe?", answer: "That my work does not count" }] } },
+  ]);
 
   // He leaves, and comes back later that day.
-  await sheet(page).getByRole("textbox").fill("At home, I think");
   await page.goto("/growth");
   await started(page);
   await page.getByRole("button", { name: "Set up my 30 days" }).click();
-  await expect(title(page)).toHaveText("Question 3 of 3");
-  await expect(sheet(page).getByRole("textbox")).toHaveValue("At home, I think");
-  await tap(page, "Back");
-  await expect(sheet(page).getByRole("textbox")).toHaveValue("That my work does not count");
-  await tap(page, "Next"); // the same answer, so the next question stays
-  expect(asked).toHaveLength(2);
-  await tap(page, "Next");
-
   await expect(title(page)).toHaveText("Your 30 days");
-  expect(asked).toHaveLength(3);
+  await tap(page, "Back");
+  await tap(page, "Next"); // the same scores, so the plan stays
+  await expect(title(page)).toHaveText("Your 30 days");
+  expect(asked.filter((a) => a.kind === "plan")).toHaveLength(1);
+
   await expect(sheet(page).getByRole("radio", { name: "Relationships" })).toBeChecked();
   await expect(sheet(page)).toContainText("If I speak up, people will think less of me.");
   await expect(sheet(page)).toContainText("One calm line makes things clearer.");
@@ -137,36 +126,27 @@ test("each question follows from his answers, and the plan is his to change", as
   await tap(page, "Start my 30 days");
   await expect(sheet(page)).toBeHidden();
 
-  // Only the plan is saved, and nothing is left on the device.
   await expect(region(page, "My 30 days")).toContainText("If I speak up, people will think less of me.");
   await expect
     .poll(() => supabase.db.as(ANNA).query("select focus, practice, practice_done d from daily_cards"))
     .toEqual([{ focus: "I say one line before dinner.", practice: "walk", d: null }]);
   await expect
-    .poll(() => supabase.db.as(ANNA).query("select s.pillar, s.belief_shifts b, p.interview i, p.patterns p from sprints s, profiles p"))
+    .poll(() => supabase.db.as(ANNA).query("select s.pillar, s.belief_shifts b, p.patterns p from sprints s, profiles p"))
     .toEqual([
       {
         pillar: "relationships",
         b: [{ from: "If I speak up, people will think less of me.", to: "One calm line makes things clearer." }],
-        i: null,
         p: ["held_back"],
       },
     ]);
-  const left = await page.evaluate(() => JSON.stringify(localStorage));
-  expect(left).not.toMatch(/setup|Vikram|my work|At home/);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/setup|Vikram|my work/);
 });
 
 test("a belief that is not his can go", async ({ page, context, supabase }) => {
-  await allow(supabase);
+  await settings(supabase, { memory: ABOUT });
   await gemini(context);
-  await page.clock.install({ time: NOW });
-  await page.goto("/growth");
-  await started(page);
-  await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Set up my 30 days" }).click();
-  await expect(title(page)).toHaveText("How is life now?");
+  await setUp(page);
   await tap(page, "Next");
-  await answers(page, ["One", "Two", "Three"]);
   await tap(page, "That's not me");
   await expect(sheet(page)).not.toContainText("people will think less of me");
   await tap(page, "Start my 30 days");
@@ -174,39 +154,28 @@ test("a belief that is not his can go", async ({ page, context, supabase }) => {
   await expect(region(page, "My 30 days")).not.toContainText("The thought");
 });
 
-test("a question that takes too long is replaced, and he can skip the wait", async ({ page, context, supabase }) => {
-  await allow(supabase);
-  await gemini(context, () => ({ after: new Promise(() => {}) }));
-  await page.clock.install({ time: NOW });
-  await page.goto("/growth");
-  await started(page);
-  await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Set up my 30 days" }).click();
-  await tap(page, "Next");
-  await answers(page, ["One"]);
-  await expect(title(page)).toHaveText("One moment");
-  await page.clock.runFor(12_500);
-  await expect(sheet(page)).toContainText("When it happens, what do you do, and what do you wish you did?");
-  await sheet(page).getByRole("textbox").fill("Two");
-  await tap(page, "Next");
-  await tap(page, "Don't wait");
-  await expect(sheet(page)).toContainText("What would be different in 30 days?");
-  await sheet(page).getByRole("textbox").fill("Three");
-  await tap(page, "Next");
-  await page.clock.runFor(40_500);
-  await expect(title(page)).toHaveText("What stays with you most?");
-});
+for (const waits of [true, false])
+  test(`a plan that takes too long is his to pick, ${waits ? "after a while" : "or at once"}`, async ({ page, context, supabase }) => {
+    await settings(supabase, { memory: ABOUT });
+    await gemini(context, (body) => (body.kind === "plan" ? { after: new Promise(() => {}) } : {}));
+    await setUp(page);
+    await tap(page, "Next");
+    await expect(title(page)).toHaveText("One moment");
+    if (waits) await page.clock.runFor(65_500);
+    else await tap(page, "Don't wait");
+    await expect(title(page)).toHaveText("What stays with you most?");
+    await expect(sheet(page).getByRole("button", { name: "Not heard" })).toHaveAttribute("aria-pressed", "true");
+    await tap(page, "Next");
+    await expect(title(page)).toHaveText("Your 30 days");
+  });
 
 test("what he told while nobody read goes along once Claude does", async ({ page, context, supabase }) => {
   await nobody(supabase);
+  await answered(supabase, 1, "What bothers you?", "Vikram cuts me off");
   const asked = await gemini(context);
-  await page.clock.install({ time: NOW });
-  await page.goto("/growth");
-  await started(page);
-  await page.getByRole("button", { name: "Set up my 30 days" }).click();
+  await setUp(page);
   await tap(page, "Next");
-  await answers(page, ["Vikram cuts me off", "I go quiet"]);
-  await expect(title(page)).toHaveText("Question 3 of 3");
+  await expect(title(page)).toHaveText("What stays with you most?");
   await page.goto("/me");
   await started(page);
   expect(asked).toEqual([]);
@@ -216,61 +185,50 @@ test("what he told while nobody read goes along once Claude does", async ({ page
   await started(page);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Set up my 30 days" }).click();
-  await sheet(page).getByRole("textbox").fill("I speak up");
   await tap(page, "Next");
   await expect(title(page)).toHaveText("Your 30 days");
-  expect(asked.map((a) => a.kind)).toEqual(["plan"]);
-  expect(asked[0].told).toMatchObject([{ answer: "Vikram cuts me off" }, { answer: "I go quiet" }, { answer: "I speak up" }]);
+  expect(asked.filter((a) => a.kind === "plan")).toMatchObject([{ known: { told: [{ answer: "Vikram cuts me off" }] } }]);
 });
 
 for (const waits of [true, false])
-  test(`danger in an answer that the word list missed opens help, ${waits ? "at once" : "also when he did not wait"}`, async ({ page, context, supabase }) => {
-    await allow(supabase);
+  test(`danger that the word list missed opens help, ${waits ? "at once" : "also when he did not wait"}`, async ({ page, context, supabase }) => {
+    await answered(supabase, 1, "What bothers you?", "I gave my watch away and wrote the letters");
     let answer = () => {};
     const late = new Promise<void>((done) => (answer = done));
-    const asked = await gemini(context, () => ({ json: { danger: true }, ...(!waits && { after: late }) }));
-    await page.clock.install({ time: NOW });
-    await page.goto("/growth");
-    await started(page);
-    await page.waitForLoadState("networkidle");
-    await page.getByRole("button", { name: "Set up my 30 days" }).click();
-    await tap(page, "Next");
-    await sheet(page).getByRole("textbox").fill("I gave my watch away and wrote the letters");
+    const asked = await gemini(context, (body) => (body.kind === "plan" ? { json: { danger: true }, ...(!waits && { after: late }) } : {}));
+    await setUp(page);
     await tap(page, "Next");
     if (!waits) {
       await tap(page, "Don't wait");
-      await expect(title(page)).toHaveText("Question 2 of 3");
+      await expect(title(page)).toHaveText("What stays with you most?");
       answer();
       await page.waitForLoadState("networkidle");
       await page.clock.runFor(1_000);
     }
     await expect(title(page)).toHaveText("You don't have to handle this alone.");
     await tap(page, "Done");
-    await expect(sheet(page)).toBeHidden();
+    await expect(title(page)).toHaveText("Is this from the past, or is it now?");
+    await tap(page, "Close");
     await expect(page.getByRole("button", { name: "Set up my 30 days" })).toHaveCount(0);
     await expect
       .poll(() => supabase.db.as(ANNA).query("select note, is_private p, review->>'danger' d from mood_checks"))
       .toEqual([{ note: "I gave my watch away and wrote the letters", p: true, d: "yes" }]);
-    expect(asked).toHaveLength(1);
+    expect(asked.filter((a) => a.kind === "plan")).toHaveLength(1);
     expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/watch/);
   });
 
-test("unsafe words in an answer go to help, and the setup closes", async ({ page, context, supabase }) => {
-  await allow(supabase);
-  const asked = await gemini(context);
-  await page.clock.install({ time: NOW });
-  await page.goto("/growth");
-  await started(page);
-  await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Set up my 30 days" }).click();
+test("unsafe words in a line of the plan go to help, and the setup closes", async ({ page, context, supabase }) => {
+  await settings(supabase, { memory: ABOUT });
+  await gemini(context);
+  await setUp(page);
   await tap(page, "Next");
+  await sheet(page).getByRole("group", { name: "Your 1 focus" }).getByRole("button", { name: "Edit" }).click();
   await sheet(page).getByRole("textbox").fill("I want to end my life");
-  await tap(page, "Next");
+  await tap(page, "Save");
   await expect(title(page)).toHaveText("You don't have to handle this alone.");
   await tap(page, "Done");
   await expect(sheet(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Set up my 30 days" })).toHaveCount(0);
   await expect(openOnes(page)).toHaveCount(0);
-  expect(asked).toEqual([]);
   await expect.poll(() => supabase.db.as(ANNA).query("select is_private p from mood_checks")).toEqual([{ p: true }]);
 });

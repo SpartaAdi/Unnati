@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
 import { tap, title } from "./box";
-import { allow, gemini, nobody, region, settings, wrote } from "./coach";
+import { allow, type Body, gemini, nobody, region, settings, type Supabase, wrote } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
 const TODAY = "2026-12-22";
@@ -241,4 +241,59 @@ test("nothing is asked while the app is not on the screen", async ({ page, conte
   await page.evaluate(() => (window as unknown as { show(): void }).show());
   await expect(morning(page)).toContainText(ANSWERS.evening.focus);
   expect(evenings(asked)).toHaveLength(1);
+});
+
+test.describe("a line for his profile", () => {
+  const line = (text: string, words: string, part = "drives", n = 1) => ({
+    part,
+    line: text,
+    more: part === "drives" ? { trigger: "Being cut off", does: "I go quiet.", truer: "I can say one line." } : null,
+    from: [{ in: "entry", n, words }],
+  });
+  const facts = (supabase: Supabase) => () => supabase.db.as(ANNA).query("select line, mine from facts where deleted_at is null order by line");
+  const cards = (supabase: Supabase) => () => supabase.db.as(ANNA).query("select coach ? 'grow' g from daily_cards where coach is not null");
+  const note = "They cut me off again and I said nothing";
+
+  test("comes with the evening's advice, is his to check, and stays off the card", async ({ page, context, supabase }) => {
+    await allow(supabase, YES);
+    await wrote(supabase, { day: "2026-12-21", time: "15:00", note, pattern: "unheard" });
+    const grow = [
+      line("If I speak, they laugh.", "I said nothing"),
+      line("You paint.", "I paint a lot", "now"), // nowhere in his words
+      line("You are calm.", "cut me off", "short"), // only the first look writes the summary
+    ];
+    await gemini(context, (body) => (body.kind === "evening" ? { json: { ...ANSWERS.evening, grow } } : {}));
+    await open(page);
+    await expect(morning(page)).toContainText(ANSWERS.evening.focus);
+    await expect.poll(facts(supabase)).toEqual([{ line: "If I speak, they laugh.", mine: null }]);
+    await expect.poll(cards(supabase)).toEqual([{ g: false }]);
+    await page.getByRole("link", { name: "Growth" }).filter({ visible: true }).click();
+    await expect(region(page, "My profile")).toContainText("1 new line to look at");
+  });
+
+  test("two devices and a second look: three at most for one evening, and what he answered stays", async ({ page, context, supabase, otherDevice }) => {
+    await allow(supabase, YES);
+    await wrote(supabase, { day: "2026-12-21", time: "15:00", note, pattern: "unheard" });
+    const rounds = [
+      [line("One", "They cut me off"), line("Two", "cut me off again")],
+      [line("One", "They cut me off"), line("Three", "I said nothing"), line("Four", "off again")],
+    ];
+    const answer = (body: Body, grow: object[]) => (body.kind === "evening" ? { json: { ...ANSWERS.evening, grow } } : {});
+    await gemini(context, (body) => answer(body, rounds[0]));
+    await open(page);
+    await expect.poll(facts(supabase)).toHaveLength(2);
+    await supabase.db.as(ANNA).query("update facts set mine = false, updated_at = now() where line = 'Two'");
+    // One more entry for that evening arrives, so the other device looks again.
+    await wrote(supabase, { day: "2026-12-21", time: "20:00", note: "I said it to her at dinner", side: "good" });
+    const other = await otherDevice();
+    await gemini(other.context(), (body) => answer(body, rounds[1].map((l) => ({ ...l, from: [{ ...l.from[0], n: 2 }] }))));
+    await open(other);
+    await expect.poll(facts(supabase)).toHaveLength(3);
+    await other.waitForLoadState("networkidle");
+    expect(await facts(supabase)()).toEqual([
+      { line: "One", mine: null },
+      { line: "Three", mine: null },
+      { line: "Two", mine: false },
+    ]);
+  });
 });

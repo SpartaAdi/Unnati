@@ -1,4 +1,4 @@
-/** A setup left halfway, on this device only. His answers are gone once the plan is made, or when the day ends. */
+/** A setup left halfway, on this device only. It is gone once the plan is made, or when the day ends. */
 import type { PlanAnswer } from "../coach/asks";
 import type { Pattern } from "../coach/playbook";
 import type { Scores } from "../coach/sprint";
@@ -10,14 +10,10 @@ const KEY = "unnati:setup";
 const BOXES = "setup:";
 
 export interface SetupProgress {
-  /** 0 the sliders, 1 to 3 the questions, 4 the patterns, 5 the plan. */
-  page: number;
+  page: "areas" | "patterns" | "plan";
   scores: Scores;
   /** The scores the sliders began with. If they are not his newest any more, he has scored since. */
-  began?: Scores;
-  /** As they were asked, the first one included. */
-  questions: string[];
-  answers: string[];
+  began: Scores;
   /** What he picked himself, when the plan was made without an AI. */
   patterns: Pattern[] | null;
   plan: PlanAnswer | null;
@@ -35,9 +31,10 @@ const load = (): Saved | null => {
 /** `day` ends at 4 am, like every evening. */
 export function readSetup(day: LocalDate): SetupProgress | null {
   const saved = load();
-  if (saved?.day !== day) return null;
-  const { page, scores, began, questions, answers, patterns, plan } = saved;
-  return { page, scores, ...(began && { began }), questions, answers, patterns, plan };
+  // Before the talk came, a setup had numbered pages and three questions of its own.
+  if (saved?.day !== day || typeof saved.page !== "string") return null;
+  const { page, scores, began, patterns, plan } = saved;
+  return { page, scores, began, patterns, plan };
 }
 
 export function writeSetup(day: LocalDate, progress: SetupProgress): void {

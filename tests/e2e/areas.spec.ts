@@ -100,12 +100,8 @@ test("at the end of the plan one button asks, and the fact outlives the next pla
   await expect(title(page)).toHaveText("How is life now?");
   await sheet(page).getByRole("slider", { name: "Money" }).fill("8");
   await tap(page, "Next");
-  for (const [i, text] of ["He cut me off again", "I say nothing", "I speak up"].entries()) {
-    await expect(title(page)).toHaveText(`Question ${i + 1} of 3`);
-    await sheet(page).getByRole("textbox").fill(text);
-    await tap(page, "Next");
-  }
   await expect(title(page)).toHaveText("What stays with you most?");
+  await tap(page, "Not heard");
   await tap(page, "Next");
   await tap(page, "Start my 30 days");
   await expect(sheet(page)).toHaveCount(0);
@@ -128,12 +124,12 @@ test("a setup left halfway goes on from the scores he gave since", async ({ page
   await setUp.click();
   await sheet(page).getByRole("slider", { name: "Health" }).fill("2");
   await tap(page, "Next");
-  await sheet(page).getByRole("textbox").fill("He cut me off again");
+  await tap(page, "Unfair");
   await tap(page, "Next");
-  await expect(title(page)).toHaveText("Question 2 of 3");
+  await expect(title(page)).toHaveText("Your 30 days");
   await tap(page, "Close");
   await setUp.click();
-  await expect(title(page)).toHaveText("Question 2 of 3"); // nothing scored in between
+  await expect(title(page)).toHaveText("Your 30 days"); // nothing scored in between
   await tap(page, "Close");
   await again(page).click();
   await sheet(page).getByRole("slider", { name: "Health" }).fill("8");
@@ -142,8 +138,6 @@ test("a setup left halfway goes on from the scores he gave since", async ({ page
   await setUp.click();
   await expect(title(page)).toHaveText("How is life now?");
   await expect(sheet(page).getByRole("slider", { name: "Health" })).toHaveValue("8");
-  await tap(page, "Next");
-  await expect(sheet(page).getByRole("textbox")).toHaveValue("He cut me off again");
 });
 
 test("with a week to look back on, the button stands there and nowhere else", async ({ page, supabase }) => {

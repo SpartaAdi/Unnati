@@ -3,16 +3,18 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { LongText } from "@/components/ui/long-text";
 import { useAi } from "@/features/coach/coach-provider";
-import { useReplies } from "@/features/coach/replies";
+import { useAskDays } from "@/features/coach/use-ask-days";
+import { useDanger } from "@/features/talk/use-told";
 import { Moment } from "@/features/write/reply";
 import { useCoach } from "@/features/write/use-coach";
 import { lastScores } from "@/lib/coach/areas";
-import type { Answers, AskOf, Danger, PlanAnswer } from "@/lib/coach/asks";
+import type { PlanAnswer } from "@/lib/coach/asks";
+import { planAsk } from "@/lib/coach/material";
 import { isPattern, type Pattern, PATTERN_KEYS, PLAYBOOK } from "@/lib/coach/playbook";
 import { bandLine, ownPlan, PILLAR_KEYS, PILLARS, type Scores, startSprint } from "@/lib/coach/sprint";
-import { topPatterns } from "@/lib/coach/tally";
+import { told } from "@/lib/coach/talk";
+import { likeliest, topPatterns } from "@/lib/coach/tally";
 import { newest } from "@/lib/coach/week";
 import { usePutDay, useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { eveningDate, type LocalDate } from "@/lib/day";
@@ -20,47 +22,32 @@ import { clearSetup, readSetup, type SetupProgress, writeSetup } from "@/lib/sto
 import { PlanPage } from "./plan-page";
 
 const MOST = 3;
-/** The first is always this one. The AI writes the others, or these are asked. */
-const QUESTIONS = [
-  "What has been bothering you most lately?",
-  "When it happens, what do you do, and what do you wish you did?",
-  "What would be different in 30 days?",
-];
-const QUESTION_MS = 12_000;
-const PLAN_MS = 40_000;
-const [SLIDERS, PATTERNS, PLAN] = [0, 4, 5];
+/** A little longer than the longest answer may take. */
+const PLAN_MS = 65_000;
+const TITLES = { areas: "How is life now?", patterns: "What stays with you most?", plan: "Your 30 days" };
 
-const titleOf = (page: number) =>
-  page === SLIDERS
-    ? "How is life now?"
-    : page === PATTERNS
-      ? "What stays with you most?"
-      : page === PLAN
-        ? "Your 30 days"
-        : `Question ${page} of ${QUESTIONS.length}`;
-
-/** Two minutes: four sliders, three questions, one plan. Only the plan is kept. */
+/** Two minutes: four sliders, then one plan from all he told. Only the plan is kept. */
 export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
-  const { put } = useStore();
+  const { all, put } = useStore();
   const putDay = usePutDay();
   const { timeZone } = useSettings();
-  const ai = useAi();
-  const { understand, putAside } = useCoach();
-  const replies = useReplies();
+  const { on, paused } = useAi();
+  const askDays = useAskDays();
+  const danger = useDanger();
+  const { understand } = useCoach();
   const profiles = useRecords("profiles");
   const sprints = useRecords("sprints");
   const checks = useRecords("mood_checks");
   const cards = useRecords("daily_cards");
   const [day] = useState(() => eveningDate(new Date(), timeZone));
-  const [now, setNow] = useState<SetupProgress>(
-    () => {
-      const last = lastScores(profiles);
-      const half = readSetup(day);
-      if (half && PILLAR_KEYS.every((key) => !half.began || half.began[key] === last[key])) return half;
-      const { questions, answers } = half ?? { questions: [QUESTIONS[0]], answers: [] };
-      return { page: SLIDERS, scores: last, began: last, questions, answers, patterns: null, plan: null };
-    },
-  );
+  const [now, setNow] = useState<SetupProgress>(() => {
+    const last = lastScores(profiles);
+    const half = readSetup(day);
+    if (half && PILLAR_KEYS.every((key) => half.began[key] === last[key]))
+      // He picked nothing himself yet, and by now an AI may answer.
+      return half.patterns || half.plan ? half : { ...half, page: "areas" };
+    return { page: "areas", scores: last, began: last, patterns: null, plan: null };
+  });
   /** While the AI reads: until when, and what ends the wait. */
   const [wait, setWait] = useState<{ until: number; end(): void } | null>(null);
   const here = useRef(true);
@@ -71,9 +58,8 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
     };
   }, []);
 
-  // Unsafe words in an answer: help is open, and there is no advice today.
+  // Unsafe words: help is open, and there is no advice today.
   const leave = useEffectEvent(onDone);
-  const { paused } = ai;
   useEffect(() => {
     if (paused) leave();
   }, [paused]);
@@ -83,45 +69,27 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
     writeSetup(day, next);
   }
 
-  /** What the AI says to his answers so far, or null: nobody answers, it failed or took too long, or he did not wait. */
-  async function within<K extends "question" | "plan">(kind: K, ms: number, { scores, questions, answers }: SetupProgress) {
-    if (!ai.on || !navigator.onLine) return null;
-    const told = answers.map((answer, n) => ({ question: questions[n], answer }));
-    const answer = await new Promise<Exclude<Answers[K], Danger> | null>((done) => {
-      setWait({ until: Date.now() + ms, end: () => done(null) });
-      void ai.ask({ kind, scores, told } as AskOf<K>, () => true).then(async (got) => {
-        if (!got || !("danger" in got)) return done(got as Exclude<Answers[K], Danger> | null);
-        // Also when it comes late and he has gone on. The newest answer is the likeliest reason.
+  /** The AI's plan, or null: nobody answers, he has told nothing yet, it failed or took too long, or he did not wait. */
+  async function asked(scores: Scores): Promise<PlanAnswer | null> {
+    if (!on || !navigator.onLine) return null;
+    const plan = await new Promise<PlanAnswer | null>((done) => {
+      setWait({ until: Date.now() + PLAN_MS, end: () => done(null) });
+      askDays((from) => planAsk(from, today, scores)).then(async (got) => {
+        if (!got || !("danger" in got.answer)) return done(got && !("danger" in got.answer) ? got.answer : null);
+        // Also when it comes late and he has gone on.
         clearSetup();
-        await putAside(answers.at(-1)!, { danger: "yes" });
-        replies.danger();
-      });
+        await danger();
+        done(null);
+      }, () => done(null));
     });
     if (here.current) setWait(null);
-    return answer;
+    return plan;
   }
 
-  async function answered(i: number, text: string) {
-    const same = now.answers[i] === text;
-    // Everything after a changed answer was about the old one.
-    const kept: SetupProgress = same
-      ? now
-      : {
-          ...now,
-          answers: [...now.answers.slice(0, i), text],
-          questions: now.questions.slice(0, i + 1),
-          plan: null,
-          patterns: null,
-        };
-    go(kept);
-    if (i + 1 < QUESTIONS.length) {
-      if (kept.questions[i + 1]) return go({ ...kept, page: i + 2 });
-      const got = await within("question", QUESTION_MS, kept);
-      if (here.current) go({ ...kept, questions: [...kept.questions, got?.question ?? QUESTIONS[i + 1]], page: i + 2 });
-      return;
-    }
-    const plan = kept.plan ?? (await within("plan", PLAN_MS, kept));
-    if (here.current) go({ ...kept, plan, page: plan ? PLAN : PATTERNS });
+  async function scored() {
+    if (now.plan) return go({ ...now, page: "plan" });
+    const plan = now.patterns ? null : await asked(now.scores);
+    if (here.current) go({ ...now, plan, page: plan ? "plan" : "patterns" });
   }
 
   async function start(plan: PlanAnswer) {
@@ -133,9 +101,10 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
     onDone();
   }
 
-  /** The likeliest first: from what he just said, then from what has come up lately. */
+  /** The likeliest first: from what he told, then from what has come up lately. */
   function likely(): Pattern[] {
-    const said = now.answers.slice(0, 2).map((text) => understand(text, "tough").pattern);
+    const texts = [...told(all("talk")).list.map((t) => t.answer).reverse(), all("app_settings")[0]?.memory ?? ""];
+    const said = likeliest(texts, (text) => understand(text, "tough").pattern);
     const lately = topPatterns(checks, today, 30).filter((p) => p.weight > 0).map((p) => p.pattern);
     const before = lately.length ? lately : (newest(profiles, "patterns") ?? []);
     return [...new Set([...said, ...before].filter(isPattern))].slice(0, MOST);
@@ -143,49 +112,29 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
 
   const { page, scores } = now;
   return (
-    <Dialog page open onClose={onDone} title={wait ? "One moment" : titleOf(page)}>
+    <Dialog page open onClose={onDone} title={wait ? "One moment" : TITLES[page]}>
       {wait ? (
         <Moment waiting until={wait.until} onGiveUp={wait.end}>
-          Reading your answers.
+          Reading all you told me. This can take half a minute.
         </Moment>
-      ) : page === SLIDERS ? (
+      ) : page === "areas" ? (
         <Sliders
           scores={scores}
           onChange={(changed) => go({ ...now, scores: changed, plan: null, patterns: null })}
-          onNext={() => go({ ...now, page: 1 })}
+          onNext={scored}
         />
-      ) : page === PATTERNS ? (
+      ) : page === "patterns" || !now.plan ? (
         <PatternPage
           first={now.patterns ?? likely()}
-          onNext={(patterns) =>
-            go({ ...now, patterns, plan: ownPlan({ scores, patterns, cards, today }), page: PLAN })
-          }
-          onBack={() => go({ ...now, page: QUESTIONS.length })}
+          onNext={(patterns) => go({ ...now, patterns, plan: ownPlan({ scores, patterns, cards, today }), page: "plan" })}
+          onBack={() => go({ ...now, patterns: null, page: "areas" })}
         />
-      ) : page === PLAN && now.plan ? (
+      ) : (
         <PlanPage
           plan={now.plan}
           onChange={(plan) => go({ ...now, plan })}
           onStart={start}
-          onBack={() => go({ ...now, page: now.patterns ? PATTERNS : QUESTIONS.length })}
-        />
-      ) : (
-        <LongText
-          key={page}
-          draftKey={`setup:answer-${page - 1}`}
-          initialText={now.answers[page - 1] ?? ""}
-          label={now.questions[page - 1]}
-          buttons={({ submit, empty, tooLong }) => (
-            <div className="flex gap-3">
-              {/* The box does not wait for the AI. Its page does. */}
-              <Button disabled={empty || tooLong} onClick={() => submit((text) => void answered(page - 1, text))}>
-                Next
-              </Button>
-              <Button variant="quiet" onClick={() => go({ ...now, page: page - 1 })}>
-                Back
-              </Button>
-            </div>
-          )}
+          onBack={() => go({ ...now, page: now.patterns ? "patterns" : "areas" })}
         />
       )}
     </Dialog>

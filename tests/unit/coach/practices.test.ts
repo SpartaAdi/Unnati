@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FITS, practiceFor } from "@/lib/coach/practices";
 import { ownPlan } from "@/lib/coach/sprint";
-import { clearSetup, readSetup, tidySetup, writeSetup } from "@/lib/store/setup";
+import { clearSetup, readSetup, type SetupProgress, tidySetup, writeSetup } from "@/lib/store/setup";
 import { draftNames, writeDraft } from "@/lib/store/drafts";
 import type { RecordOf } from "@/lib/records";
 import { memoryStorage } from "../memory-storage";
@@ -40,10 +40,11 @@ it("makes a plan without Gemini, from what he picked", () => {
 describe("a setup left halfway", () => {
   beforeEach(() => vi.stubGlobal("localStorage", memoryStorage()));
   afterEach(() => vi.unstubAllGlobals());
-  const half = { page: 2, scores: { health: 5, relationships: 5, career: 5, money: 5 }, questions: ["Why?"], answers: ["Because"], patterns: null, plan: null };
+  const scores = { health: 5, relationships: 5, career: 5, money: 5 };
+  const half: SetupProgress = { page: "patterns", scores, began: scores, patterns: ["unheard"], plan: null };
   it("waits until the day ends, and then nothing of it is left", () => {
     writeSetup(TODAY, half);
-    writeDraft("setup:answer-1", { text: "Half a", from: "" });
+    writeDraft("setup:focus", { text: "Half a", from: "" });
     writeDraft("entry", { text: "Something else", from: "" });
     tidySetup(TODAY);
     expect(readSetup(TODAY)).toEqual(half);
@@ -51,6 +52,10 @@ describe("a setup left halfway", () => {
     tidySetup("2026-12-22");
     expect(readSetup(TODAY)).toBeNull();
     expect(draftNames()).toEqual(["entry"]);
+  });
+  it("from before the talk came begins again", () => {
+    localStorage.setItem("unnati:setup", JSON.stringify({ day: TODAY, page: 2, scores, questions: ["Why?"], answers: ["Because"], patterns: null, plan: null }));
+    expect(readSetup(TODAY)).toBeNull();
   });
   it("is gone at once when it is done", () => {
     writeSetup(TODAY, half);

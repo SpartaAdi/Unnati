@@ -63,6 +63,14 @@ export async function wrote(supabase: Supabase, { day, time, note, side = "tough
   )) as { id: string }[];
   return id;
 }
+/** An answer from the first talk. `over`: he said that it is long over. */
+export async function answered(supabase: Supabase, n: number, question: string, answer: string, { day = "2026-12-20", over = null as true | null } = {}) {
+  const [{ id }] = (await supabase.db.as(ANNA).query(
+    `insert into talk (id, local_date, created_at, updated_at, kind, n, question, answer, past) values (gen_random_uuid(), $1, $2, $2, 'first', $3, $4, $5, $6) returning id`,
+    [day, new Date(`${day}T09:00:00+05:30`).toISOString(), n, question, answer, over],
+  )) as { id: string }[];
+  return id;
+}
 /** A running plan with one line and one thought for each pattern. */
 export async function plan(supabase: Supabase, patterns = ["unheard"]) {
   const shifts = patterns.map((from) => ({ from, to: "Steady", how: `My own line for ${from}` }));

@@ -3,12 +3,13 @@
 import { useReplies } from "@/features/coach/replies";
 import { useAskDays } from "@/features/coach/use-ask-days";
 import { useCoach } from "@/features/write/use-coach";
-import { asFacts, reanchor, type Text } from "@/lib/coach/facts";
+import { reanchor, type Text } from "@/lib/coach/facts";
 import { profileAsk } from "@/lib/coach/material";
 import { unread } from "@/lib/coach/talk";
 import { useSettings, useStore } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
+import { useKeepLines } from "./use-keep-lines";
 
 /** What he told outside of his entries. After a change, the lines of his profile still know where his words stand. */
 export function useTold() {
@@ -54,10 +55,11 @@ export function useDanger(): () => Promise<boolean> {
 
 /** Asks for new lines and saves those that can be found in his words. Null: no answer. */
 export function useNewLines(): () => Promise<{ added: number; lost: number } | null> {
-  const { all, put } = useStore();
+  const { all } = useStore();
   const { timeZone } = useSettings();
   const askDays = useAskDays();
   const danger = useDanger();
+  const keep = useKeepLines();
   return async () => {
     const had = new Set(all("facts").map((f) => f.id));
     const got = await askDays((from) => profileAsk(from, localDate(new Date(), timeZone)));
@@ -68,19 +70,6 @@ export function useNewLines(): () => Promise<{ added: number; lost: number } | n
     }
     // His other device was quicker. One set of lines is enough.
     if (all("facts").some((f) => !had.has(f.id))) return { added: 0, lost: 0 };
-    const { ask, read } = got.made;
-    const [entries, answers] = [read.slice(0, ask.lines.length), read.slice(ask.lines.length)];
-    const [checks, talk, settings] = [all("mood_checks"), all("talk"), all("app_settings")[0]];
-    const { lines, lost } = asFacts(
-      got.answer.lines,
-      {
-        about: settings?.memory ? [{ table: "app_settings", id: settings.id, text: settings.memory }] : [],
-        told: answers.map((id) => ({ table: "talk", id, text: talk.find((t) => t.id === id)?.answer ?? "" })),
-        entry: entries.map((id) => ({ table: "mood_checks", id, text: checks.find((c) => c.id === id)?.note ?? "" })),
-      },
-      all("facts"),
-    );
-    for (const line of lines) await put("facts", { ...line, mine: null, until: null });
-    return { added: lines.length, lost };
+    return keep(got.answer.lines, { lines: got.made.ask.lines.length, read: got.made.read });
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestFirst, choiceOrder, stepOrder, tomorrow, topPatterns, whatHelps } from "@/lib/coach/tally";
+import { bestFirst, choiceOrder, likeliest, stepOrder, tomorrow, topPatterns, whatHelps } from "@/lib/coach/tally";
 import { check, good, situation, win } from "./make";
 
 const TODAY = "2026-12-21";
@@ -157,5 +157,18 @@ describe("tomorrow's card", () => {
   it("keeps a long good thing short", () => {
     const card = tomorrow({ ...none, goodThings: [good({ note: "a ".repeat(400) })] });
     expect(card.remember.length).toBeLessThanOrEqual(141);
+  });
+});
+
+describe("what stays with him, from what he told", () => {
+  const read = (text: string) => (text.includes("cut me off") ? "unheard" : text.includes("quiet") ? "held_back" : null);
+  it("is what comes up in the most paragraphs", () => {
+    expect(likeliest(["Work\n\nHe cut me off.\nI teach maths.", "I stay quiet.\nAgain she cut me off."], read)).toEqual(["unheard", "held_back"]);
+    expect(likeliest(["Nothing here"], read)).toEqual([]);
+  });
+  it("reads no more than fits in a moment", () => {
+    let letters = 0;
+    likeliest(["x".repeat(40_000), "y".repeat(15_000)], (text) => ((letters += text.length), null));
+    expect(letters).toBeLessThanOrEqual(15_000);
   });
 });

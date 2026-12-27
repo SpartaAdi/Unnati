@@ -104,6 +104,22 @@ export function topPatterns(checks: Check[], today: LocalDate, days = WINDOW): C
     .sort((a, b) => b.weight - a.weight || b.count - a.count);
 }
 
+/** Reading more than this would keep him waiting. */
+const ROOM_TO_READ = 15_000;
+/** What he told in long texts, one paragraph at a time: what comes up in the most of them first. */
+export function likeliest(texts: string[], read: (text: string) => string | null): Pattern[] {
+  const times = new Map<Pattern, number>();
+  let room = ROOM_TO_READ;
+  for (const part of texts.flatMap((text) => text.split(/\n+/))) {
+    const words = part.trim().slice(0, room);
+    if (!words) continue;
+    room -= words.length;
+    const pattern = read(words);
+    if (isPattern(pattern)) times.set(pattern, (times.get(pattern) ?? 0) + 1);
+  }
+  return [...times].sort((a, b) => b[1] - a[1]).map(([pattern]) => pattern);
+}
+
 /** ", mostly at work", or ", at work" when it was only once. */
 export const whereText = (times: number, place: Place | null) =>
   place ? `, ${times > 1 ? "mostly " : ""}at ${place}` : "";

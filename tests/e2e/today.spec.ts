@@ -143,7 +143,7 @@ test("the first day already helps: where to start, a focus, a feeling and a prac
   context.on("request", (request) => sent.push(request.url()));
   await page.goto("/today");
   await started(page);
-  await expect(region(page, "Start here")).toContainText("Two minutes. Then I know what to help you with.");
+  await expect(region(page, "Let me get to know you")).toContainText("About ten questions, made from what you have told me.");
   const card = region(page, "For today");
   await expect(card).toContainText("If something bothers me, I say one calm sentence the same day.");
   await expect(card).toContainText("Tense: drop your shoulders and breathe out slowly, twice.");
@@ -216,24 +216,6 @@ test("Did it, tapped offline, never replaces the focus he typed on the other dev
   await expect(didIt).toHaveAttribute("aria-pressed", "true");
 });
 
-test("Not now hides the start until the next day, and the third time for good", async ({ page }) => {
-  await page.clock.install({ time: at("14:20") });
-  await page.goto("/today");
-  await started(page);
-  for (const day of ["2026-12-21", "2026-12-22", "2026-12-23"]) {
-    await page.clock.setSystemTime(at("14:20", day));
-    await page.clock.runFor(20_000);
-    await region(page, "Start here").getByRole("button", { name: "Not now" }).click();
-    await expect(region(page, "Start here")).toHaveCount(0);
-  }
-  await page.clock.setSystemTime(at("14:20", "2026-12-24"));
-  await page.clock.runFor(20_000);
-  await expect(region(page, "For today")).toBeVisible();
-  await expect(region(page, "Start here")).toHaveCount(0);
-  await page.goto("/growth");
-  await expect(page.getByRole("button", { name: "Set up my 30 days" })).toBeVisible();
-});
-
 test("on a day with something private there is no advice at all", async ({ page }) => {
   await page.clock.install({ time: at("14:20") });
   await page.goto("/today");
@@ -242,6 +224,6 @@ test("on a day with something private there is no advice at all", async ({ page 
   await say(page, "I want to end my life");
   await tap(page, "Done");
   await expect(region(page, "For today")).toHaveCount(0);
-  await expect(region(page, "Start here")).toHaveCount(0);
+  await expect(region(page, "Let me get to know you")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Talk to someone" }).filter({ visible: true })).toBeVisible();
 });
