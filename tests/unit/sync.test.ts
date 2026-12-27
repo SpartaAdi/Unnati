@@ -533,6 +533,35 @@ describe("volume and timing", () => {
     }
   });
 
+  it("sends what is written in the last moment of a sync that something else asked for", async () => {
+    const phone = await device();
+    phone.stop = phone.sync.start();
+    await vi.waitFor(() => expect(phone.state()).toEqual(["synced", 0]));
+    await pause(50);
+    const outbox = phone.store.outbox;
+    let looks = 0;
+    phone.store.outbox = async () => {
+      const items = await outbox();
+      // It has looked for the last time, and has not ended yet.
+      if (++looks === 3) await phone.store.put("wins", { note: "a" });
+      return items;
+    };
+    await phone.sync.now();
+    await vi.waitFor(async () => expect(await server.db.as(ANNA).query("select note from wins")).toEqual([{ note: "a" }]), 2000);
+  });
+
+  it("tries again by itself, also when something else asked for the sync that failed", async () => {
+    const phone = await device();
+    phone.stop = phone.sync.start();
+    await vi.waitFor(() => expect(phone.state()).toEqual(["synced", 0]));
+    await pause(50);
+    server.setMode("down");
+    await phone.store.put("good_things", { note: "a" });
+    expect(await phone.sync.now()).toBe("offline"); // the reply to an entry begins with a sync
+    server.setMode("ok");
+    await vi.waitFor(async () => expect(await saved()).toHaveLength(1), 2000);
+  });
+
   it("does not wait for the next retry when something new is written", async () => {
     const phone = await device();
     server.setMode("down");

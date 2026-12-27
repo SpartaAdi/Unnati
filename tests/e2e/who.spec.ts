@@ -63,11 +63,16 @@ test("while Nobody answers he can still keep one entry here, and the others are 
   await sheet(page).getByLabel("Keep this one here").check();
   await sheet(page).getByRole("textbox").fill("Neha was rude about my slides");
   await tap(page, "Tough");
-  await expect(sheet(page).getByLabel("Keep this one here")).toBeChecked();
   await tap(page, "Later");
-  await say(page, CUT);
+  await plus(page).click();
+  // Only for the one he said it for.
   await expect(sheet(page).getByLabel("Keep this one here")).not.toBeChecked();
+  await sheet(page).getByRole("textbox").fill(CUT);
+  await tap(page, "Tough");
   await tap(page, "Later");
+  await page.getByRole("button", { name: /Neha was rude/ }).last().click();
+  await expect(sheet(page).getByLabel("Keep this one here")).toBeChecked();
+  await tap(page, "Close");
   expect(asked).toEqual([]);
   await page.goto("/me");
   await pickWho(page, "Claude");

@@ -61,6 +61,8 @@ export function createSync({
   let state: SyncState = "waiting";
   let running: Promise<SyncState> | null = null;
   let changedWhileRunning = false;
+  /** Looks if something is still to be sent. Set while it syncs by itself. */
+  let lookAgain: (() => void) | null = null;
   /** Versions the server refused. Not sent again until edited or retried. */
   let refused = new Set<string>();
 
@@ -198,6 +200,9 @@ export function createSync({
         .then(() => state)
         .finally(() => {
           running = null;
+          // Whoever asked for this run: what was written in its last moment, or could not be sent, still has to go.
+          if (changedWhileRunning) lookAgain?.();
+          changedWhileRunning = false;
         });
       return running;
     },
@@ -233,14 +238,12 @@ export function createSync({
           forget();
           if (stopped) return;
         }
-        changedWhileRunning = false;
         await sync.now();
         if (stopped) return;
         if (state === "offline" || state === "error") {
           later(retry);
           retry = Math.min(retry * 2, LAST_RETRY_MS);
         } else retry = FIRST_RETRY_MS;
-        if (changedWhileRunning) void changed();
       }
       async function changed() {
         if (running) {
@@ -248,6 +251,7 @@ export function createSync({
           return;
         }
         const items = await store.outbox().catch(() => []);
+        if (running) changedWhileRunning = true;
         if (stopped || running) return;
         const fresh = items.some((item) => !refused.has(versionOf(item)));
         if (!fresh) return;
@@ -258,7 +262,8 @@ export function createSync({
         if (document.visibilityState === "visible") later(AFTER_RETURN_MS);
       };
 
-      const unsubscribe = store.subscribe(() => void changed());
+      lookAgain = () => void changed();
+      const unsubscribe = store.subscribe(lookAgain);
       const inBrowser = typeof document !== "undefined";
       if (inBrowser) {
         window.addEventListener("online", back);
@@ -268,6 +273,7 @@ export function createSync({
       void go();
       return () => {
         stopped = true;
+        lookAgain = null;
         forget();
         unsubscribe();
         if (inBrowser) {
