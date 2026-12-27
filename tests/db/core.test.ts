@@ -146,9 +146,9 @@ describe("limits", () => {
     for (const activity of ["What he wrote", "", "a".repeat(41)])
       await expect(upsert("activities", ANNA, { id: crypto.randomUUID(), activity }), activity).rejects.toThrow(/check/);
   });
-  it("app_settings.memory takes 15,000", async () => {
+  it("app_settings.memory takes 40,000", async () => {
     const id = crypto.randomUUID();
-    await expect(upsert("app_settings", ANNA, { id, memory: "a".repeat(15_001) })).rejects.toThrow(/check/);
+    await expect(upsert("app_settings", ANNA, { id, memory: "a".repeat(40_001) })).rejects.toThrow(/check/);
   });
   it.each([
     ["mood_checks", "side", ["good", "tough"]],

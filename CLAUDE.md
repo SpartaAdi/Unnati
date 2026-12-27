@@ -39,7 +39,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 
 **Text boxes**
 - Never use `maxLength`, and never set a textarea's value while someone types: dictation gets cut. Show how far over it is instead.
-- He writes long: `ROOM_TO_WRITE` (15,000 characters) wherever he tells something, 300 for what stands on a card each day. Whatever runs over his words must stay quick at that length (`tests/unit/coach/long.test.ts`).
+- He writes long: `ROOM_TO_WRITE` (15,000 characters) wherever he tells something, `ROOM_ABOUT_HIM` (40,000) for the one text about himself, 300 for what stands on a card each day. Whatever runs over his words must stay quick at that length (`tests/unit/coach/long.test.ts`).
 - A dictation often arrives in one go. Then the page goes to its end, where the buttons are. Never scroll while he types: the browser does that.
 - Inputs are 16px or larger, text boxes 17px. Pinch-zoom stays on.
 
@@ -77,7 +77,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - `chosen` is what he set, `answering` is who answers today. "Nobody" is a No he gave, nothing saved yet is none. Pick through these, never from the columns.
 - He decided that nothing is hidden from either AI: no words taken out, no question before the first request, no note about privacy. Don't bring any of that back.
 - Two things stay out all the same: a private entry, and one with "Keep this one here". That box is there while Nobody answers too: what he writes meanwhile is read later.
-- Neither AI remembers him. What it should know goes along with every request (`known` in `src/lib/coach/asks.ts`), so a switch loses nothing. "Bring … up to speed" shows him that. What he says about himself there is `app_settings.memory`.
+- Neither AI remembers him. What it should know goes along with every request (`known` in `src/lib/coach/asks.ts`), so a switch loses nothing. "Bring … up to speed" shows him that in six sentences at most: they are only for him to check, never saved and never sent. What he says about himself there is `app_settings.memory`.
 - The credit is an estimate: the server adds up what each reply cost (`add_ai_use`), and he can set it right (`setRight`, which also moves the day Claude comes back). Claude's own word that it is used up beats the count.
 - One notice at a time on Today. It stays until he closes it, on all his devices. What he closed comes back only when it is news again.
 - Which models answer and what they cost stands only in `CLAUDE_MODELS` on the server, never in this repository.

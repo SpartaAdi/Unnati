@@ -236,11 +236,14 @@ test("up to speed: it says what it understood, he corrects it, and that goes alo
   const { understood } = ANSWERS.speed;
   for (const line of understood) await expect(sheet(page)).toContainText(line);
   expect(asked.at(-1)).toMatchObject({ kind: "speed", ai: "claude", lines: [{ text: CUT }] });
+  // He has told nothing about himself yet.
+  await expect(sheet(page)).not.toContainText("your full text");
   const box = sheet(page).getByLabel("Is something wrong or missing?");
   await box.fill("I teach maths, and my sister lives next door.");
   await tap(page, "Save");
   await expect.poll(() => asked.filter((a) => a.kind === "speed").length).toBe(2);
   await expect(sheet(page)).toContainText("What Claude understood");
+  await expect(sheet(page)).toContainText("A short check. Claude always gets your full text.");
   await expect.poll(() => sql(supabase, "select memory from app_settings")).toEqual([{ memory: "I teach maths, and my sister lives next door." }]);
   await tap(page, "That's right");
   await expect(sheet(page)).toBeHidden();
@@ -262,6 +265,23 @@ test("with nothing to go by, up to speed asks him to tell it, and a deleted text
   await sheet(page).getByLabel("Is something wrong or missing?").fill("");
   await tap(page, "Save");
   await expect.poll(() => sql(supabase, "select memory from app_settings")).toEqual([{ memory: null }]);
+});
+
+test("what he tells about himself can be 40,000 characters, and all of it goes along", async ({ page, context, supabase }) => {
+  const asked = await gemini(context);
+  await open(page, "me");
+  await who(page).getByRole("button", { name: "Bring Claude up to speed" }).click();
+  const box = sheet(page).getByLabel("About you");
+  const about = "My sister lives next door. ".repeat(1_500).slice(0, 39_999) + "!";
+  await box.fill(`${about}!`);
+  await expect(sheet(page)).toContainText("1 characters over");
+  await expect(sheet(page).getByRole("button", { name: "Save" })).toBeDisabled();
+  await box.fill(about);
+  await expect(sheet(page)).not.toContainText("characters over");
+  await tap(page, "Save");
+  await expect(sheet(page)).toContainText("What Claude understood");
+  await expect.poll(() => sql(supabase, "select length(memory) as n from app_settings")).toEqual([{ n: 40_000 }]);
+  expect(asked.at(-1)).toMatchObject({ kind: "speed", known: { about } });
 });
 
 test("unsafe words about himself open help, and are saved only as a private entry", async ({ page, context, supabase }) => {

@@ -32,7 +32,7 @@
 
 | File | What it is for |
 |---|---|
-| `supabase/migrations/20261227150000_who_answers.sql` | three columns, longer `memory`, table `ai_use`, function `add_ai_use` |
+| `supabase/migrations/20261227110201_who_answers.sql` | three columns, longer `memory`, table `ai_use`, function `add_ai_use` |
 | `src/lib/coach/who.ts` | who answers now, and every way to change it |
 | `src/lib/coach/credit.ts` | cycle, used, pace |
 | `src/lib/coach/notices.ts` | the one notice for Today, and closing it |

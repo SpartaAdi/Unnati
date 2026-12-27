@@ -11,6 +11,8 @@ const TYPE =
 
 /** Characters. He tells it by voice, for minutes. What stands on a card each day has its own, smaller limit. */
 export const ROOM_TO_WRITE = 15_000;
+/** What he tells about himself: his whole life in one text. The server takes no longer one. */
+export const ROOM_ABOUT_HIM = 40_000;
 /** More than anyone types between two key presses. */
 const IN_ONE_GO = 200;
 

@@ -60,11 +60,11 @@ it("takes no other AI and nothing below zero", async () => {
 });
 
 it("keeps who answers, the credit, closed notices and a long text about him", async () => {
-  await settings(ANNA, { ai: { who: "claude" }, credit: { amount: 100, day: 21 }, closed: ["90:2026-12-21"], memory: "ज".repeat(15_000) });
+  await settings(ANNA, { ai: { who: "claude" }, credit: { amount: 100, day: 21 }, closed: ["90:2026-12-21"], memory: "ज".repeat(40_000) });
   expect(await db.as(ANNA).query("select ai, credit, closed from public.app_settings")).toEqual([
     { ai: { who: "claude" }, credit: { amount: 100, day: 21 }, closed: ["90:2026-12-21"] },
   ]);
-  await expect(settings(ANNA, { memory: "x".repeat(15_001) })).rejects.toThrow(/check constraint/);
+  await expect(settings(ANNA, { memory: "x".repeat(40_001) })).rejects.toThrow(/check constraint/);
   await expect(settings(ANNA, { closed: Array.from({ length: 21 }, () => "x") })).rejects.toThrow(/check constraint/);
 });
 

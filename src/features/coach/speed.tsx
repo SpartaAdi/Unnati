@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { LongText } from "@/components/ui/long-text";
+import { LongText, ROOM_ABOUT_HIM } from "@/components/ui/long-text";
 import { speedAsk } from "@/lib/coach/material";
 import { AI_NAME, type Who } from "@/lib/coach/who";
 import { useRecords, useSettings } from "@/lib/data-provider";
@@ -70,6 +70,8 @@ function Speed({ onClose }: { onClose(): void }) {
                 </li>
               ))}
             </ul>
+            {/* Six sentences can't hold everything, and what is not in them is not lost. */}
+            {memory && <p className="mt-4 text-[15px] text-muted">{`A short check. ${name} always gets your full text.`}</p>}
           </>
         ) : empty ? (
           <p>The app knows too little about you yet. Tell it here, as much as you like.</p>
@@ -88,6 +90,7 @@ function Speed({ onClose }: { onClose(): void }) {
         <LongText
           draftKey="memory"
           initialText={memory}
+          max={ROOM_ABOUT_HIM}
           label={got.lines ? "Is something wrong or missing?" : "About you"}
           hint="Your own words. They go along with every request, whoever answers."
           buttons={({ submit, empty: nothing, tooLong }) => (

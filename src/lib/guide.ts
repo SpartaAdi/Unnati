@@ -121,7 +121,7 @@ export const ANSWERS: Answer[] = [
   {
     id: "speed",
     ask: "What does Bring up to speed do?",
-    answer: "Claude or Gemini reads all the app knows and says what it understood. Correct it there. What you write goes along with every request, whoever answers.",
+    answer: "Claude or Gemini reads all the app knows and shows a short check of what it understood. Correct it there. Your full text goes along with every entry, whoever answers. It can be 40,000 characters.",
     also: "about me myself tell context understand memory profile wrong",
   },
   {
