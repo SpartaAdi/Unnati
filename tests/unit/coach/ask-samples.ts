@@ -10,6 +10,9 @@ export const known: Known = {
   lifted: [{ activity: "walk", helped: 3, tried: 4 }],
   mine: [{ pattern: "held_back", thought: "If I speak up, they think less of me." }],
   noticed: "Being cut off sets it off, mostly in long meetings.",
+  about: "I say yes too fast, and then I regret it. My sister lives next door.",
+  areas: { scores: { health: 3, relationships: 6, career: 5, money: 6 }, before: { health: 4, relationships: 6, career: 5, money: 6 }, days: { health: 2 } },
+  feared: [{ when: "2 days ago, morning", feared: "They will say no to the price.", came: "no", went: "They asked for a second call." }],
 };
 const scores = { health: 5, relationships: 6, career: 7, money: 8 };
 const told = [{ question: "What do you want to change?", answer: "I keep things in." }];
@@ -17,12 +20,12 @@ const told = [{ question: "What do you want to change?", answer: "I keep things 
 export const ASKS: { [K in Kind]: AskOf<K> } = {
   question: { kind: "question", scores, told },
   plan: { kind: "plan", scores, told },
-  tough: { kind: "tough", text: "[Person 1] cut me off twice.", feeling: "Frustrated", pattern: "unheard", known },
-  good: { kind: "good", text: "I said it calmly to [Person 1].", feeling: null, pattern: null, known },
+  tough: { kind: "tough", text: "Rahul cut me off twice.", feeling: "Frustrated", pattern: "unheard", known },
+  good: { kind: "good", text: "I said it calmly to Rahul.", feeling: null, pattern: null, known },
   evening: {
     kind: "evening",
     lines: [
-      { when: "today, morning", side: "tough", feeling: "Low", text: "[Person 1] was cold.", went: "I asked. It was fine." },
+      { when: "today, morning", side: "tough", feeling: "Low", text: "Rahul was cold.", went: "I asked. It was fine." },
       { when: "3 days ago, night", side: "good", feeling: null, text: "Tea at home." },
     ],
     known,
@@ -38,6 +41,7 @@ export const ASKS: { [K in Kind]: AskOf<K> } = {
     told: [{ question: "When did you first feel this?", answer: "In my first job." }],
     refused: [{ pattern: "unheard", thought: "Nobody likes me." }],
   },
+  speed: { kind: "speed", lines: [{ when: "today, morning", side: "tough", feeling: "Left out", text: "Rahul was cold." }], known },
 };
 
 export const ANSWERS: Answers = {
@@ -61,11 +65,11 @@ export const ANSWERS: Answers = {
   tough: {
     feeling: "Frustrated",
     under: "You wanted your work to count.",
-    fact: "[Person 1] spoke while you were speaking, twice.",
+    fact: "Rahul spoke while you were speaking, twice.",
     story: "That your view does not matter to them.",
     now: "breath",
     way: "say",
-    words: "[Person 1], let me finish this point, then I want your view.",
+    words: "Rahul, let me finish this point, then I want your view.",
     pattern: "unheard",
     activity: "breathe",
     todo: "Before you go back in, breathe out slowly and let the meeting go.",
@@ -80,7 +84,7 @@ export const ANSWERS: Answers = {
     practice: "breaths",
     note: "You spoke up sooner today. Keep that going.",
     activity: "write",
-    todo: "What did [Person 1] say, and what did you make of it?",
+    todo: "What did Rahul say, and what did you make of it?",
   },
   week: {
     noticed: "Being cut off sets it off, and the thought under it may be that you don't count.",
@@ -98,4 +102,5 @@ export const ANSWERS: Answers = {
     ],
     question: "What did you need in that moment?",
   },
+  speed: { understood: ["You say yes too fast, and later you regret it.", "Walking makes it lighter.", "It seems that Rahul matters to you."] },
 };

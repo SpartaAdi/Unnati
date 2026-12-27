@@ -8,14 +8,14 @@ import { exampleAsk } from "@/lib/coach/material";
 import { judge, judgeAgain, judged } from "@/lib/coach/meter";
 import { TRY } from "@/lib/coach/try.data";
 import { CHOICES } from "@/lib/coach/playbook";
-import { NOT_CONNECTED, useGemini } from "./coach-provider";
+import { notConnected, useAi } from "./coach-provider";
 import { GoodLines, ToughLines } from "./reply-lines";
 
 type Answer = Answers["tough"] | Answers["good"];
 
-/** Invented entries, one at a time, so he can judge the replies before Gemini reads anything of his. */
+/** Invented entries, one at a time, so he can judge the replies before one is about him. */
 export function Examples() {
-  const { tryOut } = useGemini();
+  const { tryOut, who } = useAi();
   const [marks, setMarks] = useState(judged);
   const [at, setAt] = useState(() => {
     const next = TRY.findIndex((_, i) => !(i in marks));
@@ -69,14 +69,14 @@ export function Examples() {
   return (
     <>
       <p className="text-muted">{`Example ${at + 1} of ${TRY.length}. Invented, nothing here is yours.`}</p>
-      <p className="mt-3 break-words rounded-[20px] bg-soft px-5 py-4 text-[17px] leading-[1.5]">{example.text}</p>
+      <p className="mt-3 break-words rounded-[20px] bg-soft px-5 py-4 font-his text-[17px] leading-[1.5]">{example.text}</p>
       <div className="mt-6" aria-live="polite">
         {waiting ? (
           <p className="text-muted">One moment</p>
         ) : !answer ? (
-          <p>{got?.why === "no_key" ? NOT_CONNECTED : "No answer this time."}</p>
+          <p>{got?.why === "no_key" ? notConnected(who) : "No answer this time."}</p>
         ) : "danger" in answer ? (
-          <p>Gemini thinks that someone may be in danger here. The app would show who to call.</p>
+          <p>Someone may be in danger here. The app would show who to call.</p>
         ) : "way" in answer ? (
           <>
             <p className="mb-4 text-xl font-semibold">{answer.feeling}</p>

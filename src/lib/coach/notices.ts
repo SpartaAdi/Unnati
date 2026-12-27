@@ -25,9 +25,10 @@ export function noticeNow(now: Omit<CreditInput, "settings"> & { settings: Setti
   const { from, share } = creditNow({ ...now, settings: settings as CreditInput["settings"] });
   const instead = settings?.ai?.instead;
 
-  if (instead && today >= instead.until) return { kind: "back", keys: [] };
+  // Not after a single day in the first days of a month: the new credit may still be on its way.
+  if (instead && instead.until <= from) return { kind: "back", keys: [] };
   const empty = `empty:${from}`;
-  if (instead?.why === "empty" && open(empty)) return { kind: "empty", until: instead.until, keys: [empty] };
+  if (instead?.why === "empty" && today < instead.until && open(empty)) return { kind: "empty", until: instead.until, keys: [empty] };
 
   const last = addDays(today, -weekday(today));
   const week = `week:${last}`;

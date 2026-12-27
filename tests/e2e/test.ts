@@ -10,6 +10,8 @@ async function connect(context: BrowserContext, supabase: FakeSupabase) {
   await context.route(`${BUILT_IN}/**`, (route) =>
     route.continue({ url: route.request().url().replace(BUILT_IN, supabase.url) }),
   );
+  // No AI is connected, unless a test plays one.
+  await context.route("**/api/coach", (route) => route.fulfill({ status: 204 }).catch(() => {}));
 }
 
 /**

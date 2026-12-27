@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Bar } from "@/components/ui/bar";
 import { aside } from "@/features/write/views";
 import { drivers } from "@/lib/coach/drives";
 import { proofs } from "@/lib/coach/proof";
@@ -11,6 +12,7 @@ import { localDate } from "@/lib/day";
 import { activeDays, DAY_NAMES, ENOUGH_DAYS, eq, fullWeeks, hardTimes, level, POINTS, points, week } from "@/lib/progress";
 import { useEverything } from "@/lib/use-everything";
 import { useNow } from "@/lib/use-now";
+import { Setting } from "./setting";
 
 /** What he has done here. The days and full weeks only ever grow, so a break costs nothing. */
 export function MyProgress() {
@@ -25,14 +27,9 @@ export function MyProgress() {
   const days = activeDays(all);
   const full = fullWeeks(days);
   return (
-    <section aria-labelledby="my-progress" className="w-full max-w-xl">
-      <h2 id="my-progress" className="text-xl font-semibold">
-        My progress
-      </h2>
-      <p className="mt-2 text-2xl font-semibold leading-tight">{`Level ${n}: ${name}`}</p>
-      <div aria-hidden="true" className="mt-3 h-2 overflow-hidden rounded-full bg-soft">
-        <div className="h-full rounded-full bg-good" style={{ width: `${((sum - from) / (next - from)) * 100}%` }} />
-      </div>
+    <Setting title="My progress">
+      <p className="text-2xl font-semibold leading-tight">{`Level ${n}: ${name}`}</p>
+      <Bar share={(sum - from) / (next - from)} className="mt-3" />
       <p className="mt-2 text-muted tabular-nums">{`${sum.toLocaleString("en")} of ${next.toLocaleString("en")} points`}</p>
 
       <ul aria-label="This week" className="mt-6 flex max-w-sm justify-between">
@@ -73,7 +70,7 @@ export function MyProgress() {
         </>
       )}
       <ComesNext />
-    </section>
+    </Setting>
   );
 }
 

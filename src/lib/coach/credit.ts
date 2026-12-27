@@ -2,7 +2,7 @@
  * Claude's monthly credit. Claude doesn't tell an app how much is left, so this adds up what each reply cost,
  * and he can set it right with the number from his billing page.
  */
-import { addDays, lastMonthly, type LocalDate, nextMonthly } from "../day";
+import { addDays, lastMonthly, type LocalDate, monthDay, nextMonthly } from "../day";
 import type { RecordOf } from "../records";
 
 type Settings = Pick<RecordOf<"app_settings">, "credit"> | undefined;
@@ -61,3 +61,12 @@ export function saidUsed({ uses, today }: CreditInput, { used, amount, day }: { 
 
 /** What Claude cost in the seven days that end on that Sunday. */
 export const weekUse = (uses: Use[], sunday: LocalDate): number => sum(between(uses, addDays(sunday, -6), addDays(sunday, 1))) / DOLLAR;
+
+const dollars = (n: number) => (n < 1 ? "less than $1" : `$${Math.round(n)}`);
+const about = (n: number) => (n === 0 ? "Nothing" : n < 1 ? "Less than $1" : `About ${dollars(n)}`);
+export const usedLine = ({ used, amount, next }: Credit): string =>
+  `${about(used)} of $${amount} used${used ? "" : " yet"}. New credit on ${monthDay(next)}.`;
+export const sumLine = ({ used, amount, from }: Credit, thisWeek: number): string =>
+  `${about(thisWeek)} this week, ${dollars(used)} of $${amount} since ${monthDay(from)}.`;
+export const paceLine = ({ lasts, next }: Credit): string =>
+  lasts ? `At this pace it is used up around ${monthDay(lasts)}.` : `At this pace it lasts until the new credit on ${monthDay(next)}.`;

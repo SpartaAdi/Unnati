@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { useGemini } from "@/features/coach/coach-provider";
+import { useAi } from "@/features/coach/coach-provider";
 import { Pair, useProofs } from "@/features/write/proof";
 import { useWrite } from "@/features/write/write-provider";
 import { proofLine } from "@/lib/coach/proof";
@@ -27,7 +27,7 @@ function useAnswered() {
 /** Every fear next to what happened. Nothing before the first answer, and nothing on a day with a private entry. */
 export function Fears() {
   const all = useProofs();
-  const { paused } = useGemini();
+  const { paused } = useAi();
   const answered = useAnswered();
   const [more, setMore] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -41,8 +41,8 @@ export function Fears() {
         {all.slice(0, more ? undefined : FEW).map((s) => (
           <li key={s.id} className="border-b border-soft">
             <button type="button" onClick={() => setOpenId(s.id)} className="min-h-14 w-full py-3 text-left">
-              <span className="line-clamp-2 break-words text-muted">{s.feared}</span>
-              {s.outcome?.trim() && <span className="line-clamp-2 break-words">{s.outcome}</span>}
+              <span className="line-clamp-2 break-words font-his text-muted">{s.feared}</span>
+              {s.outcome?.trim() && <span className="line-clamp-2 break-words font-his">{s.outcome}</span>}
               <span className="block text-[15px] text-muted">{answered(s)}</span>
             </button>
           </li>

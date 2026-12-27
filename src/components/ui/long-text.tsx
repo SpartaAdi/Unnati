@@ -7,7 +7,7 @@ import { clearDraft, readDraft, writeDraft } from "@/lib/store/drafts";
 import { Button } from "./button";
 
 const TYPE =
-  "col-start-1 row-start-1 min-w-0 whitespace-pre-wrap break-words px-5 py-4 text-[17px] leading-[1.5]";
+  "col-start-1 row-start-1 min-w-0 whitespace-pre-wrap break-words px-5 py-4 font-his text-[17px] leading-[1.5]";
 
 /** Characters. He tells it by voice, for minutes. What stands on a card each day has its own, smaller limit. */
 export const ROOM_TO_WRITE = 15_000;
@@ -224,7 +224,7 @@ export function LongText({
       {older && (
         <div className="mt-6 border-t border-soft pt-5">
           <p className="font-semibold">Unsaved from before</p>
-          <p className="mt-1 whitespace-pre-wrap break-words text-muted">{older}</p>
+          <p className="mt-1 whitespace-pre-wrap break-words font-his text-muted">{older}</p>
           <Button variant="quiet" className="mt-3" onClick={takeOlder}>
             Use this instead
           </Button>

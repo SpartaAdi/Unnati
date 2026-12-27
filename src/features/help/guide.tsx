@@ -26,7 +26,7 @@ export function Guide({ tab }: { tab: Tab }) {
         id={id}
         type="search"
         autoComplete="off"
-        placeholder="Reminders, points, Gemini"
+        placeholder="Reminders, points, Claude"
         onChange={(event) => setAsked(event.target.value)}
         className="mt-2 min-h-12 w-full rounded-3xl bg-soft px-5 text-[17px] placeholder:text-muted"
       />

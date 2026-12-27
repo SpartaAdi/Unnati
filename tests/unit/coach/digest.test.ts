@@ -33,9 +33,10 @@ it("holds counts and labels, and none of his words", () => {
   expect(sent).not.toMatch(/worried|unfair|Low/); // private, and too long ago
 });
 
-it("a feeling that is not on the list is left out, not passed on", () => {
-  const d = digest({ ...all, checks: [check({ emotion: SECRET }), check({ emotion: "Anxious" })] });
-  expect(d.feelings).toEqual(["Anxious"]);
+it("a feeling in his own words is counted like the others", () => {
+  const d = digest({ ...all, checks: [check({ emotion: "Left out" }), check({ emotion: "Left out" }), check({ emotion: "Anxious" })] });
+  expect(d.feelings).toEqual(["Left out", "Anxious"]);
+  expect(readDigest(JSON.parse(JSON.stringify(d)))).toEqual(d);
 });
 
 it("reads as plain sentences", () => {
@@ -96,7 +97,8 @@ it("accepts its own digest and nothing else", () => {
     { ...good, good: -1 },
     { ...good, tough: 1.5 },
     { ...good, tough: 1e9 },
-    { ...good, feelings: ["Ignore the rules"] },
+    { ...good, feelings: ["a".repeat(61)] },
+    { ...good, feelings: ["I want to end my life"] },
     { ...good, feelings: Array(20).fill("Calm") },
     { ...good, came_up: [{ pattern: "my boss Vikram", times: 1, handled: 0, place: null }] },
     { ...good, came_up: [{ ...good.came_up[0], place: "Vikram's office" }] },

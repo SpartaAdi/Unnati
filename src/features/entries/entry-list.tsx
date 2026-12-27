@@ -78,7 +78,7 @@ export function EntryList({
                       </span>
                     </span>
                     {entry.note && (
-                      <span data-testid="note" className="line-clamp-4 whitespace-pre-wrap break-words">
+                      <span data-testid="note" className="line-clamp-4 whitespace-pre-wrap break-words font-his">
                         {entry.note}
                       </span>
                     )}

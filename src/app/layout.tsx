@@ -1,16 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Anek_Devanagari, Anek_Latin } from "next/font/google";
+import { Figtree, Literata, Mukta } from "next/font/google";
 import { Theme } from "@/components/theme";
 import { COVER_FIRST } from "@/lib/cover-first";
 import { TOKENS } from "@/lib/tokens";
 import "./globals.css";
 
-const latin = Anek_Latin({ subsets: ["latin"], variable: "--font-anek-latin" });
-const devanagari = Anek_Devanagari({
-  subsets: ["devanagari"],
-  variable: "--font-anek-devanagari",
-  preload: false,
-});
+/** What the app says. */
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
+/** Headings, and what he says. */
+const literata = Literata({ subsets: ["latin"], variable: "--font-literata" });
+/** Hindi, in both. */
+const mukta = Mukta({ subsets: ["devanagari"], weight: ["400", "600", "700"], variable: "--font-mukta", preload: false });
 
 export const metadata: Metadata = {
   title: "Unnati",
@@ -32,7 +32,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${latin.variable} ${devanagari.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${figtree.variable} ${literata.variable} ${mukta.variable}`} suppressHydrationWarning>
       <body className="font-sans">
         <script dangerouslySetInnerHTML={{ __html: COVER_FIRST }} />
         <Theme>{children}</Theme>

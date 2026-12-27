@@ -93,11 +93,13 @@ function drives(profiles: Saved["profiles"]): string {
   return mine.length ? `## What drives me\n\n${mine.join("\n")}` : "";
 }
 
-/** To read: plans first, then every day, the newest first. */
+const about = (settings: Saved["app_settings"]): string => (settings[0]?.memory?.trim() ? `## About me\n\n${settings[0].memory.trim()}` : "");
+
+/** To read: what he told about himself and his plans first, then every day, the newest first. */
 export function asText(saved: Saved, timeZone: string, now: Date): string {
-  const { app_settings: _, sprints: __, ...daily } = saved;
+  const { app_settings, sprints, ...daily } = saved;
   const dates = [...new Set(Object.values(daily).flatMap((rows) => rows.map((r) => r.local_date)))].sort().reverse();
-  const body = [plans(saved.sprints), drives(saved.profiles), ...dates.map((date) => day(date, saved, timeZone))].filter(Boolean);
+  const body = [about(app_settings), plans(sprints), drives(saved.profiles), ...dates.map((date) => day(date, saved, timeZone))].filter(Boolean);
   return `${["# Unnati", `Copied on ${long(localDate(now, timeZone))}`, ...(body.length ? body : ["Nothing written yet."])].join("\n\n")}\n`;
 }
 

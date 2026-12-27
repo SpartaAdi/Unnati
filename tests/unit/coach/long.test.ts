@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { hide } from "@/lib/coach/hide";
+import { readAsk } from "@/lib/coach/asks";
 import { read } from "@/lib/coach/read";
 import { soundsUnsafe } from "@/lib/coach/safety";
+import { ASKS } from "./ask-samples";
 
 const SAID = {
   english: "Today Rahul from Acme cut me off in the review and I kept quiet, then I sent 3 mails to priya@brightwave.example about the 45,000 rupees. ",
@@ -26,6 +27,8 @@ const took = (work: (n: number) => unknown) =>
 describe.each(Object.entries(SAID))("15,000 characters, %s", (_, unit) => {
   it("the safety check", () => expect(took((n) => soundsUnsafe(long(unit, n)))).toBeLessThan(100));
   it("reading what it is about", () => expect(took((n) => read(long(unit, n)))).toBeLessThan(400));
-  it("hiding the names in two weeks of them", () =>
-    expect(took((n) => hide(Array<string>(8).fill(long(unit, n)), ["Meera"]))).toBeLessThan(1_500));
+  it("checking two weeks of them on the server", () => {
+    const lines = (n: number) => Array.from({ length: 8 }, () => ({ ...ASKS.evening.lines[0], text: long(unit, n) }));
+    expect(took((n) => readAsk({ ...ASKS.evening, lines: lines(n) }))).toBeLessThan(1_500);
+  });
 });

@@ -18,7 +18,7 @@ test.beforeEach(async ({ page, supabase }) => {
 async function start(page: Page, tab = "today") {
   await page.goto(`/${tab}`);
   await started(page);
-  // His yes has to be here first. It comes with the first sync.
+  // His settings have to be here first. They come with the first sync.
   await page.waitForLoadState("networkidle");
 }
 
@@ -27,19 +27,18 @@ test("a tough entry gets a reply about what really happened", async ({ page, con
   await start(page);
   await say(page, CUT);
   await expect(title(page)).toHaveText("Frustrated");
-  for (const text of ["You wanted your work to count.", "Vikram spoke while you were speaking, twice.", "That your view does not matter to them.", "In for four. Out for six."])
+  for (const text of ["You wanted your work to count.", "Rahul spoke while you were speaking, twice.", "That your view does not matter to them.", "In for four. Out for six."])
     await expect(sheet(page)).toContainText(text);
   await expect(sheet(page)).toContainText("You could say");
-  await expect(sheet(page)).not.toContainText("[Person");
   await expect(sheet(page).getByRole("button", { name: "Talk to someone" })).toBeVisible();
   expect(asked).toHaveLength(1);
-  expect(asked[0]).toMatchObject({ kind: "tough", text: "[Person 1] cut me off in the review", pattern: "unheard" });
+  expect(asked[0]).toMatchObject({ kind: "tough", text: "Vikram cut me off in the review", pattern: "unheard" });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   // The way it suggests comes first, with the words already in the box.
   await expect(sheet(page).getByRole("group", { name: "Ways out" }).getByRole("button").first()).toHaveText("Say it");
   await tap(page, "Say it");
-  await expect(sheet(page).getByLabel("Your words")).toHaveValue("Vikram, let me finish this point, then I want your view.");
+  await expect(sheet(page).getByLabel("Your words")).toHaveValue("Rahul, let me finish this point, then I want your view.");
   await tap(page, "Save");
   await tap(page, "Done");
   await expect(entries(page).first()).toContainText("Under it: You wanted your work to count.");
@@ -48,10 +47,10 @@ test("a tough entry gets a reply about what really happened", async ({ page, con
     .toEqual([{ emotion: "Frustrated", p: "unheard", way: "say", told: false }]);
   // Opening what is still open shows the reply again, and so does the entry.
   await openOnes(page).first().getByRole("button").first().click();
-  await expect(sheet(page)).toContainText("Vikram spoke while you were speaking, twice.");
+  await expect(sheet(page)).toContainText("Rahul spoke while you were speaking, twice.");
   await page.keyboard.press("Escape");
   await entries(page).first().getByRole("button").first().click();
-  await expect(sheet(page)).toContainText("Vikram spoke while you were speaking, twice.");
+  await expect(sheet(page)).toContainText("Rahul spoke while you were speaking, twice.");
 });
 
 test("he never has to wait", async ({ page, context }) => {
@@ -63,14 +62,14 @@ test("he never has to wait", async ({ page, context }) => {
   await expect(title(page)).toHaveText("You weren't heard.");
 });
 
-test("after 8 seconds it goes on by itself, and a late reply does not move the page", async ({ page, context }) => {
+test("after 12 seconds it goes on by itself, and a late reply does not move the page", async ({ page, context }) => {
   let answer = () => {};
   const late = new Promise<void>((done) => (answer = done));
   await gemini(context, () => ({ after: late }));
   await start(page);
   await say(page, CUT);
   await expect(title(page)).toHaveText("One moment");
-  await page.clock.runFor(7_000);
+  await page.clock.runFor(11_000);
   await expect(title(page)).toHaveText("One moment");
   await page.clock.runFor(1_500);
   await expect(title(page)).toHaveText("You weren't heard.");
@@ -88,7 +87,7 @@ test("a strong one starts with the body, and the reply comes after it", async ({
   await expect(title(page)).toHaveText("Try this for 30 seconds");
   await tap(page, "Lighter");
   await expect(title(page)).toHaveText("Frustrated");
-  await expect(sheet(page)).toContainText("Vikram spoke while you were speaking, twice.");
+  await expect(sheet(page)).toContainText("Rahul spoke while you were speaking, twice.");
 });
 
 test("offline there is no wait, and the reply comes once he is back", async ({ page, context }) => {
@@ -162,7 +161,7 @@ test("only the device that wrote it asks", async ({ page, context, otherDevice }
   expect(askedByMac).toEqual([]);
 });
 
-test("Not quite right shows the app's own page, and Gemini hears that it missed", async ({ page, context }) => {
+test("Not quite right shows the app's own page, and the next request says that it missed", async ({ page, context }) => {
   const asked = await gemini(context);
   await start(page);
   await say(page, CUT);
@@ -357,7 +356,7 @@ test("a false alarm brings the day back, and the entry is never sent", async ({ 
   expect(JSON.stringify(asked[1])).not.toContain("watch");
 });
 
-test.describe("when Gemini is down", () => {
+test.describe("when the AI is down", () => {
   test.use({ expectedErrors: [FAILED_REQUEST] });
   test("he sees the app's own page at once, and no error", async ({ page, context }) => {
     await gemini(context, () => ({ status: 502, json: { error: "No answer" } }));

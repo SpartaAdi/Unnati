@@ -3,7 +3,7 @@ import { isActivity, lineOf, withMinutes } from "@/lib/coach/activities";
 import type { GoodReply, ToughReply } from "@/lib/coach/asks";
 import { STEPS } from "@/lib/coach/playbook";
 
-/** What Gemini made of a hard moment: the fact and the story apart, then something to do. `short`: that has its own place. */
+/** What the AI made of a hard moment: the fact and the story apart, then something to do. `short`: that has its own place. */
 export function ToughLines({ reply, short }: { reply: ToughReply; short?: boolean }) {
   const { under, fact, story, now, way, words, activity, todo = null } = reply;
   return (

@@ -29,8 +29,8 @@ export function GrowthScreen() {
   return (
     <Page tab="growth">
       {today && (
-        <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
-          <div className="flex min-w-0 flex-col gap-10">
+        <div className="grid gap-9 lg:grid-cols-2 lg:gap-16">
+          <div className="parts min-w-0">
             <YourWeek today={today} />
             <SprintCard today={today} />
             <Changing today={today} />
@@ -39,7 +39,7 @@ export function GrowthScreen() {
             <Fears />
             <Wins />
           </div>
-          <div className="flex min-w-0 flex-col gap-10">
+          <div className="parts min-w-0 max-lg:border-t max-lg:border-line max-lg:pt-9">
             <EqScore />
             <Numbers today={today} />
             <HardTimesGrid today={today} />
@@ -125,7 +125,7 @@ function Wins() {
         {wins.slice(0, all ? undefined : 5).map((win) => (
           <li key={win.id} className="border-b border-soft">
             <button type="button" onClick={() => setOpen(win.id)} className="min-h-14 w-full py-3 text-left">
-              <span className="line-clamp-3 whitespace-pre-wrap break-words">{win.note}</span>
+              <span className="line-clamp-3 whitespace-pre-wrap break-words font-his">{win.note}</span>
               <span className="text-[15px] text-muted">{dateLabel(win.local_date)}</span>
             </button>
           </li>

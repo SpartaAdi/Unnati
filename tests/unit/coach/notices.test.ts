@@ -75,6 +75,13 @@ describe("the notice on Today", () => {
     expect(noticeNow(close(now))).toBeNull();
   });
 
+  it("does not say so while the new credit may still be on its way", () => {
+    // Refused on the first day of the new month, so Claude is only asked again the next day.
+    const late = settings(emptyNow({ settings: undefined, uses: [], today: "2027-01-21" }));
+    expect(noticeNow({ settings: late, uses: [], today: "2027-01-21" })).toMatchObject({ kind: "empty", until: "2027-01-22" });
+    expect(noticeNow({ settings: late, uses: [], today: "2027-01-22" })).toBeNull();
+  });
+
   it("says nothing once he chose Gemini or Nobody himself", () => {
     const uses = [used("2026-12-28", 96)];
     expect(see({ settings: settings({ ai: { who: "gemini" } }), uses, today: "2027-01-03" })).toBeNull();

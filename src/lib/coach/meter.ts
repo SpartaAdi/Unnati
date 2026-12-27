@@ -1,5 +1,6 @@
 /** How often this device asked today, and how it went. No words, and gone after signing out. */
 import type { LocalDate } from "../day";
+import type { Ai } from "../records";
 
 const KEY = "unnati:gemini";
 const MOST = 40;
@@ -10,10 +11,8 @@ interface Saved {
   day?: LocalDate;
   asked?: number;
   tried?: number;
-  /** When Gemini last answered. */
-  answered?: string;
-  ok?: boolean;
-  connected?: boolean;
+  /** How it went with each AI. */
+  ais?: Meter;
   /** Which invented examples felt right, by their place in the list. */
   judged?: Record<number, boolean>;
   /** Entries of this device whose reply has not come yet. */
@@ -22,7 +21,7 @@ interface Saved {
   week?: { sunday: LocalDate; tries: number; at: string };
   /** The tries in the morning for one set of entries. */
   card?: { entries: string; tries: number; at: string };
-  /** Gemini saw danger, and he has not seen the help page yet. */
+  /** The AI saw danger, and he has not seen the help page yet. */
   owed?: boolean;
 }
 export interface Waiting {
@@ -59,24 +58,26 @@ export function countAsk(day: LocalDate, example = false): boolean {
   return store({ ...saved, day, asked: example ? asked : asked + 1, tried: example ? tried + 1 : tried });
 }
 
-export function noteAnswer(result: "ok" | "failed" | "no_key", now = new Date()): void {
-  const saved = load();
-  store({
-    ...saved,
-    ok: result === "ok",
-    ...(result === "ok" && { answered: now.toISOString(), connected: true }),
-    ...(result === "no_key" && { connected: false }),
-  });
-}
-
-export interface Meter {
-  /** The last answer, and whether the latest try got one. */
-  last: { at: string; ok: boolean } | null;
+export interface Seen {
+  /** When it last answered. */
+  at?: string;
+  /** Whether the latest try got an answer. */
+  ok: boolean;
   connected: boolean;
 }
-export function meter(): Meter {
-  const { answered, ok = false, connected = false } = load();
-  return { last: answered ? { at: answered, ok } : null, connected };
+export type Meter = Partial<Record<Ai, Seen>>;
+export const meter = (): Meter => load().ais ?? {};
+
+export function noteAnswer(ai: Ai, result: "ok" | "failed" | "empty" | "no_key", now = new Date()): void {
+  const saved = load();
+  const before = saved.ais?.[ai];
+  const seen: Seen = {
+    ...before,
+    ok: result === "ok",
+    connected: result === "ok" || result === "empty" || (result === "failed" && !!before?.connected),
+    ...(result === "ok" && { at: now.toISOString() }),
+  };
+  store({ ...saved, ais: { ...saved.ais, [ai]: seen } });
 }
 
 export const judged = (): Record<number, boolean> => load().judged ?? {};

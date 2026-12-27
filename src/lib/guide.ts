@@ -14,7 +14,7 @@ export const GUIDE: Record<Tab, [string, string, string]> = {
   ],
   me: [
     "My progress counts what you notice and do, never how you felt.",
-    "Reminders and Gemini are switched on here, and off again.",
+    "Who answers you, reminders and how it looks: all of that is set here.",
     "Everything you wrote is yours. Take a copy any time.",
   ],
 };
@@ -37,7 +37,7 @@ export const ANSWERS: Answer[] = [
   {
     id: "own-feeling",
     ask: "Can I add my own feeling?",
-    answer: "Yes. Tap Good or Tough with an empty box, then + Add your own. It stays in the list as long as one of your entries has it. The four you use most come first. Google never gets a feeling you add.",
+    answer: "Yes. Tap Good or Tough with an empty box, then + Add your own. It stays in the list as long as one of your entries has it. The four you use most come first.",
     also: "add options plus sign emotion emotions other custom list missing choose",
   },
   {
@@ -101,28 +101,34 @@ export const ANSWERS: Answer[] = [
     also: "danger secret safe",
   },
   {
-    id: "gemini-reads",
-    ask: "What does Gemini get from me?",
-    answer: "What you wrote after your Yes in Me, and your plan, counts and confirmed thoughts. Names, contacts and amounts are hidden first. Never a private entry, or one you keep here.",
-    also: "google read reads sent share privacy goes ai see",
+    id: "who",
+    ask: "Who answers me, Claude or Gemini?",
+    answer: "Claude, and Gemini when Claude's credit is used up. In Me, under Who answers, you can switch any time, or choose Nobody. Then nothing is sent.",
+    also: "ai switch change use stop disable turn off",
   },
   {
-    id: "gemini-off",
-    ask: "How do I stop Gemini?",
-    answer: "In Me, under Gemini, tap Turn off. Nothing is sent from then on. Earlier replies stay until you delete the entry.",
-    also: "google switch disable turn off ai",
+    id: "who-reads",
+    ask: "What do Claude and Gemini read?",
+    answer: "All you write here, word for word, with your plan, scores and counts. Only a private entry and one you keep here stay out. Neither remembers you, so the app sends along what it knows.",
+    also: "google get gets sent share privacy goes ai see names hidden",
+  },
+  {
+    id: "credit",
+    ask: "How much of Claude's credit is left?",
+    answer: "The counter is in Me, under Who answers. It adds up what each reply cost. If your billing page shows another number, tap Set it right.",
+    also: "cost costs money dollars used up monthly billing 90 95 percent",
+  },
+  {
+    id: "speed",
+    ask: "What does Bring up to speed do?",
+    answer: "Claude or Gemini reads all the app knows and says what it understood. Correct it there. What you write goes along with every request, whoever answers.",
+    also: "about me myself tell context understand memory profile wrong",
   },
   {
     id: "keep-here",
     ask: "What does Keep this one here do?",
-    answer: "Gemini never gets that entry. It still counts in your own numbers.",
+    answer: "Claude and Gemini never get that entry. It still counts in your own numbers.",
     also: "tick box dont send",
-  },
-  {
-    id: "names",
-    ask: "How do I hide a name?",
-    answer: "In Me, under Gemini, add it to Names to always hide. There you also see your latest entry the way Google gets it.",
-    also: "google client company person people hidden",
   },
   {
     id: "drives",
@@ -223,7 +229,7 @@ export const ANSWERS: Answer[] = [
   {
     id: "offline",
     ask: "Does it work offline?",
-    answer: "Yes. It saves on this device first and syncs when you are online again. Only Gemini and reminders need the internet.",
+    answer: "Yes. It saves on this device first and syncs when you are online again. Only Claude, Gemini and reminders need the internet.",
     also: "internet connection network sync without",
   },
   {

@@ -6,6 +6,7 @@ import { FIELD } from "@/components/ui/field";
 import { useSession, useSettings, useStore } from "@/lib/data-provider";
 import { type DeviceState, deviceState, onDeviceChange, onlyWhileOpen, sendOne, turnOff, turnOn } from "@/lib/reminders/device";
 import { fromClock, type Times, timesProblem, toClock } from "@/lib/reminders/slots";
+import { Setting } from "./setting";
 
 const NAMES = ["First", "Second", "Third", "Evening"];
 const AGAIN = [5, 10, 15] as const;
@@ -186,22 +187,15 @@ function ThisDevice() {
 }
 
 export function Reminders() {
-  const id = useId();
   const { status } = useSession();
   return (
-    <section aria-labelledby={id} className="flex w-full max-w-sm flex-col gap-5">
-      <div>
-        <h2 id={id} className="text-xl font-semibold">
-          Reminders
-        </h2>
-        <p className="mt-1 text-[15px] text-muted">Three check-ins and the evening. Skipped if you have just written.</p>
-      </div>
+    <Setting title="Reminders" hint="Three check-ins and the evening. Skipped if you have just written.">
       {/* A change made before the saved data is open would be lost. */}
-      <fieldset disabled={status !== "ready"} className="flex min-w-0 flex-col gap-5">
+      <fieldset disabled={status !== "ready"} className="flex min-w-0 max-w-sm flex-col gap-5">
         <ThisDevice />
         <TimeFields />
         <Repeats />
       </fieldset>
-    </section>
+    </Setting>
   );
 }

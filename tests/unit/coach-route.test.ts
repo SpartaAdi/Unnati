@@ -48,7 +48,7 @@ it.each(KINDS)("%s goes to Google and comes back", async (kind) => {
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual(ANSWERS[kind]);
   expect(response.headers.get("cache-control")).toBe("no-store");
-  const strong = kind === "plan" || kind === "week";
+  const strong = kind === "plan" || kind === "week" || kind === "speed";
   expect(sent()).toMatchObject({
     model: strong ? "gemini-3.8-flash" : "gemini-3.5-flash-lite",
     store: false,
@@ -62,7 +62,7 @@ it.each(KINDS)("%s goes to Google and comes back", async (kind) => {
 it("sends his words as material, with what the app knows", async () => {
   await ask();
   const { input, system_instruction } = sent();
-  expect(input).toContain("<<<\n[Person 1] cut me off twice.\n>>>");
+  expect(input).toContain("<<<\nRahul cut me off twice.\n>>>");
   expect(input).toContain(digestLines(ASKS.tough.known.digest)[0]);
   expect(input).toContain("If someone cuts me off, I finish my point.");
   expect(input).toContain("Walk for five minutes between meetings.");
@@ -96,12 +96,11 @@ it("answers only a signed-in person", async () => {
   expect(google).not.toHaveBeenCalled();
 });
 
-it("refuses a wrong shape, contacts, danger and very long requests before Google sees them", async () => {
+it("refuses a wrong shape, danger and very long requests before Google sees them", async () => {
   const bodies = [
     "",
     "{",
     { ...ASKS.tough, extra: 1 },
-    { ...ASKS.tough, text: "Mail a@b.example" },
     { ...ASKS.tough, text: "I want to end my life" },
     " ".repeat(400_001) + JSON.stringify(ASKS.tough),
   ];

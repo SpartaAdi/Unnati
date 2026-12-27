@@ -1,4 +1,4 @@
-/** Apart from `hide.ts`, so that the server can check what it gets without loading the lists of names. */
+/** An address or number in an answer, and what an older copy of the app still puts in place of a name. */
 
 /** Both begin where the run of letters begins, so that a long one is looked through once and not once for each letter. */
 const EMAIL = String.raw`(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]*[\p{L}\p{N}]|(?<![\p{L}\p{N}])@[\p{L}\p{N}_.]{3,}`;

@@ -2,27 +2,33 @@ import { type BrowserContext, expect, type Page } from "@playwright/test";
 import { dayId } from "../../src/lib/store/local-store";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
-import { tap, title } from "./box";
+import { title } from "./box";
 
 export type Supabase = { db: { as(user: string): { query(sql: string, params?: unknown[]): Promise<unknown[]> } } };
 
-/** As if he had said yes at this moment. */
-export async function allow(supabase: Supabase, since = "2026-12-21T03:30:00Z") {
-  const id = await dayId(ANNA, "app_settings", "only");
-  await supabase.db
-    .as(ANNA)
-    .query(
-      `insert into app_settings (id, local_date, gemini_since, gemini_answered_at) values ('${id}', '2026-12-21', '${since}', '${since}')`,
-    );
+/** Writes to his one row of settings, as his other device would. */
+export async function settings(supabase: Supabase, fields: Record<string, unknown>) {
+  const names = Object.keys(fields);
+  await supabase.db.as(ANNA).query(
+    `insert into app_settings (id, local_date, ${names.join(", ")}) values ($1, '2026-12-21', ${names.map((_, i) => `$${i + 2}`).join(", ")})
+     on conflict (id) do update set ${names.map((name) => `${name} = excluded.${name}`).join(", ")}, updated_at = now()`,
+    [await dayId(ANNA, "app_settings", "only"), ...Object.values(fields).map((v) => (v && typeof v === "object" && !Array.isArray(v) ? JSON.stringify(v) : v))],
+  );
 }
+/** The yes he gave in the version before. It is still in his settings. */
+export const allow = (supabase: Supabase, since = "2026-12-21T03:30:00Z") =>
+  settings(supabase, { gemini_since: since, gemini_answered_at: since });
+/** He chose "Nobody". */
+export const nobody = (supabase: Supabase) => settings(supabase, { gemini_since: null, gemini_answered_at: "2026-12-20T03:30:00Z" });
 
-type Body = { kind: keyof typeof ANSWERS; text?: string } & Record<string, unknown>;
+export type Body = { kind: keyof typeof ANSWERS; text?: string; ai: "claude" | "gemini" } & Record<string, unknown>;
 type Answer = { status?: number; json?: unknown; after?: Promise<unknown> };
-/** Answers for Gemini, and keeps what it was asked. */
+/** Answers for the AI, whichever is asked, and keeps what it was asked. */
 export async function gemini(context: BrowserContext, answer: (body: Body, count: number) => Answer = () => ({})) {
   const asked: Body[] = [];
   await context.route("**/api/coach", async (route) => {
-    const body = route.request().postDataJSON() as Body;
+    const ai = (await route.request().headerValue("x-unnati-ai")) as Body["ai"];
+    const body = { ...(route.request().postDataJSON() as Body), ai };
     asked.push(body);
     const { status = 200, json = ANSWERS[body.kind], after } = answer(body, asked.length);
     await after;
@@ -33,11 +39,9 @@ export async function gemini(context: BrowserContext, answer: (body: Body, count
 
 export const region = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 
-/** Starts the evening. Until he has answered it, the question about Gemini comes first. */
+/** Starts the evening. */
 export async function startEvening(page: Page) {
   await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
-  if ((await title(page).textContent()) === "Let Gemini read my words?") await tap(page, "No, keep them here");
-  // That question has a box of its own, for names. A test is quick enough to type into it.
   await expect(title(page)).toHaveText("How was today?");
 }
 

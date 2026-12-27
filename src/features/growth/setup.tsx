@@ -4,8 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { LongText } from "@/components/ui/long-text";
-import { Allow, ALLOW_TITLE } from "@/features/coach/allow";
-import { useGemini } from "@/features/coach/coach-provider";
+import { useAi } from "@/features/coach/coach-provider";
 import { useReplies } from "@/features/coach/replies";
 import { Moment } from "@/features/write/reply";
 import { useCoach } from "@/features/write/use-coach";
@@ -21,14 +20,14 @@ import { clearSetup, readSetup, type SetupProgress, writeSetup } from "@/lib/sto
 import { PlanPage } from "./plan-page";
 
 const MOST = 3;
-/** The first is always this one. Gemini writes the others, or these are asked. */
+/** The first is always this one. The AI writes the others, or these are asked. */
 const QUESTIONS = [
   "What has been bothering you most lately?",
   "When it happens, what do you do, and what do you wish you did?",
   "What would be different in 30 days?",
 ];
-const QUESTION_MS = 8_000;
-const PLAN_MS = 20_000;
+const QUESTION_MS = 12_000;
+const PLAN_MS = 40_000;
 const [SLIDERS, PATTERNS, PLAN] = [0, 4, 5];
 
 const titleOf = (page: number) =>
@@ -42,10 +41,10 @@ const titleOf = (page: number) =>
 
 /** Two minutes: four sliders, three questions, one plan. Only the plan is kept. */
 export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
-  const { all, put } = useStore();
+  const { put } = useStore();
   const putDay = usePutDay();
   const { timeZone } = useSettings();
-  const gemini = useGemini();
+  const ai = useAi();
   const { understand, keepDanger } = useCoach();
   const replies = useReplies();
   const profiles = useRecords("profiles");
@@ -58,11 +57,11 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
       const last = lastScores(profiles);
       const half = readSetup(day);
       if (half && PILLAR_KEYS.every((key) => !half.began || half.began[key] === last[key])) return half;
-      const { questions, answers, since } = half ?? { questions: [QUESTIONS[0]], answers: [], since: [] };
-      return { page: SLIDERS, scores: last, began: last, questions, answers, since, patterns: null, plan: null };
+      const { questions, answers } = half ?? { questions: [QUESTIONS[0]], answers: [] };
+      return { page: SLIDERS, scores: last, began: last, questions, answers, patterns: null, plan: null };
     },
   );
-  /** While Gemini reads: until when, and what ends the wait. */
+  /** While the AI reads: until when, and what ends the wait. */
   const [wait, setWait] = useState<{ until: number; end(): void } | null>(null);
   const here = useRef(true);
   useEffect(() => {
@@ -74,7 +73,7 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
 
   // Unsafe words in an answer: help is open, and there is no advice today.
   const leave = useEffectEvent(onDone);
-  const { paused } = gemini;
+  const { paused } = ai;
   useEffect(() => {
     if (paused) leave();
   }, [paused]);
@@ -84,16 +83,13 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
     writeSetup(day, next);
   }
 
-  const yes = () => all("app_settings")[0]?.gemini_since ?? null;
-
-  /** What Gemini says to his answers so far, or null: it may not read them, failed, took too long, or he did not wait. */
-  async function within<K extends "question" | "plan">(kind: K, ms: number, { scores, questions, answers, since }: SetupProgress) {
-    const may = () => since.every((s) => s !== null && s === yes());
-    if (!gemini.on || !navigator.onLine || !may()) return null;
+  /** What the AI says to his answers so far, or null: nobody answers, it failed or took too long, or he did not wait. */
+  async function within<K extends "question" | "plan">(kind: K, ms: number, { scores, questions, answers }: SetupProgress) {
+    if (!ai.on || !navigator.onLine) return null;
     const told = answers.map((answer, n) => ({ question: questions[n], answer }));
     const answer = await new Promise<Exclude<Answers[K], Danger> | null>((done) => {
       setWait({ until: Date.now() + ms, end: () => done(null) });
-      void gemini.ask({ kind, scores, told } as AskOf<K>, may).then(async (got) => {
+      void ai.ask({ kind, scores, told } as AskOf<K>, () => true).then(async (got) => {
         if (!got || !("danger" in got)) return done(got as Exclude<Answers[K], Danger> | null);
         // Also when it comes late and he has gone on. The newest answer is the likeliest reason.
         clearSetup();
@@ -113,7 +109,6 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
       : {
           ...now,
           answers: [...now.answers.slice(0, i), text],
-          since: [...now.since.slice(0, i), yes()],
           questions: now.questions.slice(0, i + 1),
           plan: null,
           patterns: null,
@@ -147,12 +142,9 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
   }
 
   const { page, scores } = now;
-  const asking = gemini.state === "not_asked";
   return (
-    <Dialog page open onClose={onDone} title={asking ? ALLOW_TITLE : wait ? "One moment" : titleOf(page)}>
-      {asking ? (
-        <Allow onAnswer={() => {}} />
-      ) : wait ? (
+    <Dialog page open onClose={onDone} title={wait ? "One moment" : titleOf(page)}>
+      {wait ? (
         <Moment waiting until={wait.until} onGiveUp={wait.end}>
           Reading your answers.
         </Moment>
@@ -185,7 +177,7 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
           label={now.questions[page - 1]}
           buttons={({ submit, empty, tooLong }) => (
             <div className="flex gap-3">
-              {/* The box does not wait for Gemini. Its page does. */}
+              {/* The box does not wait for the AI. Its page does. */}
               <Button disabled={empty || tooLong} onClick={() => submit((text) => void answered(page - 1, text))}>
                 Next
               </Button>
@@ -244,7 +236,7 @@ export function Sliders({ scores, action = "Next", children, onChange, onNext }:
   );
 }
 
-/** Only without Gemini: he picks what it would have read from his answers. */
+/** Only without an AI: he picks what it would have read from his answers. */
 function PatternPage({ first, onNext, onBack }: { first: Pattern[]; onNext(patterns: Pattern[]): void; onBack(): void }) {
   const [patterns, setPatterns] = useState(first);
   return (

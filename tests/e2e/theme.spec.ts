@@ -6,10 +6,14 @@ test("the first paint follows the system theme", async ({ page, colorScheme }) =
   expect(background).toBe(colorScheme === "dark" ? "rgb(11, 33, 48)" : "rgb(255, 255, 255)");
 });
 
-test("text is set in Anek and the page can be zoomed", async ({ page }) => {
+test("the app speaks in Figtree, headings and his words are in Literata, and the page can be zoomed", async ({ page }) => {
   await page.goto("/today");
   await page.evaluate(() => document.fonts.ready);
-  expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/Anek Latin/);
+  const font = (selector: string) => page.locator(selector).first().evaluate((e) => getComputedStyle(e).fontFamily);
+  expect(await font("body")).toMatch(/^Figtree.*Mukta/);
+  expect(await font("h1, h2")).toMatch(/^Literata.*Mukta/);
+  await page.keyboard.press("n");
+  expect(await font("textarea")).toMatch(/^Literata.*Mukta/);
   const viewport = await page.locator('meta[name="viewport"]').getAttribute("content");
   expect(viewport).toContain("viewport-fit=cover");
   expect(viewport).not.toMatch(/maximum-scale|user-scalable/);

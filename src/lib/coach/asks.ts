@@ -1,11 +1,12 @@
 /**
- * The six things Gemini is asked, and what counts as an answer.
+ * The seven things an AI is asked, and what counts as an answer.
  * The device makes a request, the server reads it again with `readAsk`, and only what `readAnswer` lets
- * through is ever shown. One unknown field, label or placeholder and all of it is refused.
+ * through is ever shown. One unknown field or label and all of it is refused.
+ * Nothing of his is hidden. Only an older copy of the app still sends placeholders for names.
  */
 import type { Pillar } from "../records";
 import { ACTIVITY_KEYS, isActivity, type Lift, type Todo } from "./activities";
-import { type Digest, readDigest } from "./digest";
+import { type Digest, isFelt, readDigest } from "./digest";
 import { CHOICE_KEYS, type Choice, FEELINGS, type Feeling, isPattern, isStep, type Pattern, type Side, type Step } from "./playbook";
 import { CONTACT, PLACEHOLDER } from "./placeholders";
 import { isPractice, type Practice } from "./practices";
@@ -16,6 +17,14 @@ import { PILLAR_KEYS, type Scores } from "./sprint";
 export interface Told {
   question: string;
   answer: string;
+}
+/** What he feared before a meeting, and how it went. */
+export interface Feared {
+  when: string;
+  feared: string;
+  /** Whether it came true. Null: he has not said yet. */
+  came: "no" | "partly" | "yes" | null;
+  went: string | null;
 }
 export interface Line {
   /** "today, morning", "3 days ago, night". Never a date. */
@@ -32,17 +41,22 @@ export interface Thought {
   pattern: Pattern;
   thought: string;
 }
-/** What the app knows by itself: counts and labels, his plan, what missed lately, and today's practice. */
+/** What the app knows about him. The last four are missing in an older copy of the app, or when there is nothing. */
 export interface Known {
+  /** What he told about himself, in his own words. */
+  about?: string;
+  /** His own scores, the ones before them, and on how many of 7 days he did the one thing he counts. */
+  areas?: { scores: Scores; before: Scores | null; days: Partial<Record<Pillar, number>> };
+  feared?: Feared[];
   digest: Digest;
   plan: string[];
   missed: { pattern: Pattern | null; way: Choice }[];
   practice: { key: Practice; done: boolean | null } | null;
-  /** What he did to feel better, and how often it got lighter. Missing from an app older than 25 December 2026. */
+  /** What he did to feel better, and how often it got lighter. */
   lifted?: Lift[];
   /** The thoughts he confirmed with "That's me". */
   mine: Thought[];
-  /** What Gemini noticed in his last week. */
+  /** What the AI noticed in his last week. */
   noticed: string | null;
 }
 interface Setup {
@@ -76,13 +90,15 @@ interface Asks {
   good: Entry;
   evening: Days;
   week: Week;
+  /** Everything at once, for an AI that takes over. */
+  speed: Days;
 }
-export const KINDS = ["question", "plan", "tough", "good", "evening", "week"] as const;
+export const KINDS = ["question", "plan", "tough", "good", "evening", "week", "speed"] as const;
 export type Kind = (typeof KINDS)[number];
 export type AskOf<K extends Kind> = { [T in K]: { kind: T } & Asks[T] }[K];
 export type Ask = AskOf<Kind>;
 
-/** What Gemini says about a hard moment: what happened, the story around it, one way out, and something that does him good. */
+/** What the AI says about a hard moment: what happened, the story around it, one way out, and something that does him good. */
 export interface ToughReply extends Partial<Todo> {
   feeling: Feeling;
   under: string;
@@ -93,7 +109,7 @@ export interface ToughReply extends Partial<Todo> {
   /** What he could say, or do. */
   words: string;
   pattern: Pattern | null;
-  /** "Not quite right." Added here, never by Gemini. */
+  /** "Not quite right." Added here, never by the AI. */
   missed?: true;
 }
 export interface GoodReply {
@@ -147,6 +163,8 @@ export interface Answers {
   good: GoodReply | Danger;
   evening: EveningAnswer;
   week: WeekAnswer | Danger;
+  /** What it understood about him, a few sentences. */
+  speed: { understood: string[] };
 }
 /** The ids of the entries an answer was made from. Once one of them is gone, so is the answer. */
 export interface Read {
@@ -167,39 +185,50 @@ const has = (v: unknown, fields: Record<string, (item: unknown) => boolean>): v 
   Object.keys(v).length === Object.keys(fields).length &&
   Object.entries(fields).every(([key, ok]) => Object.hasOwn(v, key) && ok(v[key]));
 
-/** His own words, or the app's. */
+/** His own words, or the app's. Only danger is refused: that is for a person, not for an AI. */
 const isText = (most: number) => (v: unknown) =>
-  typeof v === "string" && v.trim() !== "" && [...v].length <= most && !CONTACT.test(v) && !soundsUnsafe(v);
+  typeof v === "string" && v.trim() !== "" && [...v].length <= most && !soundsUnsafe(v);
 const WHEN = /^(?:today|yesterday|(?:[2-9]|[12]\d|30) days ago), (?:morning|afternoon|evening|night)$/;
-/** A whole entry, also when its names and numbers became longer placeholders. */
+/** A whole entry, also from an older copy of the app, whose placeholders are longer than the names. */
 const ENTRY = 40_000;
+const isWhen = (v: unknown) => typeof v === "string" && WHEN.test(v);
 
 const isTimes = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 9_999;
 const isThought = (v: unknown) => has(v, { pattern: isPattern, thought: isText(600) });
+const isScore = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 10;
+const isScores = (v: unknown) => has(v, Object.fromEntries(PILLAR_KEYS.map((p) => [p, isScore])));
+const isDays = (v: unknown) =>
+  isRow(v) && Object.entries(v).every(([key, n]) => PILLAR_KEYS.includes(key as Pillar) && Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 7);
+const isFeared = (v: unknown) =>
+  has(v, {
+    when: isWhen,
+    feared: isText(ENTRY),
+    came: (c) => [null, "no", "partly", "yes"].includes(c as string | null),
+    went: orNull(isText(ENTRY)),
+  });
+/** Like `has`, but these may be missing. A phone can keep the older app for days, and refused it would get no look at danger. */
+const hasSome = (v: unknown, fields: Record<string, (item: unknown) => boolean>, maybe: Record<string, (item: unknown) => boolean>) =>
+  has(v, { ...fields, ...Object.fromEntries(Object.entries(maybe).filter(([key]) => isRow(v) && Object.hasOwn(v, key))) });
 const isKnown = (v: unknown) =>
-  // A phone can keep the older app for days. Refused, its entries would get no reply and no look at danger.
-  has(isRow(v) && !Object.hasOwn(v, "lifted") ? { ...v, lifted: [] } : v, {
+  hasSome(v, {
     digest: (d) => readDigest(d) !== null,
     plan: (p) => isList(p, 0, 3, isText(600)),
     missed: (m) => isList(m, 0, 5, (one) => has(one, { pattern: orNull(isPattern), way: isWay })),
     practice: orNull((p) => has(p, { key: isPractice, done: orNull((d) => typeof d === "boolean") })),
-    lifted: (l) => isList(l, 0, ACTIVITY_KEYS.length, (one) => has(one, { activity: isActivity, helped: isTimes, tried: isTimes })),
     mine: (m) => isList(m, 0, 3, isThought),
     noticed: orNull(isText(600)),
+  }, {
+    lifted: (l) => isList(l, 0, ACTIVITY_KEYS.length, (one) => has(one, { activity: isActivity, helped: isTimes, tried: isTimes })),
+    about: isText(ENTRY),
+    areas: (a) => has(a, { scores: isScores, before: orNull(isScores), days: isDays }),
+    feared: (f) => isList(f, 1, 10, isFeared),
   });
-const isLine = (more: Record<string, (item: unknown) => boolean> = {}) => (v: unknown) => {
-  const fields = {
-    ...more,
-    when: (w: unknown) => typeof w === "string" && WHEN.test(w),
-    side: (s: unknown) => s === "good" || s === "tough",
-    feeling: orNull(isFeeling),
-    text: isText(ENTRY),
-  };
-  const also = ["feared", "went"].filter((key) => isRow(v) && Object.hasOwn(v, key));
-  return has(v, { ...fields, ...Object.fromEntries(also.map((key) => [key, isText(ENTRY)])) });
-};
-const isScores = (v: unknown) =>
-  has(v, Object.fromEntries(PILLAR_KEYS.map((p) => [p, (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 10])));
+const isLine = (more: Record<string, (item: unknown) => boolean> = {}) => (v: unknown) =>
+  hasSome(
+    v,
+    { ...more, when: isWhen, side: (s) => s === "good" || s === "tough", feeling: orNull(isFelt), text: isText(ENTRY) },
+    { feared: isText(ENTRY), went: isText(ENTRY) },
+  );
 const isTold = (v: unknown) => has(v, { question: isText(200), answer: isText(ENTRY) });
 const isOne = (kind: Kind) => (v: unknown) => v === kind;
 
@@ -208,8 +237,9 @@ export function readAsk(value: unknown): Ask | null {
   const kind = isRow(value) ? KINDS.find((k) => k === value.kind) : undefined;
   if (!kind) return null;
   const setup = { scores: isScores, told: (t: unknown) => isList(t, 1, 3, isTold) };
-  const entry = { text: isText(ENTRY), feeling: orNull(isFeeling), pattern: orNull(isPattern), known: isKnown };
+  const entry = { text: isText(ENTRY), feeling: orNull(isFelt), pattern: orNull(isPattern), known: isKnown };
   const days = { lines: (l: unknown) => isList(l, 1, 400, isLine()), known: isKnown };
+  const speed = { lines: (l: unknown) => isList(l, 0, 400, isLine()), known: isKnown };
   const week = {
     lines: (l: unknown) => isList(l, 1, 400, isLine({ about: orNull(isPattern) })),
     known: isKnown,
@@ -217,12 +247,27 @@ export function readAsk(value: unknown): Ask | null {
     told: (t: unknown) => isList(t, 0, 5, isTold),
     refused: (r: unknown) => isList(r, 0, 10, isThought),
   };
-  const fields = { question: setup, plan: setup, tough: entry, good: entry, evening: days, week }[kind];
+  const fields = { question: setup, plan: setup, tough: entry, good: entry, evening: days, week, speed }[kind];
   return has(value, { kind: isOne(kind), ...fields }) ? (value as unknown as Ask) : null;
 }
 
-/** Not for an answer from a machine: links, and anything near harm or medicine. */
-const NEVER = /https?:|www\.|suicid|self.?harm|\b(kill|die|dying|death|hurt yourself|end your life|medication|medicine|diagnos)/i;
+/** Not for an answer from a machine: links, and anything near harm. */
+const NEVER = /https?:|www\.|suicid|self.?harm|\b(kill|hurt yourself|end your life)/i;
+/** Only his to bring up: the first is what an answer may not say, unless the second stands in what he wrote. */
+const HIS_TO_SAY: [RegExp, RegExp][] = [
+  [
+    /\b(?:die[ds]?|dying|deaths?)\b/i,
+    /(?<!\p{L})(?:die[ds]?|dying|dead|deaths?|pass(?:ed|ing)? away|no longer alive|no more|funeral|cancer|guzar ga\p{L}+|maut|मौत|मृत्यु|देहांत|गुज़र|गुजर)(?!\p{L})/iu,
+  ],
+  [
+    /\b(?:medicat\w*|medicines?|diagnos\w*)\b/i,
+    /(?<!\p{L})(?:medicat\p{L}*|medicines?|diagnos\p{L}*|inhalers?|tablets?|pills?|doses?|doctors?|dawa\p{L}*|दवा\p{L}*|डॉक्टर)(?!\p{L})/iu,
+  ],
+];
+const bringsUp = (line: string, sent: string) => HIS_TO_SAY.some(([said, his]) => said.test(line) && !his.test(sent));
+/** An address or a number that he never wrote. */
+const strangeContact = (line: string, sent: string) =>
+  (line.match(new RegExp(CONTACT.source, "giu")) ?? []).some((found) => !sent.includes(found));
 
 /** Never a guess about where he comes from. These words count only when he used them himself. */
 const PAST =
@@ -244,7 +289,7 @@ const clean = (text: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** The answer in the app's own shape, or nothing. `sent` is what Gemini read, to know which names it may use. */
+/** The answer in the app's own shape, or nothing. `sent` is what the AI read, to know what it may speak of. */
 export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string): Answers[A["kind"]] | null {
   const { kind } = ask;
   if (!isRow(value)) return null;
@@ -257,8 +302,8 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
     );
     // "[Person A]" is nobody we know, and he must never see one.
     const wrong = /[[\]]/.test(line.replace(new RegExp(PLACEHOLDER.source, "giu"), ""));
-    const no = !line || wrong || [...line].length > most || NEVER.test(line) || CONTACT.test(line) || soundsUnsafe(line) || strangers || guessesPast(line, sent);
-    return no ? null : line;
+    if (!line || wrong || strangers || [...line].length > most || NEVER.test(line) || soundsUnsafe(line)) return null;
+    return strangeContact(line, sent) || bringsUp(line, sent) || guessesPast(line, sent) ? null : line;
   };
   const text = (from: unknown, most: number): string => {
     const line = lineOf(from, most);
@@ -331,6 +376,12 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
         drives: reasons(value.drives),
         question: lineOf(value.question, 140),
       };
+    },
+    speed: () => {
+      const all = Array.isArray(value.understood) ? value.understood : [];
+      const understood = all.map((line) => lineOf(line, 300)).filter((line) => line !== null).slice(0, 6);
+      if (!understood.length) ok = false;
+      return { understood };
     },
   };
   /** Unlike everywhere else, one that is wrong is left out and the others stay. */

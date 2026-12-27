@@ -17,7 +17,7 @@ export function Pair({ of: { feared, outcome } }: { of: Pick<RecordOf<"situation
       {lines.map(([name, text]) => (
         <div key={name}>
           <dt className="text-[15px] text-muted">{name}</dt>
-          <dd className="whitespace-pre-wrap break-words">{text}</dd>
+          <dd className="whitespace-pre-wrap break-words font-his">{text}</dd>
         </div>
       ))}
     </dl>
@@ -37,8 +37,11 @@ export function Proof({ pattern }: { pattern?: Pattern | null }) {
     <section aria-label="From before" className="mb-5 border-b border-soft pb-5 leading-snug">
       {one && (
         <>
-          <p className="line-clamp-2 break-words text-muted">{`I feared: ${one.feared}`}</p>
-          <p className="mt-1 line-clamp-3 break-words font-semibold">{one.outcome}</p>
+          <p className="line-clamp-2 break-words text-muted">
+            {"I feared: "}
+            <span className="font-his">{one.feared}</span>
+          </p>
+          <p className="mt-1 line-clamp-3 break-words font-his font-semibold">{one.outcome}</p>
         </>
       )}
       <p className={`text-[15px] text-muted ${one ? "mt-2" : ""}`}>{proofLine(all)}</p>

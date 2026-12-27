@@ -6,6 +6,7 @@ import { pastOf, read, type Reading } from "@/lib/coach/read";
 import type { Answers } from "@/lib/coach/asks";
 import { BLANK, withoutDanger, withReply } from "@/lib/coach/replies";
 import { coachingPaused, soundsUnsafe } from "@/lib/coach/safety";
+import { answering } from "@/lib/coach/who";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
@@ -29,7 +30,7 @@ export interface Saved {
   strong: boolean;
 }
 
-/** What Gemini said was about the old words. */
+/** What the AI said was about the old words. */
 function wordless(review: Review | null | undefined): Partial<Review> {
   const rest = { ...review };
   delete rest.reply;
@@ -68,7 +69,7 @@ export function useCoach() {
     );
   }
 
-  /** The entry may no longer be shared, or is gone. So is everything that Gemini made after reading it. */
+  /** The entry may no longer be shared, or is gone. So is everything that the AI made after reading it. */
   async function forget(id: string): Promise<void> {
     for (const { id: card, coach, practice, practice_done } of all("daily_cards")) {
       if (!coach?.read.includes(id)) continue;
@@ -105,7 +106,7 @@ export function useCoach() {
   async function store(note: string, side: Side, opened?: Check, as: As = {}, kept = false): Promise<Saved> {
     const entry = opened && (all("mood_checks").find((c) => c.id === opened.id) ?? opened);
     const had = entry?.review;
-    // What Gemini saw stays true, whatever he edits. He can say himself that it was a false alarm.
+    // What the AI saw stays true, whatever he edits. He can say himself that it was a false alarm.
     const unsafe = soundsUnsafe(note) || had?.danger === "yes";
     const paused = coachingPaused(new Date(), timeZone, all("mood_checks"));
     const seen = understand(note, side, entry?.id);
@@ -154,7 +155,7 @@ export function useCoach() {
   const save = (note: string, side: Side, entry?: Check, as?: As, kept?: boolean): Promise<Saved> =>
     inTurn(() => store(note, side, entry, as, kept));
 
-  /** Puts Gemini's answer on the entry it is about. False when it came too late. */
+  /** Puts the AI's answer on the entry it is about. False when it came too late. */
   const attach = (
     id: string,
     { note, answer, dangerOnly }: { note: string; answer: Answers["tough"] | Answers["good"]; dangerOnly?: boolean },
@@ -165,7 +166,7 @@ export function useCoach() {
         note,
         answer,
         dangerOnly,
-        since: all("app_settings")[0]?.gemini_since ?? null,
+        reads: answering(all("app_settings")[0], localDate(new Date(), timeZone)) !== "nobody",
         guess: understand(note, entry?.side ?? null, id).feeling,
       });
       if (!fields) return false;
@@ -193,7 +194,7 @@ export function useCoach() {
       if (entry.side === "tough" && entry.note && opens(entry) && !about(id).length) await keepOpen(id, entry.note);
     });
 
-  /** Gemini saw danger in words that were no entry yet, such as an answer in the setup. */
+  /** The AI saw danger in words that were no entry yet, such as an answer in the setup. */
   const keepDanger = (note: string): Promise<void> =>
     inTurn(async () => {
       const { id } = await put("mood_checks", {

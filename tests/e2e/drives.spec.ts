@@ -3,7 +3,7 @@ import type { WeekAnswer } from "../../src/lib/coach/asks";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
 import { say, sheet, tap, title } from "./box";
-import { allow, gemini, plan, region, type Supabase, wrote, weekly } from "./coach";
+import { allow, gemini, nobody, plan, region, type Supabase, wrote, weekly } from "./coach";
 import { expect, started, test } from "./test";
 
 // 2026-12-20 is a Sunday. The page looks back from there, all week.
@@ -49,7 +49,8 @@ test("nothing hard yet, nothing shown", async ({ page, supabase }) => {
   await expect(section(page)).toHaveCount(0);
 });
 
-test("without Gemini, the page stands on counts and the playbook", async ({ page, context, supabase }) => {
+test("when nobody answers, the page stands on counts and the playbook", async ({ page, context, supabase }) => {
+  await nobody(supabase);
   const asked = await gemini(context);
   const [first] = await threeDays(supabase);
   await wrote(supabase, { day: "2026-12-14", time: "12:00", note: "I finished my point", pattern, side: "good" });
@@ -120,7 +121,7 @@ test("Not me takes it off for the week, and Undo brings it back", async ({ page,
   await page.reload();
   await started(page);
   await expect(section(page)).toContainText("Nothing else this week.");
-  // A week later the page has another thought, and Gemini knows which one not to say.
+  // A week later the page has another thought, and the request says which one not to say.
   // The app is closed in between: a page that is reloaded just as it asks counts that as a try, and waits an hour.
   await page.goto("about:blank");
   await allow(supabase, SINCE);
@@ -135,7 +136,7 @@ test("Not me takes it off for the week, and Undo brings it back", async ({ page,
   await expect(one).toContainText(DRIVE.thought);
 });
 
-test("Gemini's words, with his own as the reason, until that entry goes", async ({ page, context, supabase }) => {
+test("the AI's words, with his own as the reason, until that entry goes", async ({ page, context, supabase }) => {
   await allow(supabase, SINCE);
   await threeDays(supabase);
   await wrote(supabase, { day: "2026-12-15", time: "12:00", note: "A long walk", side: "good" });
@@ -150,7 +151,7 @@ test("Gemini's words, with his own as the reason, until that entry goes", async 
   const one = sheet(page).getByRole("article", { name: "Not heard" });
   await expect(one).toContainText("Being cut off. Mostly at work, in the afternoon");
   await expect(one).toContainText(DRIVE.does!);
-  await expect(one).toContainText('You wrote: "nobody asked what I thought"');
+  await expect(one).toContainText('You wrote: nobody asked what I thought');
   await expect(sheet(page).getByLabel(WEEK.question!)).toBeVisible();
   expect(JSON.stringify(await saved(supabase, "select beliefs, week from profiles"))).not.toContain("nobody asked");
   expect(weekly(asked)).toHaveLength(1);
@@ -233,7 +234,7 @@ test("an unsafe answer opens help, and is saved only as a private entry", async 
   expect(await saved(supabase, "select id from profiles where interview::text like '%end my life%'")).toEqual([]);
 });
 
-test("danger that Gemini sees in the week opens help, and takes nothing he said away", async ({ page, context, supabase }) => {
+test("danger that the AI sees in the week opens help, and takes nothing he said away", async ({ page, context, supabase }) => {
   await allow(supabase, SINCE);
   await threeDays(supabase);
   for (const day of ["2026-12-15", "2026-12-16", "2026-12-17"]) await wrote(supabase, { day, time: "12:00", note: "Lunch", side: "good" });

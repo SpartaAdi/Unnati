@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
-import { useGemini } from "@/features/coach/coach-provider";
+import { useAi } from "@/features/coach/coach-provider";
 import { freshFor, useAskCard } from "@/features/coach/use-ask-card";
 import { useMaterial } from "@/features/coach/use-ask-days";
 import { atMost } from "@/lib/at-most";
@@ -13,7 +13,7 @@ import { useNow } from "@/lib/use-now";
 import { useVisible } from "@/lib/use-visible";
 
 /** Longer than this he does not wait for his morning card. */
-const PATIENCE_MS = 4_000;
+const PATIENCE_MS = 10_000;
 
 /**
  * For a morning after an evening that he skipped, or that went on after the advice was made: asks once more.
@@ -22,7 +22,7 @@ const PATIENCE_MS = 4_000;
  */
 export function useFreshCard(day: LocalDate, wanted: boolean): "reading" | "late" | null {
   const { status, sync } = useSession();
-  const { on } = useGemini();
+  const { on } = useAi();
   const now = useNow();
   const visible = useVisible();
   const material = useMaterial();

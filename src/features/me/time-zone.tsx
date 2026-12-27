@@ -4,6 +4,7 @@ import { useId, useMemo, useSyncExternalStore } from "react";
 import { FIELD } from "@/components/ui/field";
 import { DEFAULT_TIME_ZONE } from "@/lib/day";
 import { useSettings } from "@/lib/data-provider";
+import { Setting } from "./setting";
 
 const never = () => () => {};
 
@@ -24,16 +25,12 @@ export function TimeZone() {
     [ready, timeZone],
   );
   return (
-    <div className="max-w-sm">
-      <label htmlFor={id} className="text-xl font-semibold">
-        Time zone
-      </label>
-      <p className="mt-1 text-[15px] text-muted">Decides which day an entry belongs to.</p>
+    <Setting title="Time zone" hint="Decides which day an entry belongs to." labelFor={id}>
       <select
         id={id}
         value={timeZone}
         onChange={(e) => change({ time_zone: e.target.value })}
-        className={FIELD}
+        className={`${FIELD} mt-0 max-w-sm`}
       >
         {zones.map((zone) => (
           <option key={zone} value={zone}>
@@ -41,6 +38,6 @@ export function TimeZone() {
           </option>
         ))}
       </select>
-    </div>
+    </Setting>
   );
 }

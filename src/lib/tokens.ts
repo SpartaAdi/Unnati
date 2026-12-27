@@ -13,6 +13,7 @@ export const TOKENS = {
     good: "#1B7FB0",
     tough: "#E4572E",
     sun: "#FFF3C4",
+    line: "#E0E9EE",
   },
   dark: {
     sky: "#1D4B66",
@@ -27,6 +28,7 @@ export const TOKENS = {
     good: "#7CCBEF",
     tough: "#FF8A66",
     sun: "#F6D9C0",
+    line: "#1C3A4A",
   },
 } as const;
 

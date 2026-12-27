@@ -6,6 +6,7 @@ import { useSession, useSettings, useStore } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
 import { asData, asText, type Saved } from "@/lib/export";
 import { TABLES } from "@/lib/records";
+import { Setting } from "./setting";
 
 /** A phone has a share sheet, a Mac a downloads folder. */
 async function hand(file: File) {
@@ -36,12 +37,11 @@ export function MyCopy() {
     hand(new File([text], `unnati-${localDate(now, timeZone)}.${kind}`, { type })).catch(() => setFailed(true));
   };
   return (
-    <section aria-labelledby="my-copy" className="w-full max-w-xl">
-      <h2 id="my-copy" className="text-xl font-semibold">
-        My copy
-      </h2>
-      <p className="mt-1 text-[15px] text-muted">Everything you wrote, private entries too. The file is not locked, so keep it somewhere safe.</p>
-      <div className="mt-4 flex flex-wrap gap-3">
+    <Setting
+      title="My copy"
+      hint="Everything you wrote, private entries too. The file is not locked, so keep it somewhere safe."
+    >
+      <div className="flex flex-wrap gap-3">
         <Button variant="quiet" disabled={status !== "ready"} onClick={() => take("md")}>
           To read
         </Button>
@@ -54,6 +54,6 @@ export function MyCopy() {
           That didn&apos;t work. Please try again.
         </p>
       )}
-    </section>
+    </Setting>
   );
 }

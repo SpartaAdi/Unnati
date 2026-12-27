@@ -15,14 +15,14 @@ import type { RecordOf } from "@/lib/records";
 
 /**
  * The card for a day, worked out from everything before it. Saved are only his focus, the practice, Done,
- * and what Gemini said the evening before, in a field of its own.
+ * and what the AI said the evening before, in a field of its own.
  * Words from his entries are looked up each time, so a deleted entry is gone from here too.
  */
 export function useCard(date: LocalDate): {
   /** `from`: which entries it goes by, in one line. */
   card: CardText & { note: string | null; from: string | null };
   saved: RecordOf<"daily_cards"> | undefined;
-  /** What stands in his box in the evening: his own words, or the app's. Gemini's are only offered. */
+  /** What stands in his box in the evening: his own words, or the app's. The AI's are only offered. */
   ownFocus: string;
   /** The app's own line, which moves with what he saves in the evening. */
   ownRemember: string;

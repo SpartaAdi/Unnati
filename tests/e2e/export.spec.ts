@@ -1,9 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { note } from "./box";
-import { region } from "./coach";
+import { nobody, region } from "./coach";
 import { expect, started, test } from "./test";
 
-test("he can take everything with him, as text and as data", async ({ page }) => {
+test("he can take everything with him, as text and as data", async ({ page, supabase }) => {
+  await nobody(supabase); // so that every request seen here is one the copy made
   const phone = page.viewportSize()!.width < 1024;
   await page.addInitScript(() => {
     const shared: { name: string; text: string }[] = [];

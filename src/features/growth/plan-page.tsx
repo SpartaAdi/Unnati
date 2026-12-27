@@ -89,7 +89,7 @@ export function PlanPage({
         label="One area for 30 days"
         options={PILLAR_KEYS.map((key) => [key, PILLARS[key].name] as const)}
         value={pillar}
-        // A result from the app belongs to its area. His own, or Gemini's, stays.
+        // A result from the app belongs to its area. His own, or the AI's, stays.
         onPick={(to) => onChange({ ...plan, pillar: to, result: result === PILLARS[pillar].result ? PILLARS[to].result : result })}
       />
       <Part {...part("result", "In 30 days", result, "In 30 days", (text) => ({ ...plan, result: text }))}>

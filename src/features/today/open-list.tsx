@@ -73,7 +73,7 @@ export function OpenList({ now, today, quiet }: { now: Date; today: LocalDate; q
                 <span className="block font-semibold">
                   {isMeeting(s) ? "Before a meeting" : isPattern(pattern) ? PLAYBOOK[pattern].name : "Tough"}
                 </span>
-                <span className="line-clamp-2 break-words text-muted">
+                <span className={`line-clamp-2 break-words text-muted ${s.choice === "let_go" ? "" : "font-his"}`}>
                   {s.choice === "let_go" ? "Letting it go" : (s.words ?? s.note ?? s.feared)}
                 </span>
               </button>

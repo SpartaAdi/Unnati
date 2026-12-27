@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useGemini } from "@/features/coach/coach-provider";
+import { useAi } from "@/features/coach/coach-provider";
 import { useReplies } from "@/features/coach/replies";
 import { useAskDays } from "@/features/coach/use-ask-days";
 import { scoringDue } from "@/lib/coach/areas";
@@ -27,7 +27,7 @@ const QUIET_DAYS = 28;
 const HOUR_MS = 3_600_000;
 type Week = NonNullable<ContentOf<"profiles">["week"]>;
 
-/** The top of Growth, from Sunday evening on. Gemini's part comes by itself, or not at all. */
+/** The top of Growth, from Sunday evening on. The AI's part comes by itself, or not at all. */
 export function YourWeek({ today }: { today: LocalDate }) {
   const sunday = useWeek();
   return sunday && <Review key={sunday} sunday={sunday} today={today} />;
@@ -47,7 +47,7 @@ function Review({ sunday, today }: { sunday: LocalDate; today: LocalDate }) {
   const left = profiles.some((p) => p.week?.moved === false && p.local_date > addDays(today, -QUIET_DAYS));
   const better = left || week?.moved !== undefined ? null : betterTime(checks, times, today, timeZone);
   return (
-    <section aria-labelledby="your-week" className="rounded-[28px] bg-soft p-6 lg:p-8">
+    <section aria-labelledby="your-week" data-card className="rounded-[28px] bg-soft p-6 lg:p-8">
       <h2 id="your-week" className="text-2xl font-semibold leading-tight">
         Your week
       </h2>
@@ -128,13 +128,13 @@ function useAskWeek(sunday: LocalDate) {
   const { all } = useStore();
   const putDay = usePutDay();
   const { sync } = useSession();
-  const { on } = useGemini();
+  const { on } = useAi();
   const now = useNow();
   const askDays = useAskDays();
   const save = useSaveWeek(sunday);
   const { danger } = useReplies();
   const answered = () => !!rowOf(all("profiles"), sunday)?.week?.read;
-  /** What Gemini read, as he wrote it: the entries first, then his answers. */
+  /** What the AI read, as he wrote it: the entries first, then his answers. */
   const textsOf = ({ ask: { lines }, read }: Made<"week">) => ({
     line: read.slice(0, lines.length).map((id) => ({ id, text: all("mood_checks").find((c) => c.id === id)?.note ?? "" })),
     answer: read.slice(lines.length).map((id) => ({ id, text: all("profiles").find((p) => p.id === id)?.interview?.at(-1)?.answer ?? "" })),
@@ -163,7 +163,7 @@ function useAskWeek(sunday: LocalDate) {
   }, [ready, hour]);
 }
 
-/** Puts Gemini's new line into the plan. Null when there is no plan, no room, or nothing new. */
+/** Puts the AI's new line into the plan. Null when there is no plan, no room, or nothing new. */
 function useChange(change: WeekAnswer["change"]): (() => Promise<void>) | null {
   const { put } = useStore();
   const sprint = useRecords("sprints").findLast((s) => s.status === "active");

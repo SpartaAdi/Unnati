@@ -3,6 +3,7 @@
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 import { Chips } from "@/components/ui/chips";
+import { Setting } from "./setting";
 
 const CHOICES = [
   ["system", "Match device"],
@@ -16,6 +17,8 @@ export function ThemeChoice() {
   const ready = useSyncExternalStore(never, () => true, () => false);
   const value = CHOICES.find(([key]) => ready && key === theme)?.[0] ?? null;
   return (
-    <Chips label="Appearance" labelClass="text-xl font-semibold" options={CHOICES} value={value} onPick={setTheme} />
+    <Setting title="Appearance">
+      <Chips label="Appearance" labelClass="sr-only" options={CHOICES} value={value} onPick={setTheme} />
+    </Setting>
   );
 }

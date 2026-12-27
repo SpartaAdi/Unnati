@@ -198,7 +198,7 @@ function Week({ week, today, noticed }: { week: WeekLine; today: LocalDate; noti
     <li className="border-b border-soft">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-14 w-full py-3 text-left">
         {text}
-        {!open && <span className="block text-[15px] font-semibold text-muted">What Gemini noticed</span>}
+        {!open && <span className="block text-[15px] font-semibold text-muted">What stood out</span>}
       </button>
       {open && <p className="break-words pb-4">{noticed}</p>}
     </li>

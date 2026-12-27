@@ -1,6 +1,6 @@
 import type { Side } from "./playbook";
 
-/** Thirty invented entries, to judge the replies before Gemini reads anything of his. Nobody in them is real. */
+/** Thirty invented entries, to judge the replies without anything of his. Nobody in them is real. */
 export const TRY: readonly { side: Side; text: string }[] = [
   { side: "tough", text: "Rakesh changed the review to 4 pm and told everyone except me. I found out when the room was already full. I smiled and sat down, but I was boiling." },
   { side: "tough", text: "Vivek ne phir se meeting mein meri baat kaat di. Maine kuch nahi bola, bas chup ho gaya. Ab wahi baat dimaag mein ghoom rahi hai." },

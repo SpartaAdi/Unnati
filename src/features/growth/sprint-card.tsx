@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { Bar } from "@/components/ui/bar";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { LongText } from "@/components/ui/long-text";
-import { useGemini } from "@/features/coach/coach-provider";
+import { useAi } from "@/features/coach/coach-provider";
 import { isActivity } from "@/lib/coach/activities";
 import { isPattern, PLAYBOOK } from "@/lib/coach/playbook";
 import { sprintDay } from "@/lib/coach/sprint";
@@ -21,11 +22,11 @@ export function SprintCard({ today }: { today: LocalDate }) {
   const sprint = useRecords("sprints").findLast((s) => s.status === "active");
   const [settingUp, setSettingUp] = useState(false);
   /** A day with a private entry: the plan stays, and nothing new is started. */
-  const { paused } = useGemini();
+  const { paused } = useAi();
   const day = sprint?.starts_on ? sprintDay(sprint.starts_on, today) : null;
   return (
-    <section aria-labelledby="sprint" className="rounded-[28px] border border-ink/10 p-6 lg:p-8">
-      <h2 id="sprint" className="text-2xl font-semibold leading-tight">
+    <section aria-labelledby="sprint">
+      <h2 id="sprint" className="text-xl font-semibold leading-tight">
         My 30 days
       </h2>
       {sprint && day !== null ? (
@@ -55,9 +56,7 @@ function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: nu
   return (
     <>
       <p className="mt-2 text-muted">{over ? "30 days done" : `Day ${Math.max(day, 1)} of ${DAYS}`}</p>
-      <div aria-hidden="true" className="mt-3 h-2 overflow-hidden rounded-full bg-soft">
-        <div className="h-full rounded-full bg-good" style={{ width: `${(Math.min(Math.max(day, 1), DAYS) / DAYS) * 100}%` }} />
-      </div>
+      <Bar share={Math.max(day, 1) / DAYS} className="mt-3" />
       <p className="mt-5 break-words text-lg font-semibold">{sprint.result}</p>
       {over && onNext && <Graduation sprint={sprint} onNext={onNext} />}
       <ul aria-label="My plans" className="mt-5 flex flex-col gap-5">

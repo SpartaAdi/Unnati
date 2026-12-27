@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Chips } from "@/components/ui/chips";
 import { Dialog } from "@/components/ui/dialog";
-import { useGemini } from "@/features/coach/coach-provider";
+import { useAi } from "@/features/coach/coach-provider";
 import { type Area, areas, change, FACTS, lastScores, scoringDue } from "@/lib/coach/areas";
 import { PILLARS } from "@/lib/coach/sprint";
 import { lastSunday } from "@/lib/coach/week";
@@ -22,7 +22,7 @@ export function FourAreas({ today }: { today: LocalDate }) {
   const profiles = useRecords("profiles");
   const evenings = useRecords("evenings");
   const sprint = useRecords("sprints").findLast((s) => s.status === "active");
-  const { paused } = useGemini();
+  const { paused } = useAi();
   /** In a week with enough entries, the button stands in "Your week". */
   const inWeek = useWeek();
   const [open, setOpen] = useState<"new" | "change" | null>(null);

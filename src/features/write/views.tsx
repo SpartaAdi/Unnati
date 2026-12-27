@@ -6,7 +6,7 @@ import { Chips, Picks } from "@/components/ui/chips";
 import { LongText } from "@/components/ui/long-text";
 import { SideButtons } from "@/components/ui/side-buttons";
 import { Tick } from "@/components/ui/tick";
-import { useGemini } from "@/features/coach/coach-provider";
+import { useAi } from "@/features/coach/coach-provider";
 import { GoodLines, ToughLines } from "@/features/coach/reply-lines";
 import type { Todo } from "@/lib/coach/activities";
 import {
@@ -39,7 +39,7 @@ type Situation = RecordOf<"situations">;
 const patternOptions = (keys: readonly Pattern[]) => keys.map((key) => [key, PLAYBOOK[key].name] as const);
 export const aside = "min-h-11 font-semibold text-muted underline-offset-4 hover:underline";
 
-/** For one entry that Gemini should not read. */
+/** For one entry that no AI should read. */
 export const KEEP = "Keep this one here";
 
 /** The one box. The button that saves also says how it felt. */
@@ -66,7 +66,7 @@ export function Write({
   keep?: boolean;
 }) {
   const { save, understand } = useCoach();
-  const { state } = useGemini();
+  const { who } = useAi();
   const [kept, setKept] = useState(keep);
   return (
     <LongText
@@ -88,7 +88,7 @@ export function Write({
               empty ? onFeel(side) : submit(async (text) => await onSaved(await save(text, side, undefined, typeof as === "function" ? as() : as, kept)))
             }
           />
-          {state === "yes" && (
+          {who !== "nobody" && (
             <div className="mt-3">
               <Tick label={KEEP} checked={kept} onChange={setKept} />
             </div>
@@ -305,7 +305,7 @@ export function Plan({
 }: {
   situation: Situation;
   pattern: Pattern | null;
-  /** Words from Gemini, already in the box. His own come first. */
+  /** Words from the AI, already in the box. His own come first. */
   idea?: string;
   choice: "say" | "do";
   onSaved(): void;
@@ -358,7 +358,7 @@ export function Planned({ situation, quiet, onClose }: { situation: Situation; q
   };
   return (
     <>
-      <p className="whitespace-pre-wrap break-words rounded-[20px] bg-soft px-5 py-4 text-lg">{situation.words}</p>
+      <p className="whitespace-pre-wrap break-words rounded-[20px] bg-soft px-5 py-4 font-his text-lg">{situation.words}</p>
       <p className="mt-4 text-muted">
         {situation.choice === "say" ? "I'll ask you if you said it." : "I'll ask you if you did it."}
       </p>
@@ -417,7 +417,7 @@ export function Win({ note, from, onClose }: { note: string; from: string; onClo
   const { change } = useCoach();
   return (
     <>
-      <p className="whitespace-pre-wrap break-words rounded-[20px] bg-soft px-5 py-4 text-lg">{note}</p>
+      <p className="whitespace-pre-wrap break-words rounded-[20px] bg-soft px-5 py-4 font-his text-lg">{note}</p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Button
           onClick={async () => {
@@ -530,7 +530,7 @@ export function Entry({
 }) {
   const { save, keepHere, falseAlarm, forget } = useCoach();
   const { remove } = useStore();
-  const { state } = useGemini();
+  const { who } = useAi();
   const tough = toughReply(check);
   const good = goodReply(check);
   const situations = useRecords("situations");
@@ -569,13 +569,13 @@ export function Entry({
       )}
       {check?.is_private && (
         <div className="mt-8">
-          <p className="text-muted">Kept private, and never sent to Google. No advice on a day like this.</p>
+          <p className="text-muted">Kept private, and never sent anywhere. No advice on a day like this.</p>
           <Button variant="quiet" className="mt-3" onClick={() => falseAlarm(check.id)}>
             This is not about danger
           </Button>
         </div>
       )}
-      {check && !check.is_private && state === "yes" && check.note && (
+      {check && !check.is_private && who !== "nobody" && check.note && (
         <div className="mt-6">
           <Tick label={KEEP} checked={!!check.review?.kept} onChange={(on) => keepHere(check.id, on)} />
         </div>

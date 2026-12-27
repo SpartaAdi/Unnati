@@ -26,7 +26,7 @@ type View =
   | { at: "feel"; side: Side }
   /** `next` is what comes after the 30 seconds. Nothing, after a tap without words. */
   | { at: "step"; id: string; next: View | null }
-  /** Gemini's reply, or a few seconds of waiting for it. */
+  /** The AI's reply, or a few seconds of waiting for it. */
   | { at: "reply"; id: string; maybe: Saved["maybe"]; until: number }
   | { at: "again"; id: string; times: number }
   | { at: "about"; id: string; maybe: Saved["maybe"] }
@@ -45,7 +45,7 @@ const ADVICE: View["at"][] = ["step", "reply", "again", "about", "ways", "plan",
 /** Where he may need a person more than a playbook. */
 const HARD: View["at"][] = ["step", "reply", "again", "about", "ways"];
 /** How long he waits for a reply, from the moment his words are saved. */
-const WAIT_MS = 8_000;
+const WAIT_MS = 12_000;
 
 const first = (start: Start, checks: Check[], situations: RecordOf<"situations">[]): View | null => {
   if (start.kind === "write") return { at: "write" };
@@ -88,7 +88,7 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
         : undefined;
   const pattern = isPattern(check?.review?.pattern) ? check.review.pattern : null;
 
-  /** Gemini's page if it is here or may come in time, else the app's own. */
+  /** The AI's page if it is here or may come in time, else the app's own. */
   function reply(id: string, maybe: Saved["maybe"], until: number): View {
     const now = all("mood_checks").find((c) => c.id === id);
     if (toughReply(now) || replies.waiting(id)) return { at: "reply", id, maybe, until };

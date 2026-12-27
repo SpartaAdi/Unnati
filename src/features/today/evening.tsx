@@ -4,8 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { LongText } from "@/components/ui/long-text";
-import { Allow, ALLOW_TITLE } from "@/features/coach/allow";
-import { useGemini } from "@/features/coach/coach-provider";
+import { useAi } from "@/features/coach/coach-provider";
 import { useReplies } from "@/features/coach/replies";
 import { useAskCard } from "@/features/coach/use-ask-card";
 import type { As } from "@/features/write/use-coach";
@@ -14,9 +13,9 @@ import { aside, Feel, Write } from "@/features/write/views";
 import type { EveningAnswer } from "@/lib/coach/asks";
 import type { Side } from "@/lib/coach/playbook";
 import { PRACTICES } from "@/lib/coach/practices";
-import { coachingPaused, justTough } from "@/lib/coach/safety";
+import { coachingPaused } from "@/lib/coach/safety";
 import { daySummary } from "@/lib/coach/tally";
-import { usePutDay, useRecords, useSession, useSettings, useStore } from "@/lib/data-provider";
+import { usePutDay, useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { addDays, type LocalDate } from "@/lib/day";
 import { useHelp } from "@/lib/help-context";
 import { useNow } from "@/lib/use-now";
@@ -24,12 +23,10 @@ import { PRESS } from "./for-today";
 import { useCard, useDidIt } from "./use-card";
 
 type Step =
-  /** Only until he has answered it once. */
-  | { at: "allow" }
   | { at: "day" }
   | { at: "feel"; side: Side }
   | { at: "good" }
-  /** Gemini's focus, if it was here in time. Nothing moves on the page if it comes later. */
+  /** The AI's focus, if it was here in time. Nothing moves on the page if it comes later. */
   | { at: "tomorrow"; idea: string | null; remember: string | null };
 
 interface Asked {
@@ -37,7 +34,6 @@ interface Asked {
 }
 
 const TITLES: Record<Step["at"], string> = {
-  allow: ALLOW_TITLE,
   day: "How was today?",
   feel: "How was today?",
   good: "One good thing",
@@ -57,10 +53,9 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
   const [step, setStep] = useState<Step>({ at: "day" });
   const all = useRecords("mood_checks");
   const summary = daySummary(all.filter((c) => c.local_date === date));
-  const { sync } = useSession();
   const { timeZone } = useSettings();
   const help = useHelp();
-  const gemini = useGemini();
+  const { on } = useAi();
   const replies = useReplies();
   const now = useNow();
   const paused = !!now && coachingPaused(now, timeZone, all);
@@ -79,18 +74,14 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
   const [asksPractice, setAsksPractice] = useState(false);
   if (open !== was) {
     setWas(open);
-    if (open && now) {
-      setAsksPractice(!paused && done === null);
-      // Only when this device has heard from the others: he can have answered it there.
-      if (gemini.state === "not_asked" && sync === "synced" && !paused && !justTough(now, all)) setStep({ at: "allow" });
-    }
+    if (open && now) setAsksPractice(!paused && done === null);
   }
 
   /** Asked once the day is written down, so that the answer is there by the last step. */
   const asked = useRef<Asked | null>(null);
 
   function ask() {
-    if (asked.current || !gemini.on) return;
+    if (asked.current || !on) return;
     const request: Asked = { answer: null };
     asked.current = request;
     void askCard(next)
@@ -121,7 +112,6 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
 
   return (
     <Dialog page open={open} onClose={finish} title={TITLES[step.at]}>
-      {step.at === "allow" && <Allow onAnswer={() => setStep({ at: "day" })} />}
       {step.at === "day" && (
         <>
           {summary && <p className="mb-6 text-muted">{summary}</p>}

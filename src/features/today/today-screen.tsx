@@ -18,6 +18,7 @@ import { todayPlan } from "@/lib/today-plan";
 import { useNow } from "@/lib/use-now";
 import { EveningDialog } from "./evening";
 import { ForToday, MorningCard } from "./for-today";
+import { ClaudeNotice } from "./notice";
 import { OpenList } from "./open-list";
 import { StartHere } from "./start-here";
 import { useCard, useCardDone } from "./use-card";
@@ -115,6 +116,7 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
         {forToday && <ForToday date={today} />}
         {open === "check" && <CheckCard minutes={localMinutes(now, timeZone)} times={times} />}
         {!open && <p className="text-muted">{night ? "Day closed. Rest well." : `Next check-in at ${next}`}</p>}
+        {!paused && <ClaudeNotice today={today} />}
         <TakeAMoment date={evening} bare={paused} />
         <WeekLine />
         {!paused && <LevelLine />}

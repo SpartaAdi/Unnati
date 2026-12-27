@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Line } from "@/components/ui/line";
-import { useGemini } from "@/features/coach/coach-provider";
+import { useAi } from "@/features/coach/coach-provider";
 import { EntryList } from "@/features/entries/entry-list";
 import { PRESS } from "@/features/today/for-today";
 import { decide, type Drive, driveFor, type Driver, drivers, quoteOf, sameThought, thenAndNow } from "@/lib/coach/drives";
@@ -29,7 +29,7 @@ interface Undo {
 export function Drives() {
   const now = useNow();
   const { timeZone } = useSettings();
-  const { paused } = useGemini();
+  const { paused } = useAi();
   const checks = useRecords("mood_checks");
   const situations = useRecords("situations");
   const profiles = useRecords("profiles");
@@ -183,7 +183,11 @@ function One({
         </Line>
         {drive.does && <Line name="What I do">{drive.does}</Line>}
         {driver.hours !== null && <Line name="What it costs">{`It stays with me for about ${long(driver.hours)}`}</Line>}
-        {quote && <Line name="May come from">{`You wrote: "${quote}"`}</Line>}
+        {quote && (
+          <Line name="May come from">
+            You wrote: <q className="font-his">{quote}</q>
+          </Line>
+        )}
         <Line name="Truer">
           <strong className="font-semibold">{drive.truer}</strong>
         </Line>

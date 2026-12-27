@@ -15,6 +15,8 @@
   --good: #1B7FB0;
   --tough: #E4572E;
   --sun: #FFF3C4;
+  --line: #E0E9EE;
+  --his: var(--font-literata), var(--font-mukta), Georgia, serif;
 }
 
 [data-theme="dark"] {
@@ -30,6 +32,7 @@
   --good: #7CCBEF;
   --tough: #FF8A66;
   --sun: #F6D9C0;
+  --line: #1C3A4A;
 }
 
 @theme inline {
@@ -46,7 +49,10 @@
   --color-good: var(--good);
   --color-tough: var(--tough);
   --color-sun: var(--sun);
-  --font-sans: var(--font-anek-latin), var(--font-anek-devanagari), system-ui, sans-serif;
+  --color-line: var(--line);
+  --font-sans: var(--font-figtree), var(--font-mukta), system-ui, sans-serif;
+  /* Headings, and every sentence that is his own. */
+  --font-his: var(--his);
 }
 
 @layer base {
@@ -60,6 +66,7 @@
 
   h1,
   h2 {
+    font-family: var(--his);
     text-wrap: balance;
   }
 
@@ -81,6 +88,15 @@
 
 [data-covered] [data-cover-note] {
   display: block;
+}
+
+/* The parts of a page, one below the other: a thin line and the same space between them. A card brings its own edge. */
+.parts > * + * {
+  margin-top: 2.25rem;
+}
+.parts > :not([data-card]) + :not([data-card]) {
+  border-top: 1px solid var(--line);
+  padding-top: 2.25rem;
 }
 
 /* About two fifths of the screen. On iPhone it makes room while you write. */

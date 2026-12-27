@@ -2,8 +2,8 @@ import type { Page } from "@playwright/test";
 import type { WeekAnswer } from "../../src/lib/coach/asks";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
-import { comeBack, entries, sheet, tap, title } from "./box";
-import { allow, gemini, plan, region, type Supabase, wrote, weekly } from "./coach";
+import { comeBack, entries, sheet, tap } from "./box";
+import { allow, gemini, nobody, plan, region, type Supabase, wrote, weekly } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
 // 2026-12-20 is a Sunday, so on Monday morning there is something to look back on.
@@ -28,7 +28,8 @@ async function open(page: Page, path = "/growth", now = at("08:00")) {
 const week = (page: Page) => region(page, "Your week");
 const saved = (supabase: Supabase, sql: string) => supabase.db.as(ANNA).query(sql);
 
-test("without Gemini the counts are there, and the line on Today leads to them once", async ({ page, context, supabase }) => {
+test("when nobody answers the counts are there, and the line on Today leads to them once", async ({ page, context, supabase }) => {
+  await nobody(supabase);
   await lastWeek(supabase);
   const asked = await gemini(context);
   await open(page, "/today");
@@ -136,12 +137,11 @@ test("the four areas again, and a new setup starts from them", async ({ page, su
     .poll(() => saved(supabase, "select pillar_scores->'health' h from profiles where pillar_scores is not null order by created_at"))
     .toEqual([{ h: 3 }, { h: 7 }]);
   await page.getByRole("button", { name: "Set up my 30 days" }).click();
-  if ((await title(page).textContent()) === "Let Gemini read my words?") await tap(page, "No, keep them here");
   await expect(sheet(page).getByRole("slider", { name: "Health" })).toHaveValue("7");
   await expect(sheet(page).getByRole("slider", { name: "Money" })).toHaveValue("6");
 });
 
-test("deleting an entry that was read takes Gemini's part away and keeps the counts", async ({ page, context, supabase }) => {
+test("deleting an entry that was read takes the advice away and keeps the counts", async ({ page, context, supabase }) => {
   await allow(supabase, "2026-12-14T00:00:00Z");
   await lastWeek(supabase);
   const asked = await gemini(context, () => ({ json: WEEK }));
@@ -170,7 +170,7 @@ test("a private entry today hides it", async ({ page, supabase }) => {
   await expect(week(page)).toHaveCount(0);
 });
 
-test.describe("when Gemini is down", () => {
+test.describe("when the AI is down", () => {
   test.use({ expectedErrors: [FAILED_REQUEST] });
   test("it asks three times at most, an hour apart", async ({ page, context, supabase }) => {
     await allow(supabase, "2026-12-14T00:00:00Z");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { creditNow, saidUsed, weekUse } from "@/lib/coach/credit";
+import { creditNow, paceLine, saidUsed, sumLine, usedLine, weekUse } from "@/lib/coach/credit";
 import { lastMonthly, nextMonthly } from "@/lib/day";
 import { settings, used } from "./make";
 
@@ -64,5 +64,22 @@ describe("the pace", () => {
   it("adds up one week, Monday to Sunday", () => {
     const uses = [used("2026-12-20", 1), used("2026-12-21", 2), used("2026-12-27", 4), used("2026-12-28", 8)];
     expect(weekUse(uses, "2026-12-27")).toBe(6);
+  });
+});
+
+describe("what he reads about it", () => {
+  const at = (dollars: number) => creditNow({ settings: undefined, uses: dollars ? [used("2026-12-28", dollars)] : [], today: "2026-12-30" });
+  it("is the sum, in whole dollars, and when there is new credit", () => {
+    expect(usedLine(at(31.4))).toBe("About $31 of $100 used. New credit on 21 January.");
+    expect(usedLine(at(0.4))).toBe("Less than $1 of $100 used. New credit on 21 January.");
+    expect(usedLine(at(0))).toBe("Nothing of $100 used yet. New credit on 21 January.");
+  });
+  it("is what this week cost, next to the whole month", () => {
+    expect(sumLine(at(31), 7.2)).toBe("About $7 this week, $31 of $100 since 21 December.");
+    expect(sumLine(at(0.9), 0.4)).toBe("Less than $1 this week, less than $1 of $100 since 21 December.");
+  });
+  it("is whether it lasts", () => {
+    expect(paceLine(at(3))).toBe("At this pace it lasts until the new credit on 21 January.");
+    expect(paceLine(at(60))).toBe("At this pace it is used up around 1 January.");
   });
 });

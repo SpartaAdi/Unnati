@@ -2,13 +2,12 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
 import { comeBack, entries, say, sheet, tap, title } from "./box";
-import { allow, gemini, region, startEvening } from "./coach";
+import { allow, gemini, nobody, region, startEvening } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
 const at = (time: string, day = "2026-12-21") => new Date(`${day}T${time}:00+05:30`);
 const SUPABASE = "http://127.0.0.1:54329";
-const ALLOW = "Let Gemini read my words?";
-const COACH = { ...ANSWERS.evening, note: "[Person 1] can wait. Say one line early tomorrow." };
+const COACH = { ...ANSWERS.evening, note: "Vikram can wait. Say one line early tomorrow." };
 const evenings = (asked: { kind: string }[]) => asked.filter((a) => a.kind === "evening");
 
 /** Every request that is not to his own database. */
@@ -31,12 +30,11 @@ async function skipOn(page: Page) {
   await tap(page, "Skip");
 }
 
-test("without his yes nothing is asked, and tomorrow has a practice all the same", async ({ page, context, supabase }) => {
+test("when nobody answers nothing is asked, and tomorrow has a practice all the same", async ({ page, context, supabase }) => {
+  await nobody(supabase);
   const asked = await gemini(context);
   await start(page);
   await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
-  await expect(title(page)).toHaveText(ALLOW);
-  await tap(page, "No, keep them here");
   await expect(title(page)).toHaveText("How was today?");
   await skipOn(page);
   await tap(page, "Close the day");
@@ -47,24 +45,7 @@ test("without his yes nothing is asked, and tomorrow has a practice all the same
   expect(asked).toHaveLength(0);
 });
 
-test("the question never comes right after a hard moment", async ({ page }) => {
-  await start(page, "20:50");
-  await say(page, "They cut me off again");
-  await tap(page, "Later");
-  await page.clock.setSystemTime(at("21:02"));
-  await page.clock.runFor(20_000);
-  await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
-  await expect(title(page)).toHaveText("How was today?");
-  // It doesn't come up under his fingers either.
-  await page.clock.setSystemTime(at("21:10"));
-  await page.clock.runFor(20_000);
-  await expect(title(page)).toHaveText("How was today?");
-  await tap(page, "Close");
-  await region(page, "Close the day").getByRole("button", { name: "Start" }).click();
-  await expect(title(page)).toHaveText(ALLOW);
-});
-
-test("the evening reads his days with names hidden, and tomorrow is ready in the morning", async ({ page, context, supabase }) => {
+test("the evening reads his days as he wrote them, and tomorrow is ready in the morning", async ({ page, context, supabase }) => {
   await allow(supabase);
   const sent = sentFrom(context);
   const asked = await gemini(context, (body) => (body.kind === "evening" ? { json: COACH } : {}));
@@ -83,12 +64,12 @@ test("the evening reads his days with names hidden, and tomorrow is ready in the
   expect(evenings(asked)[0]).toMatchObject({
     lines: [
       { when: "today, night", side: "good", text: "Slept a little and played with my son" },
-      { when: "today, afternoon", side: "tough", text: "[Person 1] cut me off in the review" },
+      { when: "today, afternoon", side: "tough", text: "Vikram cut me off in the review" },
     ],
   });
   await sheet(page).getByRole("textbox").fill("Marigolds on the balcony");
   await tap(page, "Save");
-  // His own box keeps the app's focus. Gemini's is one tap away.
+  // His own box keeps the app's focus. The advice is one tap away.
   await expect(sheet(page).getByLabel("Your 1 focus")).not.toHaveValue(COACH.focus);
   await tap(page, COACH.focus);
   await expect(sheet(page).getByLabel("Your 1 focus")).toHaveValue(COACH.focus);
@@ -97,7 +78,7 @@ test("the evening reads his days with names hidden, and tomorrow is ready in the
     .poll(() => supabase.db.as(ANNA).query("select focus, practice, coach->>'note' note, jsonb_array_length(coach->'read') n from daily_cards where local_date = '2026-12-22'"))
     .toEqual([{ focus: COACH.focus, practice: COACH.practice, note: "Vikram can wait. Say one line early tomorrow.", n: 2 }]);
   expect(evenings(asked)).toHaveLength(1);
-  for (const word of ["Vikram", "Marigolds", "2026-12-21"]) expect(sent.join("\n")).not.toContain(word);
+  for (const word of ["Marigolds", "2026-12-21"]) expect(sent.join("\n")).not.toContain(word);
 
   await page.clock.setSystemTime(at("08:00", "2026-12-22"));
   await page.clock.runFor(20_000);
@@ -201,7 +182,7 @@ test("unsafe words mean no request at all", async ({ page, context, supabase }) 
   expect(asked).toHaveLength(0);
 });
 
-test.describe("when Gemini is down", () => {
+test.describe("when the AI is down", () => {
   test.use({ expectedErrors: [FAILED_REQUEST] });
   test("the evening goes on, with the app's own focus", async ({ page, context, supabase }) => {
     await allow(supabase);

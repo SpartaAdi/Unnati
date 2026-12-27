@@ -1,19 +1,22 @@
 /** What of his entries goes into a request. Everything that must never be sent stops here. */
 import { addDays, eveningDate, type LocalDate, localDate, partOfDay } from "../day";
-import type { RecordOf } from "../records";
-import type { AskOf, Known, Line, Told } from "./asks";
+import type { Pillar, RecordOf } from "../records";
+import { isMeeting } from "../situations";
+import type { AskOf, Feared, Known, Line, Told } from "./asks";
 import { whatLifts } from "./activities";
-import { digest, staysHere } from "./digest";
+import { areas } from "./areas";
+import { digest, isFelt, staysHere } from "./digest";
 import { confirmed, drivers, refused } from "./drives";
-import { FEELINGS, isPattern, type Pattern, type Side } from "./playbook";
+import { isPattern, type Pattern, type Side } from "./playbook";
 import { isPractice } from "./practices";
 import { pastOf, read } from "./read";
 import { soundsUnsafe } from "./safety";
+import type { Scores } from "./sprint";
 import { WINDOW } from "./tally";
 
 type Check = RecordOf<"mood_checks">;
 type Profile = RecordOf<"profiles">;
-/** What is saved on this device, and since when Gemini may read. */
+/** What is saved on this device, and whether an AI may read it. */
 export interface Material {
   checks: Check[];
   situations: RecordOf<"situations">[];
@@ -21,10 +24,13 @@ export interface Material {
   cards: RecordOf<"daily_cards">[];
   profiles: Profile[];
   activities: RecordOf<"activities">[];
-  since: string | null;
+  /** What he told about himself. */
+  about: string | null;
+  /** False while nobody answers. */
+  reads: boolean;
   timeZone: string;
 }
-export interface Made<K extends "tough" | "good" | "evening" | "week"> {
+export interface Made<K extends "tough" | "good" | "evening" | "week" | "speed"> {
   ask: AskOf<K>;
   /** The entries that go along, in that order, then the rows of his answers. Never sent, but kept with the answer. */
   read: string[];
@@ -32,32 +38,26 @@ export interface Made<K extends "tough" | "good" | "evening" | "week"> {
 
 /** Whole entries up to this many characters: eight of the longest, and still well under what the server takes. */
 const ROOM = 120_000;
-const LABELS: readonly (string | null)[] = [...FEELINGS.good, ...FEELINGS.tough];
+/** His words, unless there are none or they are about danger. */
+const safe = (text?: string | null): string | null => (text?.trim() && !soundsUnsafe(text) ? text : null);
+const felt = (word: string | null) => (isFelt(word) ? word : null);
 
-export function maySend(entry: Check, since: string | null): entry is Check & { note: string } {
-  const { created_at, note } = entry;
-  return (
-    since !== null &&
-    Date.parse(created_at) >= Date.parse(since) &&
-    !staysHere(entry) &&
-    !!note?.trim() &&
-    !soundsUnsafe(note)
-  );
-}
+/** Nothing is hidden, so this is the one gate: not what is private or stays here, and not what is about danger. */
+export const maySend = (entry: Check): entry is Check & { note: string } => !staysHere(entry) && safe(entry.note) !== null;
 
 /** An answer to the weekly question, under the same rules as an entry. */
-function toldIn({ interview }: Profile, since: string | null): Told | null {
-  const { question, answer, at, kept } = interview?.at(-1) ?? {};
-  if (since === null || kept || !question || !answer?.trim() || !at || soundsUnsafe(answer)) return null;
-  return Date.parse(at) >= Date.parse(since) ? { question, answer } : null;
+function toldIn({ interview }: Profile): Told | null {
+  const { question, answer, kept } = interview?.at(-1) ?? {};
+  return !kept && question && answer && safe(answer) ? { question, answer } : null;
 }
-type Texts = Pick<Material, "checks" | "profiles" | "since">;
+type Texts = Pick<Material, "checks" | "profiles" | "reads">;
 /** What would go along for this entry, or this row of answers. */
-function textOf(id: string, { checks, profiles, since }: Texts): string | null {
+function textOf(id: string, { checks, profiles, reads }: Texts): string | null {
+  if (!reads) return null;
   const entry = checks.find((c) => c.id === id);
-  if (entry) return maySend(entry, since) ? entry.note : null;
+  if (entry) return maySend(entry) ? entry.note : null;
   const row = profiles.find((p) => p.id === id);
-  return (row && toldIn(row, since)?.answer) ?? null;
+  return (row && toldIn(row)?.answer) ?? null;
 }
 /** After an answer came: every text it read is still there as it was, and may still be sent. */
 export const stillThere = (read: string[], now: Texts, then: Texts): boolean =>
@@ -75,7 +75,7 @@ const safeThoughts = (thoughts: { pattern: Pattern; thought: string }[], most: n
 /** From longer ago it says little about now. */
 const FRESH_DAYS = 28;
 /**
- * Gemini's own words about his last week, as long as everything they came from may still be sent. They can speak of
+ * The AI's own words about his last week, as long as everything they came from may still be sent. They can speak of
  * a belief, so they wait until he has said "That's me" to every one of that week.
  */
 function noticedIn(all: Material, date: LocalDate): string | null {
@@ -84,8 +84,35 @@ function noticedIn(all: Material, date: LocalDate): string | null {
     .filter((p) => p.local_date >= from && p.local_date <= date)
     .sort((a, b) => b.local_date.localeCompare(a.local_date))
     .find(({ week, beliefs }) => week?.noticed?.trim() && week.read?.length && week.read.every((id) => textOf(id, all) !== null) && (beliefs ?? []).every((b) => b.mine));
-  const said = found?.week?.noticed ?? null;
-  return said && !soundsUnsafe(said) ? said : null;
+  return safe(found?.week?.noticed);
+}
+
+/** His own scores, as he last gave them. */
+function areasIn(profiles: Profile[]): Known["areas"] {
+  const rows = areas(profiles)?.rows;
+  if (!rows) return undefined;
+  const round = (back: number) => Object.fromEntries(rows.map((r) => [r.pillar, r.scores.at(back)])) as Scores;
+  const days = rows.flatMap((r) => (r.days?.at(-1) == null ? [] : [[r.pillar, r.days.at(-1)] as [Pillar, number]]));
+  return { scores: round(-1), before: rows[0].scores.length > 1 ? round(-2) : null, days: Object.fromEntries(days) };
+}
+
+const MOST_FEARS = 10;
+const FEARS_ROOM = 30_000;
+/** What he feared before a meeting. After something hard, the fear goes along with its entry. */
+function fearsIn({ situations, timeZone }: Material, date: LocalDate): Feared[] {
+  const from = addDays(date, 1 - FRESH_DAYS);
+  let left = FEARS_ROOM;
+  return situations
+    .filter((s) => isMeeting(s) && !s.is_private && s.local_date >= from && s.local_date <= date)
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    .flatMap((s) => {
+      const [feared, went] = [safe(s.feared), safe(s.outcome)];
+      const length = (feared?.length ?? 0) + (went?.length ?? 0);
+      if (!feared || length > left) return [];
+      left -= length;
+      return [{ when: when(s, date, timeZone), feared, came: s.came_true ?? null, went }];
+    })
+    .slice(0, MOST_FEARS);
 }
 
 function known(all: Material, date: LocalDate): Known {
@@ -95,7 +122,12 @@ function known(all: Material, date: LocalDate): Known {
     .sort((a, b) => a.local_date.localeCompare(b.local_date))
     .at(-1);
   const here = new Set(all.checks.filter(staysHere).map((c) => c.id));
+  const about = safe(all.about);
+  const [scored, fears] = [areasIn(all.profiles.filter((p) => p.local_date <= date)), fearsIn(all, date)];
   return {
+    ...(about && { about }),
+    ...(scored && { areas: scored }),
+    ...(fears.length && { feared: fears }),
     digest: digest({ checks: all.checks, situations: all.situations, sprint: all.sprint, date }),
     plan: (all.sprint?.feeling_shifts ?? []).map((s) => s.how).filter((how) => how.trim() && !soundsUnsafe(how)).slice(0, 3),
     missed: all.checks
@@ -111,14 +143,14 @@ function known(all: Material, date: LocalDate): Known {
 }
 
 function entryAsk<K extends "tough" | "good">(kind: K, entry: Check, all: Material, date: LocalDate): Made<K> | null {
-  if (!maySend(entry, all.since)) return null;
+  if (!all.reads || !maySend(entry)) return null;
   const pattern = entry.review?.pattern;
   const guess = read(entry.note, { felt: entry.side, past: pastOf(all.checks, entry.id) }).feeling;
   const ask = {
     kind,
     text: entry.note,
-    // Only what he named himself. Gemini would keep to the app's guess as if it were his.
-    feeling: entry.emotion !== guess && LABELS.includes(entry.emotion) ? entry.emotion : null,
+    // Only what he named himself. The AI would keep to the app's guess as if it were his.
+    feeling: entry.emotion !== guess ? felt(entry.emotion) : null,
     pattern: isPattern(pattern) ? pattern : null,
     known: known(all, date),
   };
@@ -129,12 +161,12 @@ export const goodAsk = (entry: Check, all: Material, date: LocalDate) => entryAs
 
 /** The same request for an invented entry, with nothing of his in it. */
 export function exampleAsk({ side, text }: { side: Side; text: string }): AskOf<"tough" | "good"> {
-  const nothing = { checks: [], situations: [], sprint: null, cards: [], profiles: [], activities: [], since: null, timeZone: "UTC" };
+  const nothing = { checks: [], situations: [], sprint: null, cards: [], profiles: [], activities: [], about: null, reads: true, timeZone: "UTC" };
   return { kind: side, text, feeling: null, pattern: read(text, { felt: side, past: [] }).pattern, known: known(nothing, "2026-01-01") };
 }
 
 /** "today, morning". Never a date or a clock time. */
-function when(entry: Check, date: LocalDate, timeZone: string): string {
+function when(entry: Pick<Check, "local_date" | "created_at">, date: LocalDate, timeZone: string): string {
   const days = Math.max(0, Math.round((Date.parse(date) - Date.parse(entry.local_date)) / 86_400_000));
   const part = partOfDay(new Date(entry.created_at), timeZone);
   return `${days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}, ${part}`;
@@ -149,10 +181,9 @@ function linesOf(all: Material, date: LocalDate, days: number, room = ROOM): { l
   const newest = all.checks
     .filter((c) => c.local_date >= from && c.local_date <= date)
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-  for (const entry of newest) {
-    if (!maySend(entry, all.since) || !entry.side) continue;
+  for (const entry of all.reads ? newest : []) {
+    if (!maySend(entry) || !entry.side) continue;
     const mine = all.situations.filter((s) => s.mood_check_id === entry.id && !s.is_private);
-    const safe = (text?: string | null) => (text?.trim() && !soundsUnsafe(text) ? text : null);
     // Both from the same one: a fear never stands next to how something else went.
     const one = mine.find((s) => safe(s.outcome)) ?? mine.find((s) => safe(s.feared));
     const [feared, went] = [safe(one?.feared), safe(one?.outcome)];
@@ -160,7 +191,7 @@ function linesOf(all: Material, date: LocalDate, days: number, room = ROOM): { l
     const line = {
       when: when(entry, date, all.timeZone),
       side: entry.side,
-      feeling: LABELS.includes(entry.emotion) ? entry.emotion : null,
+      feeling: felt(entry.emotion),
       text: entry.note,
       ...(feared && { feared }),
       ...(went && { went }),
@@ -192,9 +223,19 @@ export function eveningAsk(saved: Material, date: LocalDate): Made<"evening"> | 
   const all = evenings(saved);
   const { lines, read } = linesOf(all, date, WINDOW);
   if (!lines.length) return null;
-  // The only request that is made anew right before it goes, so only here can such a text not be outdated.
+  // Such a request is made anew right before it goes, so only there can such a text not be outdated.
   const noticed = noticedIn(all, date);
   return { ask: { kind: "evening", lines: lines.map(({ about: _, ...line }) => line), known: { ...known(all, date), noticed } }, read };
+}
+
+/** Everything at once: two weeks and all that is known. Null when there is nothing to read yet. */
+export function speedAsk(saved: Material, date: LocalDate): Made<"speed"> | null {
+  if (!saved.reads) return null;
+  const all = evenings(saved);
+  const { lines, read } = linesOf(all, date, WINDOW);
+  const knows = { ...known(all, date), noticed: noticedIn(all, date) };
+  if (!lines.length && !knows.about && !knows.areas && !knows.plan.length) return null;
+  return { ask: { kind: "speed", lines: lines.map(({ about: _, ...line }) => line), known: knows }, read };
 }
 
 const LEAST = 3;
@@ -205,7 +246,7 @@ export function weekAsk(all: Material, sunday: LocalDate): Made<"week"> | null {
     .filter((p) => p.local_date <= sunday)
     .sort((a, b) => b.local_date.localeCompare(a.local_date))
     .flatMap((p) => {
-      const told = toldIn(p, all.since);
+      const told = all.reads ? toldIn(p) : null;
       return told ? [{ id: p.id, told }] : [];
     })
     .slice(0, MOST_TOLD);

@@ -8,7 +8,7 @@ import { useSession, useSettings } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
 import { useHelp } from "@/lib/help-context";
 import type { RecordOf } from "@/lib/records";
-import { useGemini } from "./coach-provider";
+import { useAi } from "./coach-provider";
 import { useMaterial } from "./use-ask-days";
 
 type Check = RecordOf<"mood_checks">;
@@ -16,7 +16,7 @@ interface Replies {
   /** Asks for a reply to an entry that was just saved. True if it can be here in a moment. */
   start(entry: Check, options?: { dangerOnly?: boolean }): boolean;
   waiting(id: string): boolean;
-  /** Gemini saw danger. Help opens as soon as he is not in the middle of writing. */
+  /** The AI saw danger. Help opens as soon as he is not in the middle of writing. */
   danger(): void;
 }
 const RepliesContext = createContext<Replies | null>(null);
@@ -30,7 +30,7 @@ const GAP_MS = 60_000;
 export function RepliesProvider({ children }: { children: React.ReactNode }) {
   const { status, sync } = useSession();
   const { timeZone } = useSettings();
-  const { on, ask } = useGemini();
+  const { on, ask } = useAi();
   const { attach } = useCoach();
   const help = useHelp();
   /** The words that are being asked about, by entry. */
@@ -59,9 +59,9 @@ export function RepliesProvider({ children }: { children: React.ReactNode }) {
       asking.current.set(id, note);
       setFlying((ids) => [...new Set([...ids, id])]);
       const still = () => {
-        const { checks, since } = material();
+        const { checks, reads } = material();
         const saved = checks.find((c) => c.id === id);
-        if (!saved || saved.note !== note || !maySend(saved, since)) return false;
+        if (!reads || !saved || saved.note !== note || !maySend(saved)) return false;
         lately.current.set(id, Date.now());
         tried(id);
         return true;
@@ -124,7 +124,7 @@ export function RepliesProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     (): Replies => ({
       start(entry, { dangerOnly } = {}) {
-        if (!on || !maySend(entry, material().since)) return false;
+        if (!on || !maySend(entry)) return false;
         addWaiting(entry.id, { dangerOnly });
         if (!navigator.onLine) return false;
         void run(entry.id);
@@ -133,7 +133,7 @@ export function RepliesProvider({ children }: { children: React.ReactNode }) {
       waiting: (id) => flying.includes(id),
       danger,
     }),
-    [on, flying, material, run, danger],
+    [on, flying, run, danger],
   );
   return <RepliesContext value={value}>{children}</RepliesContext>;
 }

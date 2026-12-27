@@ -7,12 +7,11 @@ import { ANSWERS } from "./coach/ask-samples";
 import type { ToughReply } from "@/lib/coach/asks";
 import { memoryStorage } from "./memory-storage";
 
-const since = "2026-12-20T00:00:00.000Z";
 const NOTE = "He cut me off";
 const tough = ANSWERS.tough as ToughReply;
 const entry = (more: Parameters<typeof check>[0] = {}, about: Parameters<typeof check>[1] = {}) =>
   check({ note: NOTE, emotion: "Low", is_private: false, ...more }, { pattern: "unfair", ...about });
-const back = { note: NOTE, answer: tough, since, guess: "Low" };
+const back = { note: NOTE, answer: tough, reads: true, guess: "Low" };
 
 describe("a reply lands on its entry", () => {
   it("with Gemini's feeling and pattern, which teach the reader nothing", () => {
@@ -37,8 +36,7 @@ describe("a reply lands on its entry", () => {
     ["has its reply", entry({}, { reply: tough })],
   ])("never when it %s", (_, now) => expect(withReply(now, back)).toBeNull());
   it("never after he switched it off, or on again later", () => {
-    expect(withReply(entry(), { ...back, since: null })).toBeNull();
-    expect(withReply(entry(), { ...back, since: "2026-12-21T07:00:00.000Z" })).toBeNull();
+    expect(withReply(entry(), { ...back, reads: false })).toBeNull();
   });
   it("makes the entry private when Gemini saw danger, on either side", () => {
     for (const side of ["tough", "good"] as const)

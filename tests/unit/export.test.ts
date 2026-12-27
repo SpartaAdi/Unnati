@@ -12,6 +12,18 @@ const none: Saved = {
 const row = <T,>(more: object) => ({ id: crypto.randomUUID(), updated_at: "", deleted_at: null, ...more }) as T;
 
 describe("everything as text", () => {
+  it("starts with what he told about himself", () => {
+    const settings = row<RecordOf<"app_settings">>({ ...on("2026-12-21"), memory: "I teach maths.\nMy sister lives next door." });
+    const text = asText({ ...none, app_settings: [settings] }, ZONE, NOW);
+    expect(text).toContain("## About me\n\nI teach maths.\nMy sister lives next door.\n");
+    expect(text).not.toContain("Nothing written yet");
+    expect(asText({ ...none, app_settings: [{ ...settings, memory: null }] }, ZONE, NOW)).toContain("Nothing written yet");
+  });
+  it("leaves out days on which only Claude was asked", () => {
+    const use = row<RecordOf<"ai_use">>({ ...on("2026-12-22"), ai: "claude", micros: 5 });
+    expect(asText({ ...none, ai_use: [use] }, ZONE, NOW)).toContain("Nothing written yet");
+  });
+
   it("reads like a diary, the newest day first", () => {
     const text = asText(
       {

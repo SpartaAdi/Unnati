@@ -1,6 +1,6 @@
 "use client";
 
-import { useGemini } from "@/features/coach/coach-provider";
+import { useAi } from "@/features/coach/coach-provider";
 import { weekToShow } from "@/lib/coach/week";
 import { useRecords, useSettings } from "@/lib/data-provider";
 import type { LocalDate } from "@/lib/day";
@@ -12,6 +12,6 @@ export function useWeek(): LocalDate | null {
   const { timeZone } = useSettings();
   const checks = useRecords("mood_checks");
   const evenings = useRecords("evenings");
-  const { paused } = useGemini();
+  const { paused } = useAi();
   return now && !paused ? weekToShow(now, timeZone, checks, evenings) : null;
 }

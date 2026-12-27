@@ -44,12 +44,12 @@ describe("a hard moment he wrote about once more stays one", () => {
     expect(found).toMatchObject({ good: 0, tough: 1, today: { good: 0, tough: 1 }, lately: { good: 0, tough: 1, came_up: [{ pattern: "unheard", times: 1 }] } });
     expect(found.came_up).toMatchObject([{ times: 1, handled: 0 }]);
   });
-  it("in what drives him, and in what Gemini may explain", () => {
+  it("in what drives him, and in what the AI may explain", () => {
     const checks = [hard(), hard(addDays(DAY, -1)), after(addDays(DAY, -2)), good()];
     expect(drivers({ checks, situations: [], timeZone: ZONE }, DAY)).toEqual([]);
     const three = [...checks, hard(addDays(DAY, -3))];
     expect(drivers({ checks: three, situations: [], timeZone: ZONE }, DAY)).toMatchObject([{ times: 3, proof: { calm: [] } }]);
-    const all = { checks: three, situations: [], sprint: null, cards: [], profiles: [], activities: [], since: "2026-12-01T00:00:00.000Z", timeZone: ZONE } as Material;
+    const all = { checks: three, situations: [], sprint: null, cards: [], profiles: [], activities: [], about: null, reads: true, timeZone: ZONE } as Material;
     const asked = weekAsk(all, DAY)!.ask;
     expect(asked.explain).toEqual(["unheard"]);
     // He wrote it, so it is read. It is only not one more of them.

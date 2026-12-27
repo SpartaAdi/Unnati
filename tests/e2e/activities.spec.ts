@@ -95,7 +95,7 @@ test("on paper is fine too, and closing halfway loses nothing", async ({ page, s
   await expect(entries(page)).toHaveCount(1);
 });
 
-test("Gemini's comes first, in its own words, also in Today and on the entry", async ({ page, context, supabase }) => {
+test("The AI's comes first, in its own words, also in Today and on the entry", async ({ page, context, supabase }) => {
   await allow(supabase);
   await gemini(context);
   await open(page);

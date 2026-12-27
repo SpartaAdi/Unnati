@@ -1,4 +1,4 @@
-/** What an answer from Gemini changes in his entries, and when it no longer counts. */
+/** What an answer from the AI changes in his entries, and when it no longer counts. */
 import type { RecordOf } from "../records";
 import type { Answers, GoodReply, ToughReply } from "./asks";
 import { maySend } from "./material";
@@ -25,17 +25,18 @@ export function goodReply(check: Check | undefined): GoodReply | null {
  */
 export function withReply(
   entry: Check | undefined,
-  { note, answer, since, guess, dangerOnly }: {
+  { note, answer, reads, guess, dangerOnly }: {
     /** The words that were sent. */
     note: string;
     answer: Answers["tough"] | Answers["good"];
-    since: string | null;
+    /** Whether anyone still answers. */
+    reads: boolean;
     /** What the app itself makes of the feeling. Any other feeling is his. */
     guess: string | null;
     dangerOnly?: boolean;
   },
 ): Partial<Check> | null {
-  if (!entry || entry.note !== note || !maySend(entry, since)) return null;
+  if (!entry || entry.note !== note || !reads || !maySend(entry)) return null;
   if ("danger" in answer) return { is_private: true, emotion: null, review: { ...BLANK, danger: "yes" } };
   const was: Review = { ...BLANK, ...entry.review };
   if (dangerOnly || was.reply || entry.side !== ("way" in answer ? "tough" : "good")) return null;

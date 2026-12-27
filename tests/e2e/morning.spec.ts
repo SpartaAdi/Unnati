@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
 import { tap, title } from "./box";
-import { allow, gemini, region, wrote } from "./coach";
+import { allow, gemini, nobody, region, settings, wrote } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
 const TODAY = "2026-12-22";
@@ -53,7 +53,7 @@ test("a slow answer is not waited for, and never changes the card he is reading"
   await open(page);
   await expect(morning(page)).toContainText(READING);
   await expect.poll(() => evenings(asked).length).toBe(1);
-  await page.clock.runFor(4_100);
+  await page.clock.runFor(10_100);
   await expect(morning(page)).toContainText("let me finish this point");
   await expect(morning(page)).not.toContainText(READING);
   answer();
@@ -75,7 +75,7 @@ test("an answer that comes while he is in Growth is on the card when he gets to 
   await page.goto("/growth");
   await started(page);
   await expect.poll(() => evenings(asked).length).toBe(1);
-  await page.clock.runFor(4_100);
+  await page.clock.runFor(10_100);
   answer();
   await expect.poll(() => supabase.db.as(ANNA).query("select 1 from daily_cards where coach is not null")).toHaveLength(1);
   await page.getByRole("link", { name: "Today" }).filter({ visible: true }).click();
@@ -101,7 +101,8 @@ test("what he wrote after closing the day is read too", async ({ page, context, 
   expect(evenings(asked)).toHaveLength(1);
 });
 
-test("without his yes there is no waiting and no request", async ({ page, context, supabase }) => {
+test("when nobody answers there is no waiting and no request", async ({ page, context, supabase }) => {
+  await nobody(supabase);
   await wrote(supabase, { day: "2026-12-21", time: "15:00", note: "They cut me off again", pattern: "unheard" });
   const asked = await gemini(context);
   await open(page);
@@ -111,7 +112,7 @@ test("without his yes there is no waiting and no request", async ({ page, contex
   expect(asked).toHaveLength(0);
 });
 
-test.describe("when Gemini is down", () => {
+test.describe("when the AI is down", () => {
   test.use({ expectedErrors: [FAILED_REQUEST] });
   test("the app's own card is there at once, and it does not ask again right away", async ({ page, context, supabase }) => {
     await allow(supabase, YES);
@@ -165,6 +166,7 @@ test("the evening's Remember does not change while he looks at it", async ({ pag
 });
 
 test("advice from the version before keeps the app's own Feel and Remember, and is asked for once more", async ({ page, context, supabase }) => {
+  await nobody(supabase);
   const id = await wrote(supabase, { day: "2026-12-21", time: "15:00", note: "They cut me off again", pattern: "unheard" });
   const { feel: _, remember: __, ...old } = ANSWERS.evening as unknown as Record<string, unknown>;
   await supabase.db
@@ -175,7 +177,7 @@ test("advice from the version before keeps the app's own Feel and Remember, and 
   await expect(morning(page)).toContainText("From before");
   await expect(morning(page)).toContainText("RememberMy job is to be clear. They can decide.");
   await expect(morning(page)).toContainText("FeelGrounded");
-  await allow(supabase, YES);
+  await settings(supabase, { gemini_since: YES });
   await page.reload();
   await expect(morning(page)).toContainText(ANSWERS.evening.focus);
   expect(evenings(asked)).toHaveLength(1);

@@ -28,20 +28,45 @@ it("brings what his last week showed, in every request about his days", () => {
 it("sees what he feared next to how it went", () => {
   const input = evening({ ...line("today, night", "One"), feared: "He'll laugh", went: "He nodded" });
   expect(input).toMatch(/They feared: <<<\nHe'll laugh\n>>>\nHow it went: <<<\nHe nodded\n>>>/);
-  expect(evening(line("today, night", "One"))).not.toContain("feared");
+  const [alone] = evening(line("today, night", "One")).split("What the app knows");
+  expect(alone).not.toContain("feared");
 });
 
 it("is told not to bring back an old problem", () => {
-  expect(instructionsFor("evening")).toMatch(/not come up in the last seven days/);
+  expect(instructionsFor(ASKS.evening)).toMatch(/not come up in the last seven days/);
 });
 
 it("knows the activities, where one is asked for, and what helped", () => {
   for (const kind of ["tough", "evening", "plan"] as const) {
-    const told = instructionsFor(kind);
+    const told = instructionsFor(ASKS[kind]);
     for (const key of ACTIVITY_KEYS) expect(told, `${kind} ${key}`).toContain(`${key}: ${ACTIVITIES[key].name}`);
     expect(told).toMatch(/After anger, a calm one/);
   }
-  for (const kind of ["good", "question", "week"] as const) expect(instructionsFor(kind)).not.toContain(ACTIVITIES.walk.name);
+  // He gave a long answer about his whole life once, and got a question about one half-sentence of it.
+  expect(instructionsFor(ASKS.question)).toMatch(/everything they told you/);
+  expect(instructionsFor(ASKS.question)).not.toMatch(/one detail from the last answer/);
+  for (const kind of ["good", "question", "week"] as const) expect(instructionsFor(ASKS[kind])).not.toContain(ACTIVITIES.walk.name);
   expect(inputFor(ASKS.tough)).toContain("walk 3 of 4");
   expect(inputFor({ ...ASKS.tough, known: { ...ASKS.tough.known, lifted: [] } })).not.toContain("lighter afterwards");
+});
+
+it("reads what he told about himself, his scores and his fears before a meeting, wherever it knows him", () => {
+  for (const kind of ["tough", "good", "evening", "week", "speed"] as const) {
+    const input = inputFor(ASKS[kind]);
+    expect(input).toMatch(/What they told about themselves:\n<<<\nI say yes too fast/);
+    expect(input).toContain("How they scored their life, 0 to 10: Health 3 (was 4), Relationships 6, Career 5, Money 6. Days I exercised: 2 of 7.");
+    expect(input).toMatch(/Before a meeting, 2 days ago, morning, they feared: <<<\nThey will say no to the price\.\n>>>\nIt did not come true\.\nHow it went: <<<\nThey asked for a second call\.\n>>>/);
+  }
+});
+
+it("speaks of placeholders only to an older copy of the app, which still hides names", () => {
+  expect(instructionsFor(ASKS.tough)).not.toContain("[Person 1]");
+  expect(instructionsFor({ ...ASKS.tough, text: "[Person 1] left" })).toContain("[Person 1]");
+});
+
+it("is told to be honest, and what it may say about health", () => {
+  for (const ask of Object.values(ASKS)) {
+    expect(instructionsFor(ask)).toMatch(/Don't just agree/);
+    expect(instructionsFor(ask)).toMatch(/what they or their doctor decided/);
+  }
 });

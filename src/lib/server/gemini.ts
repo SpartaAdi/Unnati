@@ -8,8 +8,8 @@ const MODELS = {
   small: { model: "gemini-3.5-flash-lite", generation_config: { thinking_level: "minimal", max_output_tokens: 1_000 } },
   strong: { model: "gemini-3.8-flash", generation_config: { thinking_level: "low", max_output_tokens: 4_000 } },
 } as const;
-const HARD: readonly Kind[] = ["plan", "week"];
-/** The plan and the week have the most to say, and Hindi letters take more room. */
+const HARD: readonly Kind[] = ["plan", "week", "speed"];
+/** These have the most to say, and Hindi letters take more room. */
 const small = (kind: Kind) =>
   HARD.includes(kind) ? { ...MODELS.small, generation_config: { ...MODELS.small.generation_config, max_output_tokens: 1_600 } } : MODELS.small;
 /** Not there, nothing left for today, or too busy: worth one try with the small model. */
@@ -40,7 +40,7 @@ export async function askGemini<A extends Ask>(ask: A, key: string): Promise<Ans
   const kind: A["kind"] = ask.kind;
   const input = inputFor(ask);
   const body = {
-    system_instruction: instructionsFor(kind),
+    system_instruction: instructionsFor(ask),
     input,
     response_format: { type: "text", mime_type: "application/json", schema: SHAPES[kind] },
   };

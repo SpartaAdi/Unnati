@@ -1,12 +1,12 @@
 /**
- * What the app counts by itself, for a request to Gemini: numbers, and labels from this app's own lists.
- * Never a word he wrote. The shape is closed on both ends: `digest` can only make this, and the server
- * refuses anything else.
+ * What the app counts by itself, for a request to an AI: numbers, labels, and feelings in his own words.
+ * The shape is closed on both ends: `digest` can only make this, and the server refuses anything else.
  */
 import { addDays, type LocalDate } from "../day";
 import type { Pillar, RecordOf } from "../records";
 import { isMeeting } from "../situations";
-import { FEELINGS, isPattern, isStep, type Pattern, type Place, PLAYBOOK, type Step, STEPS } from "./playbook";
+import { isPattern, isStep, type Pattern, type Place, PLAYBOOK, type Step, STEPS } from "./playbook";
+import { soundsUnsafe } from "./safety";
 import { PILLAR_KEYS, PILLARS, sprintDay } from "./sprint";
 import { carried, moments, topPatterns, whatHelps, whereText, WINDOW } from "./tally";
 import { hardPatterns, MOST_MOVES, MOST_WEEKS, type Move, moves, type WeekLine, weeks } from "./timeline";
@@ -34,7 +34,9 @@ export interface Digest {
 
 const MOST = 3;
 const BIG = 9_999;
-const LABELS: readonly string[] = [...FEELINGS.good, ...FEELINGS.tough];
+/** A feeling, one of the app's or a word of his own. */
+export const isFelt = (v: unknown): v is string =>
+  typeof v === "string" && !!v.trim() && [...v].length <= 60 && !soundsUnsafe(v);
 
 /** Private, kept here by him, or once about danger: nothing about it leaves the device, not even that it was. */
 export const staysHere = ({ is_private, review }: Pick<RecordOf<"mood_checks">, "is_private" | "review">): boolean =>
@@ -57,7 +59,7 @@ export function digest(input: {
     checks.filter((c) => c.side === side && (!day || c.local_date === day)).length;
   const felt = new Map<string, number>();
   for (const { emotion } of checks) {
-    if (emotion && LABELS.includes(emotion)) felt.set(emotion, (felt.get(emotion) ?? 0) + 1);
+    if (isFelt(emotion)) felt.set(emotion, (felt.get(emotion) ?? 0) + 1);
   }
   const stay = carried(situations, date);
   const whole = (n: number | null | undefined) => (n == null ? null : Math.min(BIG, Math.max(1, Math.round(n))));
@@ -86,7 +88,7 @@ export function digest(input: {
   };
 }
 
-/** The exact text Gemini reads. */
+/** The exact text the AI reads. */
 export function digestLines(d: Digest): string[] {
   const times = (n: number) => (n === 1 ? "once" : `${n} times`);
   const hours = (n: number) => `${n} ${n === 1 ? "hour" : "hours"}`;
@@ -187,7 +189,7 @@ export function readDigest(value: unknown): Digest | null {
         isCount(c.handled) &&
         [null, "work", "home"].includes(c.place as string | null),
     ) &&
-    isList(value.feelings, MOST, (f) => LABELS.includes(f as string)) &&
+    isList(value.feelings, MOST, isFelt) &&
     isList(value.lighter, 2, isStep) &&
     [value.hours, value.hours_before, value.day].every(isCountOrNull) &&
     (value.pillar === null || PILLAR_KEYS.includes(value.pillar as Pillar));

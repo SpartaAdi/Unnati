@@ -10,7 +10,7 @@ import { useAskDays, useMaterial } from "./use-ask-days";
 
 const cardOf = (all: Material, day: LocalDate) => all.cards.find((c) => c.local_date === day);
 
-/** What Gemini said for a day, if it still goes by everything written before that day. */
+/** What the AI said for a day, if it still goes by everything written before that day. */
 export function freshFor(all: Material, day: LocalDate): EveningAnswer | null {
   const had = cardOf(all, day)?.coach;
   if (!had?.remember || !usable(had, all.checks)) return null;

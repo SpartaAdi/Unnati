@@ -16,7 +16,7 @@ import { aside, Correct, Leave, Ways } from "./views";
 
 type Check = RecordOf<"mood_checks">;
 
-/** While Gemini reads. It never holds him: he can go on, and after a few seconds it does so by itself. */
+/** While the AI reads. It never holds him: he can go on, and after a few seconds it does so by itself. */
 export function Moment({
   waiting,
   until,
@@ -45,7 +45,7 @@ export function Moment({
   );
 }
 
-/** What happened, the story around it, and one way out. The way that Gemini suggests comes first. */
+/** What happened, the story around it, and one way out. The way that the AI suggests comes first. */
 export function ReplyPage({
   check,
   reply,

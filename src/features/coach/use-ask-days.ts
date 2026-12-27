@@ -4,24 +4,30 @@ import { useCallback } from "react";
 import type { Answers } from "@/lib/coach/asks";
 import { type Made, type Material, stillThere } from "@/lib/coach/material";
 import { coachingPaused } from "@/lib/coach/safety";
+import { answering } from "@/lib/coach/who";
 import { useSession, useSettings, useStore } from "@/lib/data-provider";
-import { useGemini } from "./coach-provider";
+import { localDate } from "@/lib/day";
+import { useAi } from "./coach-provider";
 
 /** What is saved at this instant, for a request. */
 export function useMaterial(): () => Material {
   const { all } = useStore();
   const { timeZone } = useSettings();
   return useCallback(
-    () => ({
-      checks: all("mood_checks"),
-      situations: all("situations"),
-      sprint: all("sprints").findLast((s) => s.status === "active") ?? null,
-      cards: all("daily_cards"),
-      profiles: all("profiles"),
-      activities: all("activities"),
-      since: all("app_settings")[0]?.gemini_since ?? null,
-      timeZone,
-    }),
+    () => {
+      const settings = all("app_settings")[0];
+      return {
+        checks: all("mood_checks"),
+        situations: all("situations"),
+        sprint: all("sprints").findLast((s) => s.status === "active") ?? null,
+        cards: all("daily_cards"),
+        profiles: all("profiles"),
+        activities: all("activities"),
+        about: settings?.memory ?? null,
+        reads: answering(settings, localDate(new Date(), timeZone)) !== "nobody",
+        timeZone,
+      };
+    },
     [all, timeZone],
   );
 }
@@ -32,10 +38,10 @@ export function useMaterial(): () => Material {
  */
 export function useAskDays() {
   const { refresh } = useSession();
-  const { on, ask } = useGemini();
+  const { on, ask } = useAi();
   const material = useMaterial();
   return useCallback(
-    async <K extends "evening" | "week">(make: (all: Material) => Made<K> | null): Promise<{ answer: Answers[K]; made: Made<K> } | null> => {
+    async <K extends "evening" | "week" | "speed">(make: (all: Material) => Made<K> | null): Promise<{ answer: Answers[K]; made: Made<K> } | null> => {
       // His other device may have entries, or have taken some back.
       if (!on || !(await refresh())) return null;
       const then = material();

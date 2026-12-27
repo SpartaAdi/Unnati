@@ -26,10 +26,10 @@ export function WeekQuestion({ sunday }: { sunday: LocalDate }) {
 
   const row = rowOf(profiles, sunday);
   const asked = row?.interview?.at(-1);
-  const fromGemini = usable(row?.week, checks, profiles) ? row?.week?.question : null;
+  const fromAi = usable(row?.week, checks, profiles) ? row?.week?.question : null;
   const old = profiles.filter((p) => p.id !== row?.id && p.interview?.at(-1)?.answer).reverse();
 
-  /** One answer in a row. Gemini's words that came from it go when it goes, or stays here. */
+  /** One answer in a row. The AI's words that came from it go when it goes, or stays here. */
   async function change(id: string, to: Asked) {
     await put("profiles", { id, interview: [to] });
     if (to.kept || !to.answer) await forget(id);
@@ -37,7 +37,7 @@ export function WeekQuestion({ sunday }: { sunday: LocalDate }) {
   }
   const first = (answer: string, kept: boolean) =>
     putDay("profiles", sunday, {
-      interview: [{ question: weekQuestion(sunday, fromGemini), answer, at: new Date().toISOString(), ...(kept && { kept }) }],
+      interview: [{ question: weekQuestion(sunday, fromAi), answer, at: new Date().toISOString(), ...(kept && { kept }) }],
     });
 
   const one = (id: string, said: Asked) =>
@@ -46,7 +46,7 @@ export function WeekQuestion({ sunday }: { sunday: LocalDate }) {
     ) : (
       <div key={id}>
         <p className="font-semibold">{said.question}</p>
-        <p className="mt-2 whitespace-pre-wrap break-words">{said.answer}</p>
+        <p className="mt-2 whitespace-pre-wrap break-words font-his">{said.answer}</p>
         {said.kept && <p className="mt-1 text-[15px] text-muted">Kept here</p>}
         <div className="flex gap-6">
           <button type="button" onClick={() => setEditing(id)} className={aside}>
@@ -67,7 +67,7 @@ export function WeekQuestion({ sunday }: { sunday: LocalDate }) {
       {asks && (
         <Form
           draftKey={`week:${sunday}`}
-          asked={{ question: weekQuestion(sunday, fromGemini), answer: "", at: "" }}
+          asked={{ question: weekQuestion(sunday, fromAi), answer: "", at: "" }}
           onSave={first}
           onSkip={() => first("", false)}
         />

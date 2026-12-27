@@ -1,5 +1,5 @@
 import { Page } from "@/components/shell/page";
-import { GeminiSection } from "@/features/coach/gemini-section";
+import { WhoAnswers } from "@/features/coach/who-answers";
 import { TalkToSomeone } from "@/features/help/help-provider";
 import { MyCopy } from "./my-copy";
 import { MyProgress } from "./progress";
@@ -11,15 +11,17 @@ import { TimeZone } from "./time-zone";
 export function MeScreen() {
   return (
     <Page tab="me">
-      <div className="flex flex-col items-start gap-10">
+      <div className="lg:pt-4">
         <MyProgress />
+        <WhoAnswers />
         <Reminders />
         <ThemeChoice />
         <TimeZone />
-        <GeminiSection />
         <MyCopy />
-        <TalkToSomeone />
-        <SignOut />
+        <div className="flex flex-col items-start gap-5 border-t border-line pt-7">
+          <TalkToSomeone />
+          <SignOut />
+        </div>
       </div>
     </Page>
   );
