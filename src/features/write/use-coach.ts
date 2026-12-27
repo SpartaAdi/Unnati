@@ -134,7 +134,7 @@ export function useCoach() {
     const record = await put("mood_checks", { ...fields, id: entry?.id }).catch((error) => {
       if (!(error instanceof EntryDeleted)) throw error;
       // Deleted on another device while being edited here: the new words are kept as a new entry.
-      return put("mood_checks", fields);
+      return put("mood_checks", { ...fields, ...(source === "journal" && entry && { local_date: entry.local_date }) });
     });
     const { id } = record;
     const done = (what: Heard): Saved => ({ id, record, what, pattern, maybe: seen.maybe, strong: seen.strength === 3 });
@@ -148,9 +148,11 @@ export function useCoach() {
     // Copies of the old words follow the new ones.
     for (const s of linked) if (s.note === entry?.note) await put("situations", { id: s.id, note });
     for (const w of won) if (w.note === entry?.note) await put("wins", { id: w.id, note });
+    // An old page asks nothing of him, so it needs no rest from it either.
+    const old = isPage(record) && !opens(record);
+    if (old && !entry) return done("filed");
     if (paused) return done("paused");
-    if (linked.length || won.length) return done("kept");
-    if (isPage(record) && !opens(record)) return done(entry ? "kept" : "filed");
+    if (old || linked.length || won.length) return done("kept");
     if (side === "good") return done(seen.handled && pattern ? "win" : "good");
     if (opens(record)) await keepOpen(id, note);
     return done("tough");
@@ -169,7 +171,8 @@ export function useCoach() {
       const fields = withReply(entry, {
         note,
         answer,
-        dangerOnly,
+        // He can have moved the page to a day that is over.
+        dangerOnly: dangerOnly || (!!entry && isOldPage(entry, new Date(), timeZone)),
         reads: answering(all("app_settings")[0], localDate(new Date(), timeZone)) !== "nobody",
         guess: understand(note, entry?.side ?? null, id).feeling,
       });
@@ -273,8 +276,9 @@ export function useCoach() {
       return;
     }
     const aside = switched && linked.find((s) => s.status === "closed" && !s.closed_at);
+    if (!opens(entry)) return;
     if (aside) await put("situations", { id: aside.id, status: "open" });
-    else if (opens(entry) && !linked.length && ((switched && entry.note) || next.review?.pattern)) await keepOpen(id, entry.note);
+    else if (!linked.length && ((switched && entry.note) || next.review?.pattern)) await keepOpen(id, entry.note);
   }
 
   const change = ({ id }: Pick<Check, "id">, next: Change): Promise<void> => inTurn(() => apply(id, next));

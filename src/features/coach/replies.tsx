@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useCoach } from "@/features/write/use-coach";
-import { goodAsk, maySend, toughAsk } from "@/lib/coach/material";
+import { isOldPage } from "@/lib/coach/journal";
+import { dangerAsk, goodAsk, maySend, toughAsk } from "@/lib/coach/material";
 import { addWaiting, dropWaiting, helpOwed, oweHelp, tried, waitingReplies } from "@/lib/coach/meter";
 import { useSession, useSettings } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
@@ -51,11 +52,12 @@ export function RepliesProvider({ children }: { children: React.ReactNode }) {
       const now = material();
       const entry = now.checks.find((c) => c.id === id);
       const date = localDate(new Date(), timeZone);
-      const made = entry && (entry.side === "good" ? goodAsk(entry, now, date) : toughAsk(entry, now, date));
+      const dangerOnly = waitingReplies()[id]?.dangerOnly || (!!entry && isOldPage(entry, new Date(), timeZone));
+      const make = dangerOnly ? dangerAsk : entry?.side === "good" ? goodAsk : toughAsk;
+      const made = entry && make(entry, now, date);
       if (!made) return dropWaiting(id);
       const note = entry.note!;
       if (asking.current.get(id) === note) return;
-      const dangerOnly = waitingReplies()[id]?.dangerOnly;
       asking.current.set(id, note);
       setFlying((ids) => [...new Set([...ids, id])]);
       const still = () => {

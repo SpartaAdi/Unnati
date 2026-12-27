@@ -115,8 +115,34 @@ test("a day still to come is refused, and Another day can be any day before", as
   await day(page).fill("2026-12-22");
   await expect(sheet(page)).toContainText("That day is still to come.");
   await expect(button(page, "Good")).toBeDisabled();
+  // Typed as 26, the year is 0026. Then a grey button needs a reason too.
+  await day(page).fill("0026-12-18");
+  await box(page).focus();
+  await expect(sheet(page)).toContainText("Check the year.");
+  await expect(sheet(page)).toContainText("Pick the day first.");
   await day(page).fill("2026-12-20");
+  await expect(sheet(page)).not.toContainText(/Check the year|Pick the day/);
   await expect(button(page, "Good")).toBeEnabled();
+});
+
+test("Command and Return go to what is still missing, then to Good or Tough", async ({ page }) => {
+  await open(page);
+  await paste(page);
+  await box(page).fill("They cut me off twice.");
+  await box(page).press("ControlOrMeta+Enter");
+  await expect(sheet(page).getByRole("radio", { name: "Today" })).toBeFocused();
+  await pick(page, "Yesterday");
+  await box(page).press("ControlOrMeta+Enter");
+  await expect(button(page, "Tough")).toBeFocused();
+});
+
+test("a page he has just pasted is the check-in, whatever day it is from", async ({ page }) => {
+  await open(page, "14:05");
+  await expect(page.getByRole("button", { name: "Tough", exact: true })).toBeVisible();
+  await paste(page);
+  await older(page, "2026-12-18", "They cut me off twice.");
+  await tap(page, "Done");
+  await expect(page.getByText("Next check-in at 6 pm")).toBeVisible();
 });
 
 test("the same page never comes in twice", async ({ page, supabase }) => {
@@ -157,7 +183,9 @@ test("a page on the wrong day can be moved, also from its entry", async ({ page,
   await expect(openOnes(page)).toHaveCount(0);
 });
 
-test("editing an old page changes its words and asks nothing", async ({ page, supabase }) => {
+test("editing an old page changes its words and asks nothing", async ({ page, context, supabase }) => {
+  await allow(supabase);
+  const asked = await gemini(context);
   await open(page);
   await paste(page);
   await older(page, "2026-12-18", "They cut me off twice.");
@@ -166,9 +194,17 @@ test("editing an old page changes its words and asks nothing", async ({ page, su
   await page.getByRole("button", { name: "Friday 18 December" }).click();
   await page.getByRole("button", { name: /They cut me off twice/ }).click();
   await sheet(page).getByLabel("Your words").fill("They cut me off three times.");
+  const read = page.waitForResponse("**/api/coach");
   await tap(page, "Save");
   await expect(sheet(page)).toBeHidden();
   await expect.poll(async () => (await saved(supabase)).map((r) => (r as { note: string; d: string }))).toMatchObject([{ d: "2026-12-18", note: "They cut me off three times." }]);
+  // Read once more for danger, and no reply is kept.
+  await read;
+  await page.waitForTimeout(500);
+  await expect.poll(() => asked.map((a) => a.text)).toEqual(["They cut me off twice.", "They cut me off three times."]);
+  await page.getByRole("button", { name: /They cut me off three times/ }).click();
+  await expect(sheet(page).getByLabel("Your words")).toHaveValue("They cut me off three times.");
+  await expect(sheet(page)).not.toContainText(UNDER);
   await page.goto("/today");
   await expect(page.getByRole("button", { name: "Start" }).first()).toBeVisible();
   await expect(openOnes(page)).toHaveCount(0);
@@ -181,6 +217,12 @@ test("dangerous words in an old page open help and nothing else", async ({ page,
   await expect(sheet(page)).toContainText("Tele-MANAS");
   await expect(page.getByText("Saved to Friday")).toHaveCount(0);
   await expect.poll(() => saved(supabase)).toMatchObject([{ d: "2026-12-18", source: "journal", is_private: true }]);
+  // A private page stays where it is.
+  await page.goto("/growth");
+  await page.getByRole("button", { name: "Friday 18 December" }).click();
+  await page.getByRole("list", { name: "Friday 18 December" }).getByRole("button").first().click();
+  await expect(sheet(page)).toContainText("Kept private");
+  await expect(day(page)).toHaveCount(0);
 });
 
 test("when only the AI sees the danger in an old page, help opens after he is done", async ({ page, context, supabase }) => {

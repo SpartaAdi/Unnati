@@ -100,7 +100,8 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
     times,
     hasCard: worthShowing && !paused,
     cardDone,
-    checks: checks.filter((c) => c.local_date === today).map((c) => c.created_at),
+    // Whatever he wrote today, also a page about an earlier day: the reminders go by the same.
+    checks: checks.map((c) => c.created_at).filter((at) => localDate(new Date(at), timeZone) === today),
     eveningDone: evenings.some((e) => e.local_date === evening),
   });
   const night = !next;

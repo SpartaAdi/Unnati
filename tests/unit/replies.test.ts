@@ -72,6 +72,8 @@ it("counts how often the same thing came up on one day", () => {
     check({ side: "good" }, { pattern: "unheard" }),
     check({ is_private: true }, { pattern: "unheard" }),
     check({ source: "activity" }, { pattern: "unheard" }),
+    // About the whole day, so maybe about one of the others.
+    check({ source: "journal" }, { pattern: "unheard" }),
   ];
   expect(timesToday([...others, last], last)).toBe(2);
   expect(timesToday(others, check({}, { pattern: null }))).toBe(0);

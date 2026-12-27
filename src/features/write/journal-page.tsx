@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Chips } from "@/components/ui/chips";
 import { FIELD } from "@/components/ui/field";
 import { LongText } from "@/components/ui/long-text";
-import { SideButtons } from "@/components/ui/side-buttons";
+import { goToSide, SideButtons } from "@/components/ui/side-buttons";
 import { Tick } from "@/components/ui/tick";
 import { reader, useAi } from "@/features/coach/coach-provider";
 import { already, pageDay } from "@/lib/coach/journal";
@@ -35,6 +35,8 @@ function useToday(): LocalDate | null {
 /** One day, up to today. Without the native field there is no calendar on an iPhone. */
 function DayField({ label, value, today, onChange }: { label: string; value: LocalDate | null; today: LocalDate; onChange(day: LocalDate | null): void }) {
   const id = useId();
+  const [typing, setTyping] = useState(false);
+  const wrong = value && value > today ? "That day is still to come." : value && value < FIRST && !typing ? "Check the year." : null;
   return (
     <div>
       <label htmlFor={id} className="block font-semibold">
@@ -47,12 +49,14 @@ function DayField({ label, value, today, onChange }: { label: string; value: Loc
         max={today}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value || null)}
-        aria-describedby={value && value > today ? `${id}-late` : undefined}
+        onFocus={() => setTyping(true)}
+        onBlur={() => setTyping(false)}
+        aria-describedby={wrong ? `${id}-wrong` : undefined}
         className={`${FIELD} appearance-none lg:max-w-72`}
       />
-      {value && value > today && (
-        <p id={`${id}-late`} role="status" className="mt-2">
-          That day is still to come.
+      {wrong && (
+        <p id={`${id}-wrong`} role="status" className="mt-2">
+          {wrong}
         </p>
       )}
     </div>
@@ -61,7 +65,7 @@ function DayField({ label, value, today, onChange }: { label: string; value: Loc
 
 /** A page from his journal. He says which day it is from: nobody would notice a wrong one. */
 export function JournalPage({ onSaved, onAlready }: { onSaved(saved: Saved): void; onAlready(entry: Check): void }) {
-  const { save } = useCoach();
+  const { save, understand } = useCoach();
   const checks = useRecords("mood_checks");
   const today = useToday();
   const [other, setOther] = useState(false);
@@ -98,6 +102,10 @@ export function JournalPage({ onSaved, onAlready }: { onSaved(saved: Saved): voi
         ownCheck
         draftKey="journal"
         label="Paste the page here."
+        onReturn={(text) => {
+          if (good) goToSide(understand(text, null).side ?? "good");
+          else document.querySelector<HTMLInputElement>("dialog[open] fieldset input")?.focus();
+        }}
         buttons={({ submit, empty, tooLong }) => (
           <>
             <p className="mb-3 font-semibold">On the whole, was it good or tough?</p>
@@ -111,7 +119,7 @@ export function JournalPage({ onSaved, onAlready }: { onSaved(saved: Saved): voi
                 })
               }
             />
-            {!empty && !day && (
+            {!empty && !good && (
               <p role="status" className="mt-3">
                 Pick the day first.
               </p>

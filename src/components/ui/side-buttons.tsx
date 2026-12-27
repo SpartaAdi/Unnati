@@ -14,6 +14,9 @@ function Dot({ side }: { side: Side }) {
   );
 }
 
+/** After Cmd+Return. Return again confirms, so the keyboard alone never decides how it felt. */
+export const goToSide = (side: Side) => document.querySelector<HTMLButtonElement>(`dialog[open] [data-side=${side}]`)?.focus();
+
 /** The two answers to "how does it feel?". Whatever saves an entry, one of these did it. */
 export function SideButtons({
   onPick,

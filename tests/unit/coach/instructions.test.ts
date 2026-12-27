@@ -28,8 +28,18 @@ it("knows a page from his journal, and keeps an old one out of tomorrow", () => 
   expect(Math.min(...at)).toBeGreaterThanOrEqual(0);
   expect(evening(line("today, night", "One"))).not.toContain("journal");
   expect(instructionsFor(ASKS.evening)).toMatch(/an entry from today or a new page from their journal/);
-  // Nothing from the last two days: still no advice from a page of last month.
-  expect(evening({ ...line("40 days ago, journal", "Three"), fresh: true })).toContain("Nothing from today and yesterday");
+  // Nothing from the last two days: the newest entries decide, and still not a page of last month.
+  const page = { ...line("40 days ago, journal", "Three"), fresh: true as const };
+  const quiet = evening(line("3 days ago, night", "Two"), page);
+  const order = ["Nothing from today and yesterday. Go by the newest of these", "Two", "New pages from their journal", "Entry 2. 40 days ago", "Three"].map((t) => quiet.indexOf(t));
+  expect(order).toEqual(order.toSorted((a, b) => a - b));
+  expect(order[0]).toBeGreaterThanOrEqual(0);
+  expect(quiet).not.toContain("Background only");
+  // Only pages: then there has to be something else to go by.
+  const alone = evening(page);
+  expect(alone).toContain("Nothing from the last two weeks but new pages from their journal, about earlier days. Go by their plan and their profile, and by what still holds in these pages");
+  expect(alone).toContain("Entry 1. 40 days ago");
+  expect(alone).not.toMatch(/Go by the newest of these|don't decide/);
 });
 
 it("answers a page for the whole day, not its first line", () => {

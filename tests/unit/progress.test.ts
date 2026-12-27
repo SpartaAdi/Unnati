@@ -137,6 +137,11 @@ describe("EQ score", () => {
     const all = (...pages: ReturnType<typeof page>[]) => ({ ...base, mood_checks: [...base.mood_checks, ...pages] });
     const score = (all: Everything) => eq(all, ZONE, at("2026-12-05"))?.parts.awareness;
     expect(score(all(page("2025-03-04", "2026-12-05"), page("2026-11-28", "2026-12-05")))).toBe(25);
+    // Nor do pages about the days before it make the score rise, to fall again later.
+    const few = days(5, 10).map((d) => check(on(d)));
+    const before = days(1, 4).map((d) => page(d, "2026-12-10"));
+    const later = (checks: ReturnType<typeof page>[]) => eq({ ...none, mood_checks: checks }, ZONE, at("2026-12-10"))?.parts.awareness;
+    expect(later([...few, ...before])).toBe(later(few));
     // Five pages in one evening are not five days with the app.
     expect(score({ ...none, mood_checks: days(1, 5).map((d) => page(d, "2026-12-05")) })).toBeUndefined();
     // Whoever writes only his journal gets there too.

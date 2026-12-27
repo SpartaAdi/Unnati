@@ -15,7 +15,9 @@ const cardOf = (all: Material, day: LocalDate) => all.cards.find((c) => c.local_
 export function freshFor(all: Material, day: LocalDate): EveningAnswer | null {
   const had = cardOf(all, day)?.coach;
   if (!had?.remember || !usable(had, all.checks)) return null;
-  return eveningRead(all, addDays(day, -1)).join() === had.read.join() ? had : null;
+  // The same entries, whatever their order: a page from his journal can be moved to another day.
+  const [now, then] = [eveningRead(all, addDays(day, -1)), had.read].map((ids) => ids.toSorted().join());
+  return now === then ? had : null;
 }
 
 /**

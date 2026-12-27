@@ -104,7 +104,8 @@ export function eq(all: Everything, timeZone: string, at: Date, { days = 14, lea
 
   const checks = during(open(all.mood_checks));
   const perDay = new Map<LocalDate, number>();
-  for (const c of checks) perDay.set(c.local_date, Math.min(A_DAY, (perDay.get(c.local_date) ?? 0) + 1));
+  // Days before he began count neither way: a page can be about one of them.
+  for (const c of checks) if (c.local_date >= start) perDay.set(c.local_date, Math.min(A_DAY, (perDay.get(c.local_date) ?? 0) + 1));
   const done = [...perDay.values()].reduce((a, b) => a + b, 0) / (A_DAY * length);
 
   // Something still open counts by its age, so what he leaves lying is not hidden.

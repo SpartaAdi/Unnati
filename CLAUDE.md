@@ -40,9 +40,9 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 **Pages from his journal** (`src/lib/coach/journal.ts`)
 - A page is an entry with `source` `journal`: `local_date` is the day of the page, `created_at` only when he pasted it. Whatever asks for a time of day goes through `timed`, whatever asks when he was here through `daysHere`. Sort entries by `latestFirst`.
 - He says the day himself and nothing is chosen for him. Only such an entry can be moved to another day (`moveTo`).
-- One about a day before yesterday (`isOldPage`) opens nothing and gets no reply. The AI still looks at it once for danger.
+- One about a day before yesterday (`isOldPage`) opens nothing and gets no reply, also after an edit or a move. The AI still looks at it for danger, with the page alone (`dangerAsk`): what he told would cost as much as for a reply.
 - For the AI, a page counts from the day he pasted it, for 14 days (`isLately`). Until an evening has read an old one it is `fresh`: it may add to his profile, but tomorrow is not about it. In the morning only yesterday's page makes the card anew.
-- A good page is no win and nothing to remember on the card: its first line can be about anything.
+- A good page is no win and nothing to remember on the card: its first line can be about anything. No page counts for "the third time today" (`timesToday`), because it can be about the same moments.
 
 **The talk and his profile** (`src/lib/coach/talk.ts`, `facts.ts`)
 - One way in, from Today and from Growth (`TalkProvider`): about ten questions, his profile, his 30 days. His text in `app_settings.memory` is the start of the talk. Every question goes by all he told, and none asks what he has answered.
@@ -88,7 +88,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - A lock screen is public: a reminder never holds a feeling, a count or a word of his. It says since when it asks (`sinceQuestion`, the same on Today): the time of his last entry, and after three days no date, because that would read like a reproach. The function reaches the database only through named SQL functions, and none returns his words.
 - `push_devices` and `reminder_log` are for the server only, so they are not in `src/lib/records.ts`. No device address or key in logs or replies.
 - A reminder waits for a closed browser until the next one is due, at most three hours. Then only the newest one arrives, so a repeat is the same message as the first. Never use `requireInteraction`: on a Mac, Chrome needs a second permission for it, and without that nothing shows.
-- `EARLY` (90 minutes) is one number for Today and the reminders. An entry that recent counts as the check-in.
+- `EARLY` (90 minutes) is one number for Today and the reminders. An entry that recent counts as the check-in, also a page about an earlier day.
 - Send ordinary push messages, not Declarative Web Push: with that, a tap in Safari loads the page and closes the box he is writing in.
 - "On" in Me means that the database accepted this device. Signing out switches it off.
 

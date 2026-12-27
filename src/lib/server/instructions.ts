@@ -258,13 +258,17 @@ export function inputFor(ask: Ask): string {
       const isNew = (l: Line) => !isNear(l) && !!l.fresh;
       const [near, pages, far] = [ask.lines.filter(isNear), ask.lines.filter(isNew), ask.lines.filter((l) => !isNear(l) && !isNew(l))];
       const numbered = (l: Line) => `Entry ${ask.lines.indexOf(l) + 1}. ${entry(l)}`;
+      const under = (title: string, lines: string[]) => (lines.length ? [title, ...lines] : []);
+      const older = under(near.length ? "Earlier. Background only. Newest first" : "Nothing from today and yesterday. Go by the newest of these", far.map(entry));
+      const fresh = under(
+        near.length || far.length
+          ? "New pages from their journal, about earlier days. You see them for the first time. They can add to the profile, but they don't decide what tomorrow is about"
+          : "Nothing from the last two weeks but new pages from their journal, about earlier days. Go by their plan and their profile, and by what still holds in these pages",
+        pages.map(numbered),
+      );
       return [
-        ...(near.length
-          ? ["Today and yesterday. These decide. Newest first", ...near.map(numbered)]
-          : ["Nothing from today and yesterday. Go by the newest of these"]),
-        ...(pages.length ? ["New pages from their journal, about earlier days. You see them for the first time. They can add to the profile, but they don't decide what tomorrow is about", ...pages.map(numbered)] : []),
-        ...((near.length || pages.length) && far.length ? ["Earlier. Background only. Newest first"] : []),
-        ...far.map(entry),
+        ...under("Today and yesterday. These decide. Newest first", near.map(numbered)),
+        ...(near.length ? [...fresh, ...older] : [...older, ...fresh]),
         knows(ask.known),
       ].join("\n\n");
     }

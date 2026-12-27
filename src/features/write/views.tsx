@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Chips, Picks } from "@/components/ui/chips";
 import { LongText } from "@/components/ui/long-text";
-import { SideButtons } from "@/components/ui/side-buttons";
+import { goToSide, SideButtons } from "@/components/ui/side-buttons";
 import { Tick } from "@/components/ui/tick";
 import { GoodLines, ToughLines } from "@/features/coach/reply-lines";
 import type { Todo } from "@/lib/coach/activities";
@@ -75,11 +75,7 @@ export function Write({
       draftKey={draftKey}
       label={label}
       hint={hint}
-      onReturn={(text) => {
-        // Return again confirms, so the keyboard alone never decides how it felt.
-        const side = understand(text, null).side ?? "good";
-        document.querySelector<HTMLButtonElement>(`dialog[open] [data-side=${side}]`)?.focus();
-      }}
+      onReturn={(text) => goToSide(understand(text, null).side ?? "good")}
       buttons={({ submit, empty, tooLong }) => (
         <>
           {ask && <p className="mb-3 font-semibold">{ask}</p>}
@@ -571,7 +567,7 @@ export function Entry({
           {good && <GoodLines reply={good} />}
         </div>
       )}
-      {check && isPage(check) && <PageDay check={check} onMoved={onClose} />}
+      {check && isPage(check) && !check.is_private && <PageDay check={check} onMoved={onClose} />}
       {check?.is_private && (
         <div className="mt-8">
           <p className="text-muted">Kept private, and never sent anywhere. No advice on a day like this.</p>

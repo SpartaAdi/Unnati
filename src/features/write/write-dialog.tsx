@@ -106,9 +106,8 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
   }
 
   function saved({ id, record, what, pattern, maybe, strong }: Saved) {
-    // A page is about a whole day, not one more time today.
-    const times = what === "tough" && !isPage(record) ? timesToday(all("mood_checks"), record) : 0;
-    const comes = replies.start(record, { dangerOnly: times >= 3 || what === "filed" });
+    const times = what === "tough" ? timesToday(all("mood_checks"), record) : 0;
+    const comes = replies.start(record, { dangerOnly: times >= 3 });
     if (what === "good" || what === "kept") return onClose();
     if (what === "help") return help.show();
     if (what === "paused") return setView({ at: "paused" });

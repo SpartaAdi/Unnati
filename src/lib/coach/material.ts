@@ -180,10 +180,15 @@ function entryAsk<K extends "tough" | "good">(kind: K, entry: Check, all: Materi
 export const toughAsk = (entry: Check, all: Material, date: LocalDate) => entryAsk("tough", entry, all, date);
 export const goodAsk = (entry: Check, all: Material, date: LocalDate) => entryAsk("good", entry, all, date);
 
+const NOTHING = { checks: [], situations: [], sprint: null, cards: [], profiles: [], activities: [], talk: [], facts: [], about: null };
+/** When only a warning would be shown: the entry alone. All that he told would cost the same as for a reply. */
+export const dangerAsk = (entry: Check, { reads, timeZone }: Material, date: LocalDate) =>
+  entryAsk(entry.side === "good" ? "good" : "tough", entry, { ...NOTHING, reads, timeZone }, date);
+
 /** The same request for an invented entry, with nothing of his in it. */
 export function exampleAsk({ side, text }: { side: Side; text: string }): AskOf<"tough" | "good"> {
-  const nothing = { checks: [], situations: [], sprint: null, cards: [], profiles: [], activities: [], talk: [], facts: [], about: null, reads: true, timeZone: "UTC" };
-  return { kind: side, text, feeling: null, pattern: read(text, { felt: side, past: [] }).pattern, known: known(nothing, "2026-01-01") };
+  const known_ = known({ ...NOTHING, reads: true, timeZone: "UTC" }, "2026-01-01");
+  return { kind: side, text, feeling: null, pattern: read(text, { felt: side, past: [] }).pattern, known: known_ };
 }
 
 /** "today, morning", or "40 days ago, journal". Never a date or a clock time. */

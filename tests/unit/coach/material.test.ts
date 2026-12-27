@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readAsk } from "@/lib/coach/asks";
-import { eveningAsk, eveningRead, goodAsk, type Material, maySend, profileAsk, speedAsk, stillThere, toughAsk, weekAsk } from "@/lib/coach/material";
+import { dangerAsk, eveningAsk, eveningRead, goodAsk, type Material, maySend, profileAsk, speedAsk, stillThere, toughAsk, weekAsk } from "@/lib/coach/material";
 import { check, did, situation } from "./make";
 
 const DAY = "2026-12-21";
@@ -232,6 +232,17 @@ describe("the evening and the week", () => {
     });
     it("never bring one that stays here", () => {
       expect(eveningAsk(all({ checks: [page(DAY, DAY, {}, { kept: true }), page("2026-11-02", DAY, { is_private: true })] }), DAY)).toBeNull();
+    });
+    it("look for danger without all that he told, because nothing else of the answer is shown", () => {
+      const own = page("2026-11-02", DAY, { side: "good" });
+      const about = "I teach maths.";
+      const talk = [{ id: "t", kind: "first", n: 1, question: "Who matters most?", answer: "My sister" }] as unknown as Material["talk"];
+      const made = dangerAsk(own, all({ checks: [own, morning], about, talk }), DAY)!;
+      expect(made.ask).toMatchObject({ kind: "good", when: "49 days ago, journal", text: own.note });
+      expect(JSON.stringify(made.ask)).not.toMatch(/maths|sister/);
+      expect(readAsk(JSON.parse(JSON.stringify(made.ask)))).toEqual(made.ask);
+      expect(dangerAsk(own, all({ reads: false }), DAY)).toBeNull();
+      expect(dangerAsk({ ...own, is_private: true }, all(), DAY)).toBeNull();
     });
     it("say so in the reply to it, and only there", () => {
       const own = page("2026-12-20");
