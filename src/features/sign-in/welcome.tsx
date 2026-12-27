@@ -6,7 +6,7 @@ export function Welcome({ canSave }: { canSave: boolean }) {
   return (
     <main className="pb-16">
       <Skyline days={[]}>
-        <h1 className="mx-auto max-w-xl px-6 pt-[calc(env(safe-area-inset-top)+40px)] text-[34px] font-bold leading-tight lg:pt-12 lg:text-5xl">
+        <h1 className="mx-auto max-w-xl px-6 pt-[calc(env(safe-area-inset-top)+40px)] text-[34px] font-semibold leading-tight lg:pt-12 lg:text-5xl">
           Unnati{" "}
           <span lang="hi" className="font-medium">
             उन्नति

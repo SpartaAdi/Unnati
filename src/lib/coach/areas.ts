@@ -19,7 +19,7 @@ export const FACTS: Record<Pillar, { ask: string; row: string }> = {
 };
 
 const MIDDLE = 5;
-/** Where the sliders start. Only the four: the setup sends these to Gemini, and a fact belongs to its own week. */
+/** Where the sliders start. Only the four: the setup sends these to the AI, and a fact belongs to its own week. */
 export function lastScores(profiles: Profile[]): Scores {
   const last = newest(profiles, "pillar_scores");
   return Object.fromEntries(PILLAR_KEYS.map((key) => [key, last?.[key] ?? MIDDLE])) as Scores;

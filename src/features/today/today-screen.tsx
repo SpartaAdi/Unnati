@@ -71,7 +71,7 @@ export function TodayScreen() {
   return (
     <>
       <Skyline covered={covered} days={today && !covered ? [0, 1, 2].map((back) => marks(addDays(today, -back))) : []}>
-        <h1 className="min-h-[1.25em] px-6 pt-[calc(env(safe-area-inset-top)+40px)] text-[34px] font-bold leading-tight lg:px-14 lg:pt-12 lg:text-5xl">
+        <h1 className="min-h-[1.25em] px-6 pt-[calc(env(safe-area-inset-top)+40px)] text-[34px] font-semibold leading-tight lg:px-14 lg:pt-12 lg:text-5xl">
           {now && dayAndHour(now, timeZone)}
         </h1>
         <Corner tab="today" />

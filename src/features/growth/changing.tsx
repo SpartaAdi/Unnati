@@ -66,7 +66,7 @@ export function Changing({ today }: { today: LocalDate }) {
 
 function Fact({ name, children }: { name: string; children: React.ReactNode }) {
   return (
-    <div className="border-b border-soft py-3">
+    <div className="border-b border-soft py-3 last:border-b-0">
       <dt className="font-semibold">{name}</dt>
       <dd className="text-muted">{children}</dd>
     </div>
@@ -193,9 +193,9 @@ function Week({ week, today, noticed }: { week: WeekLine; today: LocalDate; noti
       </span>
     </>
   );
-  if (!noticed) return <li className="border-b border-soft py-3">{text}</li>;
+  if (!noticed) return <li className="border-b border-soft py-3 last:border-b-0">{text}</li>;
   return (
-    <li className="border-b border-soft">
+    <li className="border-b border-soft last:border-b-0">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-14 w-full py-3 text-left">
         {text}
         {!open && <span className="block text-[15px] font-semibold text-muted">What stood out</span>}

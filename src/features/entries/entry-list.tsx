@@ -60,7 +60,7 @@ export function EntryList({
           </h2>
           <ul aria-labelledby={titleId} className="mt-2">
             {list.map((entry) => (
-              <li key={entry.id} className="border-b border-soft">
+              <li key={entry.id} className="border-b border-soft last:border-b-0">
                 <button
                   type="button"
                   onClick={() => (entry.good ? setEditing(entry.id) : open({ kind: "entry", id: entry.id }))}

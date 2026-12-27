@@ -50,11 +50,11 @@ interface Content {
     interview: Asked[];
     strengths: string[];
     patterns: string[];
-    /** What drives him: Gemini's words, and what he said about them. */
+    /** What drives him: the AI's words, and what he said about them. */
     beliefs: Drive[];
     blind_spots: string[];
     summary: string;
-    /** The weekly review, on the Sunday it is about. `read` is there once Gemini has answered, and empty when that answer had to go. */
+    /** The weekly review, on the Sunday it is about. `read` is there once the AI has answered, and empty when that answer had to go. */
     week: Partial<Omit<WeekAnswer, "drives"> & Read> & {
       /** The change is in his plan. */
       used?: boolean;
@@ -94,11 +94,11 @@ interface Content {
       told?: boolean;
       /** How it was before he switched it between good and tough. Switching back brings it back. */
       other?: { pattern: Pattern | null; told?: boolean; emotion: string | null };
-      /** What Gemini said about these words. */
+      /** What the AI said about these words. */
       reply?: Reply;
       /** "Keep this one here": never sent. */
       kept?: boolean;
-      /** yes: Gemini saw danger. no: he said it is not. Either way it is never sent again. */
+      /** yes: the AI saw danger. no: he said it is not. Either way it is never sent again. */
       danger?: "yes" | "no";
     };
     is_private: boolean;
@@ -138,7 +138,7 @@ interface Content {
     /** His own words, or what he accepted. */
     focus: string;
     done_at: Time;
-    /** Gemini's evening answer. */
+    /** The AI's evening answer. */
     coach: EveningAnswer & Read;
     practice: Practice;
     /** false: "Not today". Empty: he has not said. */

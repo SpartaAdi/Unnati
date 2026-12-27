@@ -166,7 +166,7 @@ function One({
   const where = whereAndWhen(driver.place, driver.part);
   const setsOff = [drive.trigger?.replace(/\.$/, ""), where].filter(Boolean).join(". ");
   return (
-    <article aria-labelledby={id} className="border-b border-soft pb-8">
+    <article aria-labelledby={id} className="border-b border-soft pb-8 last:border-b-0">
       <div className="flex flex-wrap items-center justify-between gap-x-4">
         <h3 id={id} className="text-xl font-semibold">
           {PLAYBOOK[driver.pattern].name}

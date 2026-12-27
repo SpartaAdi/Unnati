@@ -64,7 +64,7 @@ export function OpenList({ now, today, quiet }: { now: Date; today: LocalDate; q
           const pattern = checks.find((c) => c.id === s.mood_check_id)?.review?.pattern;
           const ask = s === asked ? askAbout(s, today, now) : null;
           return (
-            <li key={s.id} className="border-b border-soft py-3">
+            <li key={s.id} className="border-b border-soft py-3 last:border-b-0">
               <button
                 type="button"
                 onClick={() => open({ kind: "clear", id: s.id })}

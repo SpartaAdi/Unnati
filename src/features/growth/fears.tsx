@@ -39,7 +39,7 @@ export function Fears() {
       <p className="text-muted">{proofLine(all)}</p>
       <ul>
         {all.slice(0, more ? undefined : FEW).map((s) => (
-          <li key={s.id} className="border-b border-soft">
+          <li key={s.id} className="border-b border-soft last:border-b-0">
             <button type="button" onClick={() => setOpenId(s.id)} className="min-h-14 w-full py-3 text-left">
               <span className="line-clamp-2 break-words font-his text-muted">{s.feared}</span>
               {s.outcome?.trim() && <span className="line-clamp-2 break-words font-his">{s.outcome}</span>}

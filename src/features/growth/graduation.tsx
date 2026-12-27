@@ -57,7 +57,7 @@ export function Graduation({ sprint, onNext }: { sprint: RecordOf<"sprints">; on
         </thead>
         <tbody>
           {rows.map(([name, before, after]) => (
-            <tr key={name} className="border-b border-soft">
+            <tr key={name} className="border-b border-soft last:border-b-0">
               <th scope="row" className="py-2 text-left font-normal">
                 {name}
               </th>
@@ -89,7 +89,7 @@ export function EarlierPlans() {
       {open && (
         <ul>
           {old.map((s) => (
-            <li key={s.id} className="border-b border-soft py-3">
+            <li key={s.id} className="border-b border-soft py-3 last:border-b-0">
               <span className="block break-words">{s.result}</span>
               <span className="text-[15px] text-muted">
                 {[s.pillar && PILLARS[s.pillar].name, s.starts_on && `from ${dateLabel(s.starts_on)}`].filter(Boolean).join(", ")}

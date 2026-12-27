@@ -77,7 +77,7 @@ export function weeks(all: Check[], situations: Situation[], today: LocalDate): 
   });
 }
 
-/** What Gemini noticed in that week, while everything it came from is still there. */
+/** What the AI noticed in that week, while everything it came from is still there. */
 export const noticedIn = ({ from }: WeekLine, profiles: RecordOf<"profiles">[], checks: Check[]): string | null =>
   between(profiles, from, addDays(from, WEEK - 1)).findLast((p) => p.week?.noticed && usable(p.week, checks, profiles))?.week?.noticed ?? null;
 

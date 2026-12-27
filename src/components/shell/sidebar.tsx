@@ -12,9 +12,9 @@ export function Sidebar() {
   return (
     <div
       data-testid="sidebar"
-      className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-soft px-5 py-8 lg:flex"
+      className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-line px-5 py-8 lg:flex"
     >
-      <p className="px-3.5 text-[26px] font-bold leading-tight">
+      <p className="px-3.5 font-his text-[26px] font-semibold leading-tight">
         Unnati{" "}
         <span lang="hi" className="text-xl font-medium text-muted">
           उन्नति

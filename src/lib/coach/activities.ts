@@ -11,7 +11,7 @@ import { bestFirst, chance } from "./tally";
 interface About {
   name: string;
   minutes: number;
-  /** What to do, or the question to write about. Gemini's sentence, made for the moment, stands here instead. */
+  /** What to do, or the question to write about. The AI's sentence, made for the moment, stands here instead. */
   todo: string;
   /** Without writing: how it goes. With writing: how it ends. */
   steps: string[];
@@ -158,7 +158,7 @@ export function todosAbout(pattern: Pattern | null, { rows, sprint }: His): Todo
 /** What he may do after a hard entry. Nothing after one that he wrote to feel better: that would never end. */
 const mayHelp = (c: Check) => c.side === "tough" && !c.is_private && c.source !== "activity";
 
-/** All that fit a hard entry. Gemini's comes first, unless he said that its reply missed. */
+/** All that fit a hard entry. The AI's comes first, unless he said that its reply missed. */
 export function todosFor(check: Check, his: His): Todo[] {
   if (!mayHelp(check)) return [];
   const { pattern, reply } = check.review ?? {};
@@ -178,7 +178,7 @@ export type TodoNow = { did: Done } | { todo: Todo; entry: string | null } | nul
 /** The one activity for a day: for its newest hard entry, else from the advice, else for what comes up most. */
 export function todoNow({ checks, coach, mostly, practice, date, ...his }: His & {
   checks: Check[];
-  /** Gemini's advice for the day. */
+  /** The AI's advice for the day. */
   coach: Partial<Todo> | null;
   /** What came up most, up to the evening before. */
   mostly: Pattern | null;

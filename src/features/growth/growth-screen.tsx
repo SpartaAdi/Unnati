@@ -71,7 +71,7 @@ function Numbers({ today }: { today: LocalDate }) {
         <Section title="What keeps coming up">
           <ul>
             {coming.map(({ pattern, count, handled, place }) => (
-              <li key={pattern} className="border-b border-soft py-3">
+              <li key={pattern} className="border-b border-soft py-3 last:border-b-0">
                 <span className="block font-semibold">{PLAYBOOK[pattern].name}</span>
                 <span className="text-muted">
                   {[
@@ -91,7 +91,7 @@ function Numbers({ today }: { today: LocalDate }) {
         <Section title="What helps me">
           <ul>
             {helps.map(({ name, helped, tried }) => (
-              <li key={name} className="border-b border-soft py-3">
+              <li key={name} className="border-b border-soft py-3 last:border-b-0">
                 <span className="block font-semibold">{name}</span>
                 <span className="text-muted">{`Lighter ${helped} of ${tried} ${tried === 1 ? "time" : "times"}`}</span>
               </li>
@@ -123,7 +123,7 @@ function Wins() {
       <p className="text-muted">Same situation, new behaviour.</p>
       <ul>
         {wins.slice(0, all ? undefined : 5).map((win) => (
-          <li key={win.id} className="border-b border-soft">
+          <li key={win.id} className="border-b border-soft last:border-b-0">
             <button type="button" onClick={() => setOpen(win.id)} className="min-h-14 w-full py-3 text-left">
               <span className="line-clamp-3 whitespace-pre-wrap break-words font-his">{win.note}</span>
               <span className="text-[15px] text-muted">{dateLabel(win.local_date)}</span>
@@ -152,7 +152,7 @@ function PastDays({ today }: { today: LocalDate }) {
     <Section title="Past days">
       <ul>
         {days.slice(0, shown).map((day) => (
-          <li key={day} className="border-b border-soft">
+          <li key={day} className="border-b border-soft last:border-b-0">
             <button
               type="button"
               aria-expanded={open === day}

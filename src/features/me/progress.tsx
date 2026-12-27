@@ -61,7 +61,7 @@ export function MyProgress() {
           <p className="mt-1 text-muted">Points are for noticing and doing. How you felt never matters.</p>
           <dl className="mt-3 max-w-md">
             {Object.values(POINTS).map(([what, worth]) => (
-              <div key={what} className="flex justify-between gap-4 border-b border-soft py-2">
+              <div key={what} className="flex justify-between gap-4 border-b border-soft py-2 last:border-b-0">
                 <dt>{what}</dt>
                 <dd className="font-semibold tabular-nums">{worth}</dd>
               </div>
@@ -99,7 +99,7 @@ function ComesNext() {
       <h3 className="font-semibold">What comes next</h3>
       <dl className="mt-1">
         {waiting.map(([name, when]) => (
-          <div key={name} className="border-b border-soft py-2.5">
+          <div key={name} className="border-b border-soft py-2.5 last:border-b-0">
             <dt>{name}</dt>
             <dd className="text-[15px] text-muted">{when}</dd>
           </div>

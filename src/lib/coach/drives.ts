@@ -1,6 +1,6 @@
 /**
  * What drives him: the patterns that come up most, the thought behind each, and what he said about it himself.
- * The app counts and looks things up. Gemini only finds words, and they are his after "That's me".
+ * The app counts and looks things up. The AI only finds words, and they are his after "That's me".
  */
 import { addDays, type LocalDate, localDate, type Part, partOfDay } from "../day";
 import type { RecordOf } from "../records";
@@ -128,13 +128,13 @@ export const confirmed = (profiles: Profile[]): Drive[] =>
 export const refused = (profiles: Profile[]): { pattern: Pattern; thought: string }[] =>
   newestFirst(profiles).flatMap(({ beliefs }) => (beliefs ?? []).filter((d) => d.mine === false).map(({ pattern, thought }) => ({ pattern, thought })));
 
-/** The entries and answers behind Gemini's words are all still there, and still to be shared. */
+/** The entries and answers behind the AI's words are all still there, and still to be shared. */
 export const usable = (answer: { read?: string[] } | null | undefined, checks: Check[], profiles: Profile[] = []): boolean =>
   !!answer?.read?.every(
     (id) => checks.some((c) => c.id === id && !staysHere(c)) || profiles.some((p) => p.id === id && p.interview?.some((a) => a.answer && !a.kept)),
   );
 
-/** What stands under a pattern: his own word first, then Gemini's, his plan's and the playbook's. Null after "Not me". */
+/** What stands under a pattern: his own word first, then the AI's, his plan's and the playbook's. Null after "Not me". */
 export function driveFor(
   { pattern }: Pick<Driver, "pattern">,
   { profiles, checks, sprint }: { profiles: Profile[]; checks: Check[]; sprint: RecordOf<"sprints"> | null },
@@ -170,7 +170,7 @@ export function driveFor(
 export function decide(beliefs: Drive[], { mine: _, ...drive }: Drive, mine?: boolean | null): Drive[] {
   return [...beliefs.filter((d) => d.pattern !== drive.pattern), { ...drive, ...(mine !== undefined && { mine }) }];
 }
-/** New words from Gemini. What he has decided stays. */
+/** New words from the AI. What he has decided stays. */
 export function merged(beliefs: Drive[], fresh: Drive[]): Drive[] {
   const his = beliefs.filter((d) => d.mine !== undefined);
   return [...his, ...fresh.filter((d) => !his.some((h) => h.pattern === d.pattern))];
@@ -207,7 +207,7 @@ export function quoteOf(origin: Origin | null, checks: Check[], profiles: Profil
   return words && checksum(words) === origin.check ? words.replace(/\s+/g, " ") : null;
 }
 
-/** Gemini's reasons in the app's own shape, each quote found again in the text it names. */
+/** The AI's reasons in the app's own shape, each quote found again in the text it names. */
 export const asDrives = (
   found: FoundDrive[],
   texts: Record<"line" | "answer", { id: string; text: string }[]>,
@@ -247,6 +247,6 @@ const QUESTIONS = [
   "What are you afraid would happen if you said it?",
   "What would you tell a friend who felt this?",
 ];
-/** Gemini's, or one of four in turn. */
-export const weekQuestion = (sunday: LocalDate, fromGemini: string | null | undefined): string =>
-  fromGemini || QUESTIONS[Math.floor(Date.parse(sunday) / (7 * 24 * HOUR_MS)) % QUESTIONS.length];
+/** The AI's, or one of four in turn. */
+export const weekQuestion = (sunday: LocalDate, fromAi: string | null | undefined): string =>
+  fromAi || QUESTIONS[Math.floor(Date.parse(sunday) / (7 * 24 * HOUR_MS)) % QUESTIONS.length];
