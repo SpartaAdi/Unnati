@@ -282,6 +282,8 @@ test.describe("a line for his profile", () => {
     await gemini(context, (body) => answer(body, rounds[0]));
     await open(page);
     await expect.poll(facts(supabase)).toHaveLength(2);
+    // Closed here, or this device can be the one that sees the later entry first.
+    await page.goto("about:blank");
     await supabase.db.as(ANNA).query("update facts set mine = false, updated_at = now() where line = 'Two'");
     // One more entry for that evening arrives, so the other device looks again.
     await wrote(supabase, { day: "2026-12-21", time: "20:00", note: "I said it to her at dinner", side: "good" });
