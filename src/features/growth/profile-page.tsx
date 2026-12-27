@@ -115,6 +115,7 @@ function Profile({ write, onPlan }: { write: boolean; onPlan(): void }) {
           </button>
         </p>
       )}
+      {facts.length > 0 && <p className="mb-5 text-muted">Tap a line to see your own words behind it, or to change it.</p>}
       {!paused && (
         <div className="mb-8">
           {more ? (
@@ -356,7 +357,7 @@ function Sources({ fact }: { fact: Fact }) {
   const said = fact.sources.flatMap((origin) => saidIn(origin, { checks, talk, settings }) ?? []);
   // Two places can be in one sentence.
   const once = said.filter((s, i) => said.findIndex((other) => other.words === s.words) === i);
-  if (!once.length) return <p className="text-[15px] text-muted">You have changed those words since.</p>;
+  if (!once.length) return <p className="text-[15px] text-muted">Those words are private now, or you have changed them.</p>;
   return (
     <ul className="flex flex-col gap-2">
       {once.map(({ words, day }) => (

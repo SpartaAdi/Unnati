@@ -16,7 +16,7 @@ Each plan ends in working, tested software. A plan is written just before it is 
 | **4d. What I feared, what happened** ([plan](2026-12-24-unnati-fears.md)) | [its own design](../specs/2026-12-24-unnati-fears-design.md) | Write what could go wrong before you say or do it, say how it went, and see both when you hesitate again | Live since 25 December 2026 (India) |
 | **4e. Something to do** ([plan](2026-12-25-unnati-activities.md)) | [its own design](../specs/2026-12-25-unnati-activities-design.md) | Write up to 15,000 characters, and get something practical to do for exactly what is wrong: writing it out, a walk, preparing the talk | Live since 26 December 2026 |
 | **4f. Claude and the look** ([plan](2026-12-27-unnati-claude-and-the-look.md)) | [Unnati knows me](../specs/2026-12-27-unnati-knows-me-design.md), step 1 | Get replies from Claude with nothing hidden, Gemini as the backup, see what it costs, read it in the new font | Live since 27 December 2026 |
-| **4g. The first talk and my profile** ([plan](2026-12-27-unnati-first-talk-and-profile.md)) | the same, step 2 | See in a reminder since when it asks, answer about ten questions that build on what you told, read and correct what the app knows about you | Go-ahead to replace `remind`, for two tables, and for `main` |
+| **4g. The first talk and my profile** ([plan](2026-12-27-unnati-first-talk-and-profile.md)) | the same, step 2 | See in a reminder since when it asks, answer about ten questions that build on what you told, read and correct what the app knows about you | Built, not live yet. Go-ahead for `main` and `remind` (the reminder), for two tables, then for `main` again |
 | **5. Launch** | 6 | Use it on the real address | See below |
 | *Seven days of real use* | | | |
 

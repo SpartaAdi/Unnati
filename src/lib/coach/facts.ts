@@ -94,6 +94,8 @@ export function asFacts(found: FoundFact[], texts: Record<FoundFact["from"][numb
   return { lines: good, lost };
 }
 
+/** The server takes no more. */
+const MOST_SENT = 200;
 /**
  * What stands, for a request. A line that rests only on something that stays here is his alone, and what drives
  * him waits for his "That's me". What he wrote himself has no source and always goes.
@@ -103,7 +105,8 @@ export const sendable = (facts: Fact[], may: (origin: Origin) => boolean): Known
     .filter((f) => f.part !== "drives" || f.mine)
     .filter((f) => !f.sources?.length || f.sources.some(may))
     .filter((f) => !soundsUnsafe(f.line!))
-    .map((f) => ({ part: f.part!, line: f.line!, sure: !!f.mine, ...(f.more && { more: f.more }) }));
+    .map((f) => ({ part: f.part!, line: f.line!, sure: !!f.mine, ...(f.more && { more: f.more }) }))
+    .slice(0, MOST_SENT);
 
 const MOST_REFUSED = 20;
 /** Never to be said again, the newest first. */

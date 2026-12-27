@@ -31,15 +31,14 @@ Two kinds of levels would confuse. The old one counted use, so it goes. "Days I 
 
 Opened from Today or Growth, "Let me get to know you".
 
-1. **One open page:** "Tell me about you: health, family, friends, work, money, and what you carry." 15,000 characters, or skip.
-2. **"What I understood":** a few lines by area. Each can be corrected on the spot.
-3. **Follow-up pages,** one to three questions each, about ten in all and never more than twelve.
+1. **One open page,** only if he has not told about himself yet: "Tell me about yourself". It is saved as his one text about himself, up to 40,000 characters, and can be left empty.
+2. **Pages with questions,** one to three questions each, about ten in all and never more than twelve.
    - Each page is made from everything said so far, all of it, not the last answer.
    - Nothing is asked that he has answered. Each question names what it builds on.
    - They cover home and work, and what is still thin: people, body, habits, beliefs, what has worked before, who he wants to become, and what a normal day looks like once this has worked.
    - Every question can be skipped. "That's enough" ends the talk at any page.
-4. **Twenty short statements** about personality, one tap each, about three minutes.
-5. **His profile,** to read and correct. Then the 30-day plan and his levels to begin with.
+3. **His profile,** to read and correct. Then the 30-day plan.
+4. With step 3: **twenty short statements** about personality, one tap each, about three minutes, and his levels to begin with.
 
 Every answer is saved as he goes, on all his devices, and stays until he deletes it. He can stop and go on days later. A new long answer can be added at any time: "Tell me more" in the profile.
 
@@ -69,7 +68,7 @@ Rules:
 - New lines are marked "New" until he taps **That's me** or **Not me**, or edits them. "Not me" is final for that thought.
 - It grows with the evening, by at most three lines a day, and is looked through as a whole on Sunday. A line that is no longer true is closed with its date, not deleted, so he can look back at "In December" and "Now".
 - New lines go along with requests, marked as not confirmed. Only "What drives me" waits for his tap, as today.
-- What he confirmed or wrote himself, the AI never changes or closes. It only suggests it.
+- What he confirmed or wrote himself, the AI never changes or closes. From the Sunday review on, it may suggest it.
 - A line is a short rewording with a link to where it comes from. His own sentences are looked up there, never copied.
 - If he deletes an entry or an answer, the lines that rest only on it go too. If he keeps it here or makes it private later, those lines stay visible to him and are no longer sent.
 - What he has already said "That's me" or "Not me" to moves into the profile.

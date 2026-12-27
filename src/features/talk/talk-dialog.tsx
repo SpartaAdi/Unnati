@@ -24,7 +24,8 @@ const TALK_MS = 65_000;
 
 const titleOf = (page: Row[]) => {
   const [from, to] = [page[0].n!, page.at(-1)!.n!];
-  return `Question ${from}${to > from ? ` to ${to}` : ""} of about ${Math.max(ABOUT, to)}`;
+  const these = to === from ? `Question ${from}` : `Questions ${from} ${to === from + 1 ? "and" : "to"} ${to}`;
+  return `${these} of about ${Math.max(ABOUT, to)}`;
 };
 
 /** The first talk, page by page. Everything is saved at once, so he can stop anywhere and go on on any device. */

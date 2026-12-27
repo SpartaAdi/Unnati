@@ -148,3 +148,8 @@ describe("his own words behind a line", () => {
     expect(saidIn(sourceOf("my knee hurt", { table: "talk", id: answer.id, text })!, { ...saved, talk: [{ ...answer, answer: text }] })?.words).toBe("my knee hurt");
   });
 });
+
+it("sends no more lines than the server takes", () => {
+  const many = Array.from({ length: 230 }, (_, i) => fact({ line: `Line ${i}`, mine: true }));
+  expect(sendable(many, () => true)).toHaveLength(200);
+});

@@ -37,6 +37,16 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - What he writes about an entry he keeps here starts with "Keep this one here" on.
 - `todo` from the AI can be missing, in old replies and plans `activity` too. Then the app's own sentence stands there, or nothing.
 
+**The talk and his profile** (`src/lib/coach/talk.ts`, `facts.ts`)
+- One way in, from Today and from Growth (`TalkProvider`): about ten questions, his profile, his 30 days. His text in `app_settings.memory` is the start of the talk. Every question goes by all he told, and none asks what he has answered.
+- Two devices make one set: the id of a question comes from its number (`first:3`), that of an evening's line from the day and its place (`useFixedId`).
+- A line of the profile is a short rewording with the place of his words (`sources`). The app looks each one up: no source, no line. His sentence is looked up again each time (`saidIn`), never copied. A line without `sources` is his own.
+- After every edit of a text he told, call `reanchor` (`useTold` does), or the lines lose their quotes.
+- A line goes when all its sources are known to be deleted (`TidyProfile`, `isDeleted`). A source that is merely missing is on its way to a new phone.
+- `mine`: null is new, true is his, false is a No for good. He alone changes or closes a line that is his. "What drives me" goes along only after "That's me", the other parts also while new.
+- An evening adds three lines at most, never to "In short". They are taken off the card's `coach`.
+- Danger in the talk: help opens, the words become private entries that know their question (`review.talk`), and the same day he is asked once if it is long over. If so, they are his answer after all (`past`). Then they are read, but no help opens for them again.
+
 **Text boxes**
 - Never use `maxLength`, and never set a textarea's value while someone types: dictation gets cut. Show how far over it is instead.
 - He writes long: `ROOM_TO_WRITE` (15,000 characters) wherever he tells something, `ROOM_ABOUT_HIM` (40,000) for the one text about himself, 300 for what stands on a card each day. Whatever runs over his words must stay quick at that length (`tests/unit/coach/long.test.ts`).
@@ -88,7 +98,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - `maySend` (`src/lib/coach/material.ts`) decides which entries go along. On a day with a private entry nothing is sent until 4 am.
 - Every request syncs first and looks once more right before it sends (`useAi().ask`, `lastLook`), because his Nobody can come from the other device. Never add a wait after that last look.
 - An older copy of the app can send requests for days. A new field in a request is optional on the server, or that copy gets no reply and no look at danger. It names no AI and means Gemini, and still hides names as `[Person 1]`.
-- The AI gets the seven fixed requests in `src/lib/coach/asks.ts` and nothing else, at most 40 a day. The server checks each one again and stores none of his words.
+- The AI gets the nine fixed requests in `src/lib/coach/asks.ts` and nothing else, at most 40 a day. `question` is only for older copies of the app. The server checks each one again and stores none of his words.
 - Every wait has a "Don't wait" or an end after some seconds, and every place works without an AI. He never sees an error from it, nor a placeholder like `[Person 1]`.
 - A question or a piece of advice goes by everything he told, never by one detail of his last answer.
 - The advice for a day goes by the 14 days before it, today and yesterday apart from the rest. An old problem that has not come up for a week stays out, also if his plan is about it.
@@ -100,10 +110,10 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - What drives him (`src/lib/coach/drives.ts`) is his only after "That's me", and only then goes along with other requests. "Not me" is final for that thought. The app counts, the AI only finds words.
 - A quote from him is looked up each time (`quoteOf`), never copied. The AI never guesses about his childhood, his parents, a death or a medicine: `readAnswer` drops it unless he wrote that word himself.
 - Help opens for unsafe words even when they can't be saved.
-- The safety check runs before anything else, in every text box: `LongText` does it unless `ownCheck` is set, which only entries do. Unsafe words become one private entry and are saved nowhere else. Private entries are never counted, asked about or coached.
+- The safety check runs before anything else, in every text box: `LongText` does it unless `ownCheck` is set, which only entries and the talk do. Unsafe words become a private entry (`putAside`) and are saved nowhere else. Private entries are never counted, asked about or coached.
 - The word list always misses some, so "Talk to someone" stays in the tough flow and in Me. Add missed phrases to `tests/unit/coach/safety.test.ts` first, with an everyday look-alike.
 - An entry holds his words and the reply to them. Never copy his words into another table to show them later. Look them up, so a deleted entry is gone everywhere.
-- His answers in the setup stay on the device until the plan is made or the day ends, and are never saved.
+- A setup left halfway (scores, patterns, plan) stays on the device until the plan is made or the day ends.
 - The reader learns only from what he corrected (`review.told`), never from its own guesses.
 - He says whether it was good or tough. The app only guesses what it was about, and one tap corrects it.
 - A feeling can be a word of his own (`src/lib/coach/feelings.ts`), so never treat `emotion` as one of the app's ten. The list is looked up in his entries, never stored.

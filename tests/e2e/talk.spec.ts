@@ -49,14 +49,14 @@ test("each page builds on all he told, and the talk goes on on his other device"
   await open(page);
   await expect(card(page)).toContainText("About ten questions, made from what you have told me. Stop any time and go on later.");
   await start(page);
-  await expect(title(page)).toHaveText("Question 1 to 2 of about 10");
+  await expect(title(page)).toHaveText("Questions 1 and 2 of about 10");
   expect(talks(asked)).toHaveLength(1);
   expect(talks(asked)[0]).toMatchObject({ left: 12, skipped: [], known: { about: ABOUT } });
   await expect(sheet(page)).toContainText("Leave empty what you don't want to answer.");
   // Two boxes, one button.
   await box(page, PAGES[0][0]).fill("My chest gets tight");
   await tap(page, "Next");
-  await expect(title(page)).toHaveText("Question 3 to 5 of about 10");
+  await expect(title(page)).toHaveText("Questions 3 to 5 of about 10");
   expect(talks(asked)[1]).toMatchObject({
     left: 10,
     skipped: [PAGES[0][1]],
@@ -70,7 +70,7 @@ test("each page builds on all he told, and the talk goes on on his other device"
   const other = await otherDevice();
   await open(other, "15:00");
   await card(other).getByRole("button", { name: "Go on" }).click();
-  await expect(title(other)).toHaveText("Question 3 to 5 of about 10");
+  await expect(title(other)).toHaveText("Questions 3 to 5 of about 10");
   await box(other, PAGES[1][0]).fill("My choir");
   await tap(other, "Next");
   // Nobody is connected there, so the app asks its own.
@@ -88,7 +88,7 @@ test("each page builds on all he told, and the talk goes on on his other device"
   await comeBack(page);
   await expect(card(page)).toContainText("5 of about 10 done.");
   await card(page).getByRole("button", { name: "Go on" }).click();
-  await expect(title(page)).toHaveText("Question 6 to 7 of about 10");
+  await expect(title(page)).toHaveText("Questions 6 and 7 of about 10");
   expect(talks(asked)).toHaveLength(2);
 });
 
@@ -111,7 +111,7 @@ test("with nothing told yet, one open page comes first", async ({ page, context,
   expect(asked.filter((a) => a.kind === "talk")).toEqual([]);
   await box(page, "Tell me about yourself").fill(ABOUT);
   await tap(page, "Next");
-  await expect(title(page)).toHaveText("Question 1 to 2 of about 10");
+  await expect(title(page)).toHaveText("Questions 1 and 2 of about 10");
   expect(talks(asked)[0].known.about).toBe(ABOUT);
   await expect.poll(() => sql(supabase, "select memory from app_settings")).toEqual([{ memory: ABOUT }]);
 });
@@ -147,7 +147,7 @@ test("while nobody answers it has ten questions of its own", async ({ page, cont
   await open(page);
   await start(page);
   for (const first of [1, 3, 5, 7, 9]) {
-    await expect(title(page)).toHaveText(`Question ${first} to ${first + 1} of about 10`);
+    await expect(title(page)).toHaveText(`Questions ${first} and ${first + 1} of about 10`);
     await tap(page, "Next");
   }
   await expect.poll(over(supabase)).toBe(true);
@@ -183,7 +183,7 @@ test("when he closes it meanwhile, the page is there the next time", async ({ pa
   release();
   await expect.poll(saved(supabase)).toMatchObject([{ q: PAGES[0][0] }, { q: PAGES[0][1] }]);
   await card(page).getByRole("button", { name: "Go on" }).click();
-  await expect(title(page)).toHaveText("Question 1 to 2 of about 10");
+  await expect(title(page)).toHaveText("Questions 1 and 2 of about 10");
   expect(talks(asked)).toHaveLength(1);
 });
 
@@ -216,7 +216,7 @@ test.describe("an answer that can't be used", () => {
     await expect(box(page, FIXED[0])).toBeVisible();
     await box(page, FIXED[0]).fill("I get up at six");
     await tap(page, "Next");
-    await expect(title(page)).toHaveText("Question 3 to 5 of about 10");
+    await expect(title(page)).toHaveText("Questions 3 to 5 of about 10");
     expect(talks(asked)).toHaveLength(2);
   });
 });
@@ -241,7 +241,7 @@ test.describe("hard words", () => {
     await tap(page, "Done");
     await expect(title(page)).toHaveText(ASK);
     await tap(page, "From the past, and I'm safe");
-    await expect(title(page)).toHaveText("Question 3 to 5 of about 10");
+    await expect(title(page)).toHaveText("Questions 3 to 5 of about 10");
     expect(talks(asked)[1].known.told).toEqual([
       { question: PAGES[0][0], answer: HARD, past: true },
       { question: PAGES[0][1], answer: "She knows that" },
@@ -279,7 +279,7 @@ test.describe("hard words", () => {
     await page.clock.runFor(2_000);
     await expect(title(page)).toHaveText(ASK);
     await tap(page, "From the past, and I'm safe");
-    await expect(title(page)).toHaveText("Question 3 to 5 of about 10");
+    await expect(title(page)).toHaveText("Questions 3 to 5 of about 10");
   });
 
   test("the open page too, however long it is", async ({ page, context, supabase }) => {
@@ -292,7 +292,7 @@ test.describe("hard words", () => {
     await expect(title(page)).toHaveText(HELP);
     await tap(page, "Done");
     await tap(page, "From the past, and I'm safe");
-    await expect(title(page)).toHaveText("Question 3 to 4 of about 10");
+    await expect(title(page)).toHaveText("Questions 3 and 4 of about 10");
     const told = talks(asked)[0].known.told as { answer: string }[];
     expect(told.map((t) => t.answer).join("")).toBe(long);
     await expect.poll(() => sql(supabase, "select id from mood_checks where deleted_at is null")).toEqual([]);
@@ -310,7 +310,7 @@ test.describe("hard words", () => {
     await tap(page, "Done");
     await expect(title(page)).toHaveText(ASK);
     await tap(page, "From the past, and I'm safe");
-    await expect(title(page)).toHaveText("Question 3 to 5 of about 10");
+    await expect(title(page)).toHaveText("Questions 3 to 5 of about 10");
     expect(talks(asked)[2].known.told).toEqual([{ question: PAGES[0][0], answer: "I saw no way on", past: true }]);
   });
 });

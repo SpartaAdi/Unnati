@@ -9,7 +9,7 @@ export const GUIDE: Record<Tab, [string, string, string]> = {
   ],
   growth: [
     "How I'm changing: your last 14 days, and week by week.",
-    "What drives me: the thought behind what keeps coming up. Only you decide if it is true.",
+    "My profile: what the app knows about you, line by line. Only you decide if it is true.",
     "Wins: the same old situation, handled in a new way.",
   ],
   me: [
@@ -28,6 +28,24 @@ interface Answer {
 }
 
 export const ANSWERS: Answer[] = [
+  {
+    id: "talk",
+    ask: "What is Let me get to know you?",
+    answer: "About ten questions, made from all you have told. Leave out what you like. Stop any time and go on days later, on any device. At the end you get your profile and your next 30 days.",
+    also: "first talk start setup set begin interview question questions",
+  },
+  {
+    id: "profile",
+    ask: "What is My profile?",
+    answer: "What the app knows about you. That's me keeps a line, Not me drops it for good. Tap a line for your own words behind it. Up to three lines can be new each evening, and it all goes along when you write.",
+    also: "knows about me personality people strengths line lines record grow",
+  },
+  {
+    id: "profile-correct",
+    ask: "How do I correct or add to my profile?",
+    answer: "In Growth, open My profile. Tap a line to edit or delete it, Add for one of your own, or Tell me more to write freely. What you told me holds your answers.",
+    also: "wrong missing change edit fix tell answers told",
+  },
   {
     id: "good-tough",
     ask: "What do Good and Tough do?",
@@ -109,7 +127,7 @@ export const ANSWERS: Answer[] = [
   {
     id: "who-reads",
     ask: "What do Claude and Gemini read?",
-    answer: "All you write here, word for word, with your plan, scores and counts. Only a private entry and one you keep here stay out. Neither remembers you, so the app sends along what it knows.",
+    answer: "All you write here, word for word, with your profile, plan, scores and counts. Only a private entry and one you keep here stay out. Neither remembers you, so the app sends along what it knows.",
     also: "google get gets sent share privacy goes ai see names hidden",
   },
   {
@@ -151,7 +169,7 @@ export const ANSWERS: Answer[] = [
   {
     id: "plan",
     ask: "How do my 30 days work?",
-    answer: "One area for 30 days, with one line to use each time an old situation comes back, and something that does you good after it. You can edit it or start again any time.",
+    answer: "One area for 30 days, made from all you told: a line to use each time an old situation comes back, and something that does you good after it. You can edit it or start again any time.",
     also: "plan sprint area pillar setup",
   },
   {

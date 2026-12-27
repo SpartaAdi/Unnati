@@ -98,7 +98,7 @@ test("the end of the talk leads straight to it, and to his 30 days", async ({ pa
   await gemini(context, answering(LINES));
   await open(page);
   await profile(page).getByRole("button", { name: "Start" }).click();
-  await expect(title(page)).toHaveText("Question 1 to 2 of about 10");
+  await expect(title(page)).toHaveText("Questions 1 and 2 of about 10");
   await tap(page, "That's enough");
   await expect(title(page)).toHaveText("My profile");
   await expect(part(page, "In short")).toContainText("You teach maths and you sing.");
