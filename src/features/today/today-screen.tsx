@@ -111,12 +111,13 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
         {!paused && <WelcomeBack today={today} />}
         {/* First, so that Done is in reach without scrolling. */}
         {open === "morning" && <MorningCard key={today} date={today} fresh={fresh} onDone={finishCard} />}
+        {/* High up, or he misses it on the iPhone. He closes it with one tap. */}
+        {!paused && <ClaudeNotice today={today} />}
         {!paused && !restful && <StartHere today={today} />}
         {open === "evening" && <EveningCard onStart={() => setClosing(evening)} />}
         {forToday && <ForToday date={today} />}
         {open === "check" && <CheckCard minutes={localMinutes(now, timeZone)} times={times} />}
         {!open && <p className="text-muted">{night ? "Day closed. Rest well." : `Next check-in at ${next}`}</p>}
-        {!paused && <ClaudeNotice today={today} />}
         <TakeAMoment date={evening} bare={paused} />
         <WeekLine />
         {!paused && <LevelLine />}

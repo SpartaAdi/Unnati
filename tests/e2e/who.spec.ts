@@ -160,6 +160,10 @@ test("90% says what he can do, closed it stays closed, and 95% speaks up again",
   await expect(note(page)).toContainText("About $91 of $100 used. New credit on 21 January.");
   await expect(note(page).getByRole("button", { name: "Bring Gemini up to speed" })).toBeVisible();
   expect(await fits(page)).toBe(true);
+  // All of it is there without scrolling, above the bar.
+  const card = (await note(page).boundingBox())!;
+  const dock = await page.getByTestId("dock").boundingBox();
+  expect(card.y + card.height).toBeLessThanOrEqual(dock?.y ?? page.viewportSize()!.height);
   await page.reload();
   await expect(note(page)).toContainText("91%");
   await note(page).getByRole("button", { name: "Close this note" }).click();
