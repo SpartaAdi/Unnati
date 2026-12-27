@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
-import { comeBack, entries, onDevice, say, sheet, tap, title } from "./box";
+import { comeBack, entries, onDevice, plus, say, sheet, tap, title } from "./box";
 import { type Body, gemini, nobody, region, settings, type Supabase } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
@@ -48,13 +48,39 @@ test("until Claude is connected, Gemini answers the same entry", async ({ page, 
   await page.goto("/me");
   await expect(who(page).getByRole("radio", { name: "Claude" })).toBeChecked();
   await expect(who(page)).toContainText("Claude is not connected yet. Gemini answers.");
+  // It says who really read it.
+  await who(page).getByRole("button", { name: "Bring Gemini up to speed" }).click();
+  await expect(sheet(page)).toContainText("What Gemini understood");
+});
+
+test("while Nobody answers he can still keep one entry here, and the others are read later", async ({ page, context }) => {
+  const asked = await gemini(context);
+  await open(page, "me");
+  await pickWho(page, "Nobody");
+  await expect(who(page)).toContainText("Claude or Gemini reads what you wrote meanwhile once you pick one, except what you keep here.");
+  await page.goto("/today");
+  await plus(page).click();
+  await sheet(page).getByLabel("Keep this one here").check();
+  await sheet(page).getByRole("textbox").fill("Neha was rude about my slides");
+  await tap(page, "Tough");
+  await expect(sheet(page).getByLabel("Keep this one here")).toBeChecked();
+  await tap(page, "Later");
+  await say(page, CUT);
+  await expect(sheet(page).getByLabel("Keep this one here")).not.toBeChecked();
+  await tap(page, "Later");
+  expect(asked).toEqual([]);
+  await page.goto("/me");
+  await pickWho(page, "Claude");
+  await who(page).getByRole("button", { name: "Bring Claude up to speed" }).click();
+  await expect(sheet(page)).toContainText("What Claude understood");
+  expect(asked.map((a) => (a as unknown as { lines: { text: string }[] }).lines.map((l) => l.text))).toEqual([[CUT]]);
 });
 
 test("Nobody sends nothing, on both devices, until he chooses again", async ({ page, context, supabase, otherDevice }) => {
   const asked = await gemini(context);
   await open(page, "me");
   await pickWho(page, "Nobody");
-  await expect(who(page)).toContainText("Nothing you write is read. The app uses its own advice.");
+  await expect(who(page)).toContainText("Nothing is read for now.");
   await expect(who(page).getByRole("button", { name: /up to speed|example/ })).toHaveCount(0);
   await expect.poll(() => sql(supabase, "select gemini_since s from app_settings")).toEqual([{ s: null }]);
   const mac = await otherDevice();
@@ -183,6 +209,16 @@ test("the counter adds up, and he can set it right", async ({ page, supabase }) 
   await cost(supabase, "2026-12-29", 5);
   await comeBack(page);
   await expect(who(page)).toContainText("About $35 of $100 used.");
+});
+
+test("the right day of the new credit also moves the day Claude comes back", async ({ page, supabase }) => {
+  await settings(supabase, { ai: { who: "claude", instead: { who: "gemini", until: "2027-01-21", why: "chosen" } } });
+  await open(page, "me");
+  await expect(who(page)).toContainText("Until 21 January, then Claude again.");
+  await who(page).getByRole("button", { name: "Set it right" }).click();
+  await who(page).getByLabel("Day of the new credit").fill("5");
+  await who(page).getByRole("button", { name: "Save" }).click();
+  await expect(who(page)).toContainText("Until 5 January, then Claude again.");
 });
 
 test("up to speed: it says what it understood, he corrects it, and that goes along from then on", async ({ page, context, supabase }) => {

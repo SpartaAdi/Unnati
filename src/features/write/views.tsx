@@ -6,7 +6,6 @@ import { Chips, Picks } from "@/components/ui/chips";
 import { LongText } from "@/components/ui/long-text";
 import { SideButtons } from "@/components/ui/side-buttons";
 import { Tick } from "@/components/ui/tick";
-import { useAi } from "@/features/coach/coach-provider";
 import { GoodLines, ToughLines } from "@/features/coach/reply-lines";
 import type { Todo } from "@/lib/coach/activities";
 import {
@@ -66,7 +65,6 @@ export function Write({
   keep?: boolean;
 }) {
   const { save, understand } = useCoach();
-  const { who } = useAi();
   const [kept, setKept] = useState(keep);
   return (
     <LongText
@@ -88,11 +86,10 @@ export function Write({
               empty ? onFeel(side) : submit(async (text) => await onSaved(await save(text, side, undefined, typeof as === "function" ? as() : as, kept)))
             }
           />
-          {who !== "nobody" && (
-            <div className="mt-3">
-              <Tick label={KEEP} checked={kept} onChange={setKept} />
-            </div>
-          )}
+          {/* Also while nobody answers: what he writes now is read once someone does again. */}
+          <div className="mt-3">
+            <Tick label={KEEP} checked={kept} onChange={setKept} />
+          </div>
         </>
       )}
     />
@@ -530,7 +527,6 @@ export function Entry({
 }) {
   const { save, keepHere, falseAlarm, forget } = useCoach();
   const { remove } = useStore();
-  const { who } = useAi();
   const tough = toughReply(check);
   const good = goodReply(check);
   const situations = useRecords("situations");
@@ -575,7 +571,7 @@ export function Entry({
           </Button>
         </div>
       )}
-      {check && !check.is_private && who !== "nobody" && check.note && (
+      {check && !check.is_private && check.note && (
         <div className="mt-6">
           <Tick label={KEEP} checked={!!check.review?.kept} onChange={(on) => keepHere(check.id, on)} />
         </div>

@@ -97,7 +97,6 @@ test("at the end of the plan one button asks, and the fact outlives the next pla
   await tap(page, "Save");
   await expect(cells(page, "Days I spoke up")).toHaveText(["–", "6", ""]);
   await card.getByRole("button", { name: "Plan the next 30 days" }).click();
-  await tap(page, "No, keep them here");
   await expect(title(page)).toHaveText("How is life now?");
   await sheet(page).getByRole("slider", { name: "Money" }).fill("8");
   await tap(page, "Next");
@@ -116,7 +115,7 @@ test("at the end of the plan one button asks, and the fact outlives the next pla
     .poll(async () => (await saved(supabase)).slice(1))
     .toEqual([
       { s: { health: 5, relationships: 4, career: 3, money: 7, days: { career: 6 } } },
-      { s: { health: 5, relationships: 4, career: 3, money: 8 } }, // the setup sends these to Gemini, so no fact in here
+      { s: { health: 5, relationships: 4, career: 3, money: 8 } }, // a fact belongs to its own week, so none in here
     ]);
 });
 
@@ -127,7 +126,6 @@ test("a setup left halfway goes on from the scores he gave since", async ({ page
   // His scores are on this device now. Without them the setup begins from others, and has to ask again.
   await expect(cells(page, "Health").first()).toHaveText("5");
   await setUp.click();
-  await tap(page, "No, keep them here");
   await sheet(page).getByRole("slider", { name: "Health" }).fill("2");
   await tap(page, "Next");
   await sheet(page).getByRole("textbox").fill("He cut me off again");

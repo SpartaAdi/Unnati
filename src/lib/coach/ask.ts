@@ -1,7 +1,7 @@
 import { getClient } from "../auth/session";
 import type { LocalDate } from "../day";
 import type { Ai } from "../records";
-import { type Answers, type Ask, type AskOf, type Kind, readAnswer } from "./asks";
+import { type Answers, type Ask, type AskOf, type Kind, readAnswer, wordsIn } from "./asks";
 
 /** A little longer than the server waits. Claude thinks first, so it takes longer. */
 const PATIENCE_MS: Record<Ai, Record<Kind, number>> = {
@@ -38,7 +38,7 @@ export async function askCoach<K extends Kind>(ask: AskOf<K>, ai: Ai, day: Local
     if (response.status === 204) return { answer: null, why: "no_key" };
     if (response.status === 402) return { answer: null, why: "empty" };
     if (!response.ok) return failed;
-    const answer = readAnswer(ask as Ask, await response.json(), body) as Answers[K] | null;
+    const answer = readAnswer(ask as Ask, await response.json(), wordsIn(ask)) as Answers[K] | null;
     return answer ? { answer } : failed;
   } catch {
     return failed;

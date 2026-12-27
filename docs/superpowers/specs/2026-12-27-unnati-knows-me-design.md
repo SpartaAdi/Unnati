@@ -1,6 +1,6 @@
 # Unnati knows me
 
-Status: approved by the owner on 27 December 2026, with font C. Changes the earlier designs where they differ.
+Status: approved by the owner on 27 December 2026, with font C. Changes the earlier designs where they differ. Step 1 (Claude and the look) is built. Steps 2 to 4 are not.
 
 ## Why
 

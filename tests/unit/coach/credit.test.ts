@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { creditNow, paceLine, saidUsed, sumLine, usedLine, weekUse } from "@/lib/coach/credit";
+import { creditNow, paceLine, saidUsed, sumLine, usedLine, weekLine, weekUse } from "@/lib/coach/credit";
 import { lastMonthly, nextMonthly } from "@/lib/day";
 import { settings, used } from "./make";
 
@@ -57,6 +57,19 @@ describe("the pace", () => {
     const uses = [used("2026-12-28", 10), used("2026-12-29", 10), used("2026-12-30", 10)];
     expect(creditNow({ settings: undefined, uses, today: "2026-12-30" }).lasts).toBe("2027-01-06");
   });
+  it("spreads what his billing page adds over the whole month so far", () => {
+    // 40 dollars in the 20 days before the app counted anything: 2 a day, so 60 more last until the 21st.
+    const start = { settings: undefined, uses: [used("2027-01-10", 0.1)], today: "2027-01-10" };
+    const saved = settings(saidUsed(start, { used: 40, amount: 100, day: 21 }));
+    expect(creditNow({ ...start, settings: saved }).lasts).toBeNull();
+    expect(creditNow({ settings: saved, uses: [], today: "2027-01-10" }).lasts).toBeNull();
+    // What the app counts itself still goes by its own days: 10 a day, with 30 left.
+    const uses = [used("2027-01-10", 10), used("2027-01-11", 10), used("2027-01-12", 10)];
+    const now = { settings: undefined, uses, today: "2027-01-12" };
+    expect(creditNow({ ...now, settings: settings(saidUsed(now, { used: 70, amount: 100, day: 21 })) }).lasts).toBe("2027-01-14");
+    // Less than the app counted: then its days are right, and its sum is not.
+    expect(creditNow({ ...now, settings: settings(saidUsed(now, { used: 3, amount: 100, day: 21 })) }).lasts).toBeNull();
+  });
   it("says nothing when it lasts until the next credit, or when nothing is used", () => {
     expect(creditNow({ settings: undefined, uses: [used("2026-12-28", 1)], today: "2026-12-30" }).lasts).toBeNull();
     expect(creditNow({ settings: undefined, uses: [], today: "2026-12-30" }).lasts).toBeNull();
@@ -77,6 +90,12 @@ describe("what he reads about it", () => {
   it("is what this week cost, next to the whole month", () => {
     expect(sumLine(at(31), 7.2)).toBe("About $7 this week, $31 of $100 since 21 December.");
     expect(sumLine(at(0.9), 0.4)).toBe("Less than $1 this week, less than $1 of $100 since 21 December.");
+  });
+  it("is the week in one line: no pace once all is used, and no month that began after it", () => {
+    const week = (uses: ReturnType<typeof used>[], today: string) => weekLine({ settings: undefined, uses, today }, "2027-01-17");
+    expect(week([used("2027-01-13", 7)], "2027-01-18")).toBe("About $7 this week, $7 of $100 since 21 December. At this pace it lasts until the new credit on 21 January.");
+    expect(week([used("2027-01-13", 100)], "2027-01-18")).toBe("About $100 this week, $100 of $100 since 21 December.");
+    expect(week([used("2027-01-13", 7), used("2027-01-21", 1)], "2027-01-21")).toBe("About $7 in the week to 17 January.");
   });
   it("is whether it lasts", () => {
     expect(paceLine(at(3))).toBe("At this pace it lasts until the new credit on 21 January.");

@@ -56,7 +56,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - When something works in a new way, change its lines in `src/lib/guide.ts` too.
 
 **Privacy**
-- Every table has row-level security, owner only. No secret in the browser or in this public repository.
+- Every table has row-level security, owner only. No secret in the browser or in this public repository, and in tests no sentence from his life: invent one.
 - The saved copy for offline use holds only the app's own pages and files, never data or `/api/` replies.
 - Live database changes need the owner's yes each time. Touch no other Supabase or Vercel project.
 
@@ -76,10 +76,10 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - Claude answers, Gemini steps in: at once while Claude is not connected, and until the next credit once Claude says that this one is used up. After any other failure nobody is asked again: the app uses its own advice.
 - `chosen` is what he set, `answering` is who answers today. "Nobody" is a No he gave, nothing saved yet is none. Pick through these, never from the columns.
 - He decided that nothing is hidden from either AI: no words taken out, no question before the first request, no note about privacy. Don't bring any of that back.
-- Two things stay out all the same: a private entry, and one with "Keep this one here".
+- Two things stay out all the same: a private entry, and one with "Keep this one here". That box is there while Nobody answers too: what he writes meanwhile is read later.
 - Neither AI remembers him. What it should know goes along with every request (`known` in `src/lib/coach/asks.ts`), so a switch loses nothing. "Bring … up to speed" shows him that. What he says about himself there is `app_settings.memory`.
-- The credit is an estimate: the server adds up what each reply cost (`add_ai_use`), and he can set it right. Claude's own word that it is used up beats the count.
-- One notice at a time on Today. It stays until he closes it, on all his devices.
+- The credit is an estimate: the server adds up what each reply cost (`add_ai_use`), and he can set it right (`setRight`, which also moves the day Claude comes back). Claude's own word that it is used up beats the count.
+- One notice at a time on Today. It stays until he closes it, on all his devices. What he closed comes back only when it is news again.
 - Which models answer and what they cost stands only in `CLAUDE_MODELS` on the server, never in this repository.
 - Nothing is ever bought: no billing account for Gemini and no paid credit for Claude without the owner's yes.
 

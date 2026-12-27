@@ -41,12 +41,15 @@ export function creditNow({ settings, uses, today }: CreditInput): Credit {
   const said = settings?.credit?.said;
   const [from, next] = [lastMonthly(today, day), nextMonthly(today, day)];
   const mine = between(uses, from, next);
-  const micros = sum(mine) + (said?.from === from ? said.micros : 0);
+  const more = said?.from === from ? said.micros : 0;
+  const micros = sum(mine) + more;
   const used = Math.min(amount, Math.max(0, micros / DOLLAR));
   const first = mine.map((u) => u.local_date).sort()[0];
   let lasts: LocalDate | null = null;
   if (used > 0) {
-    const pace = used / (daysFrom(first ?? from, today) + 1);
+    const days = daysFrom(first ?? from, today) + 1;
+    // What he added from his billing page came at any time since the credit, not in the days that the app has counted.
+    const pace = more > 0 ? more / DOLLAR / (daysFrom(from, today) + 1) + sum(mine) / DOLLAR / days : used / days;
     const end = addDays(today, Math.min(366, Math.floor((amount - used) / pace)));
     if (end < addDays(next, -1)) lasts = end;
   }
@@ -70,3 +73,11 @@ export const sumLine = ({ used, amount, from }: Credit, thisWeek: number): strin
   `${about(thisWeek)} this week, ${dollars(used)} of $${amount} since ${monthDay(from)}.`;
 export const paceLine = ({ lasts, next }: Credit): string =>
   lasts ? `At this pace it is used up around ${monthDay(lasts)}.` : `At this pace it lasts until the new credit on ${monthDay(next)}.`;
+/** For the card on Sunday, which can stay for days. */
+export function weekLine(now: CreditInput, sunday: LocalDate): string {
+  const credit = creditNow(now);
+  const week = weekUse(now.uses, sunday);
+  // The new credit came after that week, so its sum says nothing about it.
+  if (credit.from > sunday) return `${about(week)} in the week to ${monthDay(sunday)}.`;
+  return credit.share < 1 ? `${sumLine(credit, week)} ${paceLine(credit)}` : sumLine(credit, week);
+}

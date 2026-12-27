@@ -8,7 +8,7 @@ import { speedAsk } from "@/lib/coach/material";
 import { AI_NAME, type Who } from "@/lib/coach/who";
 import { useRecords, useSettings } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
-import { useAi } from "./coach-provider";
+import { reader, useAi } from "./coach-provider";
 import { useAskDays, useMaterial } from "./use-ask-days";
 
 const nameOf = (who: Who) => (who === "nobody" ? "Claude" : AI_NAME[who]);
@@ -19,16 +19,16 @@ export const speedLabel = (who: Who) => `Bring ${nameOf(who)} up to speed`;
  * along with every request from then on, whoever answers. Neither AI remembers anything: this shows him that it knows.
  */
 export function SpeedDialog({ open, onClose }: { open: boolean; onClose(): void }) {
-  const { who } = useAi();
+  const { who, seen } = useAi();
   return (
-    <Dialog page reading open={open} onClose={onClose} title={speedLabel(who)}>
+    <Dialog page reading open={open} onClose={onClose} title={speedLabel(reader(who, seen))}>
       <Speed onClose={onClose} />
     </Dialog>
   );
 }
 
 function Speed({ onClose }: { onClose(): void }) {
-  const { who, paused } = useAi();
+  const { who, paused, seen } = useAi();
   const { timeZone, change } = useSettings();
   const memory = useRecords("app_settings")[0]?.memory ?? "";
   const askDays = useAskDays();
@@ -49,7 +49,7 @@ function Speed({ onClose }: { onClose(): void }) {
     };
   }, [round]);
 
-  const name = nameOf(who);
+  const name = nameOf(reader(who, seen));
   if (got?.round !== round)
     return (
       <p role="status" className="text-lg text-muted">

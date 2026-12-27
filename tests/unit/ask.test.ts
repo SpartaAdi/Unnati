@@ -33,6 +33,14 @@ describe("asking", () => {
     expect(got.answer).toEqual(ANSWERS.tough);
   });
 
+  it("finds a word he used also when it starts a new line", async () => {
+    const story = "You think that a forgotten medicine makes you weak.";
+    server.mockImplementation(() => Response.json({ ...ANSWERS.tough, story }));
+    const text = "A long day.\nMedicine forgotten again.\n\"So what?\" he said.";
+    expect((await askCoach({ ...ASKS.tough, text }, "claude", "2026-12-28", () => true)).answer).toMatchObject({ story });
+    expect((await askCoach({ ...ASKS.tough, text: "A long day." }, "claude", "2026-12-28", () => true)).answer).toBeNull();
+  });
+
   it("passes danger on", async () => {
     server.mockImplementation(() => Response.json({ danger: true }));
     expect((await askCoach(ASKS.tough, "gemini", "2026-12-28", () => true)).answer).toEqual({ danger: true });

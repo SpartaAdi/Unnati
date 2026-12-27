@@ -60,7 +60,7 @@ export function MorningCard({ date, fresh, onDone }: { date: LocalDate; fresh: R
 function Morning({ card, practice, onDone }: Pick<ReturnType<typeof useCard>, "card" | "practice"> & { onDone(): void }) {
   return (
     <>
-      <dl className={`mt-4 gap-3 lg:mt-6 lg:gap-5 lg:text-lg ${LINES}`}>
+      <dl className={`mt-3 gap-2.5 lg:mt-6 lg:gap-5 lg:text-lg ${LINES}`}>
         <Line short name="Feel">
           <strong className="font-semibold">{card.feel}</strong>
         </Line>
@@ -72,7 +72,7 @@ function Morning({ card, practice, onDone }: Pick<ReturnType<typeof useCard>, "c
         <Line short name="Practice">{PRACTICES[practice]}</Line>
       </dl>
       {card.note && <p className="mt-4 break-words rounded-[20px] bg-soft px-5 py-4">{card.note}</p>}
-      <Button className="mt-4 lg:mt-6" onClick={onDone}>
+      <Button className="mt-3 lg:mt-6" onClick={onDone}>
         Done
       </Button>
       {card.from && <p className="mt-4 text-[15px] text-muted">{card.from}</p>}

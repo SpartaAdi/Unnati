@@ -2,7 +2,7 @@
 import { addDays, type LocalDate, weekday } from "../day";
 import type { RecordOf } from "../records";
 import { creditNow, type CreditInput, weekUse } from "./credit";
-import { answering, backNow, chosen } from "./who";
+import { answering, backNow, chosen, maybeLate } from "./who";
 
 type Settings = Partial<RecordOf<"app_settings">> | undefined;
 export type Notice = { keys: string[] } & (
@@ -25,9 +25,10 @@ export function noticeNow(now: Omit<CreditInput, "settings"> & { settings: Setti
   const { from, share } = creditNow({ ...now, settings: settings as CreditInput["settings"] });
   const instead = settings?.ai?.instead;
 
-  // Not after a single day in the first days of a month: the new credit may still be on its way.
-  if (instead && instead.until <= from) return { kind: "back", keys: [] };
-  const empty = `empty:${from}`;
+  // Only on the day that was meant. After "Claude is asked again tomorrow" there is no new credit to speak of.
+  if (instead?.until === from) return { kind: "back", keys: [] };
+  // Once while the new credit may only be late, and once more when Gemini stays for the whole month.
+  const empty = `${maybeLate(today, from) ? "late" : "empty"}:${from}`;
   if (instead?.why === "empty" && today < instead.until && open(empty)) return { kind: "empty", until: instead.until, keys: [empty] };
 
   const last = addDays(today, -weekday(today));

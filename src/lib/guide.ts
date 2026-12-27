@@ -103,7 +103,7 @@ export const ANSWERS: Answer[] = [
   {
     id: "who",
     ask: "Who answers me, Claude or Gemini?",
-    answer: "Claude, and Gemini when Claude's credit is used up. In Me, under Who answers, you can switch any time, or choose Nobody. Then nothing is sent.",
+    answer: "Claude, and Gemini when Claude's credit is used up. In Me, under Who answers, you can switch any time, or choose Nobody. Then nothing is sent until you pick one again.",
     also: "ai switch change use stop disable turn off",
   },
   {

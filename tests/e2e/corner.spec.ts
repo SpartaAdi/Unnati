@@ -94,12 +94,17 @@ test("both buttons are easy to hit and never on top of the title", async ({ page
     const [a, b, h1] = await Promise.all([help(page).boundingBox(), eye(page).boundingBox(), shown(page).locator("h1").evaluate((h) => {
       const range = document.createRange();
       range.selectNodeContents(h);
-      const { x, y, width, height } = range.getBoundingClientRect();
-      return { x, y, width, height };
+      const { x, y, width } = range.getBoundingClientRect();
+      // Where the letters begin: every font has its own empty room above them.
+      const pen = document.createElement("canvas").getContext("2d")!;
+      const { fontWeight, fontSize, fontFamily } = getComputedStyle(h);
+      pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+      const { fontBoundingBoxAscent, actualBoundingBoxAscent } = pen.measureText(h.textContent!);
+      return { x, width, top: y + fontBoundingBoxAscent - actualBoundingBoxAscent };
     })]);
     for (const box of [a!, b!]) {
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-      const apart = box.x >= h1.x + h1.width || box.y + box.height <= h1.y + 6;
+      const apart = box.x >= h1.x + h1.width || box.y + box.height <= h1.top;
       expect(apart, path).toBe(true);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

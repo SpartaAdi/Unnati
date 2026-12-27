@@ -5,7 +5,7 @@ import { Icon } from "@/components/shell/icons";
 import { Bar } from "@/components/ui/bar";
 import { Button } from "@/components/ui/button";
 import { SpeedDialog } from "@/features/coach/speed";
-import { creditNow, paceLine, sumLine, usedLine, weekUse } from "@/lib/coach/credit";
+import { creditNow, sumLine, usedLine, weekLine, weekUse } from "@/lib/coach/credit";
 import { closeNotice, type Notice, noticeNow } from "@/lib/coach/notices";
 import { switchTo } from "@/lib/coach/who";
 import { useRecords, useSettings } from "@/lib/data-provider";
@@ -39,7 +39,7 @@ export function ClaudeNotice({ today }: { today: LocalDate }) {
     );
     switch (open.kind) {
       case "week":
-        return { title: "Claude this week", lines: [sumLine(credit, weekUse(uses, open.sunday)), paceLine(credit)] };
+        return { title: "Claude this week", lines: [weekLine(now, open.sunday)] };
       case "near":
         return {
           title: `${Math.floor(credit.share * 100)}% of Claude's credit is used`,

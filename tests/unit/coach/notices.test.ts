@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { closeNotice, noticeNow } from "@/lib/coach/notices";
-import { emptyNow, switchTo } from "@/lib/coach/who";
+import { choose, emptyNow, setRight, switchTo } from "@/lib/coach/who";
 import { settings, used } from "./make";
 
 type Now = Parameters<typeof noticeNow>[0];
@@ -80,6 +80,41 @@ describe("the notice on Today", () => {
     const late = settings(emptyNow({ settings: undefined, uses: [], today: "2027-01-21" }));
     expect(noticeNow({ settings: late, uses: [], today: "2027-01-21" })).toMatchObject({ kind: "empty", until: "2027-01-22" });
     expect(noticeNow({ settings: late, uses: [], today: "2027-01-22" })).toBeNull();
+  });
+
+  it("says so again when the new credit did not come after all", () => {
+    const refused = (now: Now, today: string): Now => ({ ...now, today, settings: settings({ ...now.settings, ...emptyNow({ settings: now.settings as never, uses: [], today }) }) });
+    let now = refused({ settings: undefined, uses: [], today: "2027-01-21" }, "2027-01-21");
+    expect(noticeNow(now)).toMatchObject({ kind: "empty", until: "2027-01-22" });
+    // Once is enough for the days it may be late.
+    now = refused(close(now), "2027-01-22");
+    expect(noticeNow(now)).toBeNull();
+    now = refused(now, "2027-01-24");
+    expect(noticeNow(now)).toMatchObject({ kind: "empty", until: "2027-02-21" });
+    expect(noticeNow(close(now))).toBeNull();
+  });
+
+  it("does not say that Claude is back when it had answered all month", () => {
+    // One day late in January, and fine since.
+    const late = settings(emptyNow({ settings: undefined, uses: [], today: "2027-01-21" }));
+    for (const today of ["2027-01-22", "2027-01-26", "2027-02-21"]) expect(noticeNow({ settings: late, uses: [], today })).toBeNull();
+  });
+
+  it("tells him again after he set the counter right, or chose Claude once more", () => {
+    const uses = [used("2026-12-28", 96)];
+    const now = { settings: undefined, uses, today: "2026-12-30" };
+    const near = close(now);
+    const lower = { ...near, settings: settings({ ...near.settings, ...setRight({ ...near }, { used: 50, amount: 100, day: 21 }) }) };
+    expect(noticeNow(lower)).toBeNull();
+    expect(noticeNow({ ...lower, uses: [...uses, used("2027-01-02", 41)], today: "2027-01-02" })).toMatchObject({ kind: "near" });
+    // A small correction upwards is no news.
+    expect(noticeNow({ ...near, settings: settings({ ...near.settings, ...setRight({ ...near }, { used: 97, amount: 100, day: 21 }) }) })).toBeNull();
+
+    const refused = (from: Now) => ({ ...from, settings: settings({ ...from.settings, ...emptyNow({ settings: from.settings as never, uses, today: from.today }) }) });
+    const empty = close(refused(now));
+    expect(noticeNow(refused(empty))).toBeNull();
+    const again = { ...empty, settings: settings({ ...empty.settings, ...choose("claude", empty.settings, "2026-12-30T06:00:00Z") }) };
+    expect(noticeNow(refused(again))).toMatchObject({ kind: "empty" });
   });
 
   it("says nothing once he chose Gemini or Nobody himself", () => {

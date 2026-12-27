@@ -251,6 +251,12 @@ export function readAsk(value: unknown): Ask | null {
   return has(value, { kind: isOne(kind), ...fields }) ? (value as unknown as Ask) : null;
 }
 
+/** Every text in a request as he wrote it, to look a word up in. In JSON a new line is a letter, right before his word. */
+export const wordsIn = (value: unknown): string => {
+  if (typeof value === "string") return value;
+  return typeof value === "object" && value ? Object.values(value).map(wordsIn).join("\n") : "";
+};
+
 /** Not for an answer from a machine: links, and anything near harm. */
 const NEVER = /https?:|www\.|suicid|self.?harm|\b(kill|hurt yourself|end your life)/i;
 /** Only his to bring up: the first is what an answer may not say, unless the second stands in what he wrote. */

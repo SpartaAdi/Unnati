@@ -32,6 +32,9 @@ export interface Coach {
 }
 const CoachContext = createContext<Coach | null>(null);
 export const notConnected = (who: Who) => `${who === "nobody" ? "Nothing" : AI_NAME[who]} is connected yet. The app uses its own advice.`;
+/** The one who reads now: Gemini, as long as Claude is chosen but not connected. */
+export const reader = (who: Who, seen: Meter): Who =>
+  who === "claude" && seen.claude && !seen.claude.connected && seen.gemini?.connected ? "gemini" : who;
 const UNKNOWN: Meter = {};
 
 export function CoachProvider({ children }: { children: React.ReactNode }) {

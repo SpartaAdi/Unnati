@@ -5,7 +5,8 @@ import { Bar } from "@/components/ui/bar";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { aside } from "@/features/write/views";
-import { type Credit, creditNow, paceLine, saidUsed, usedLine } from "@/lib/coach/credit";
+import { type Credit, creditNow, paceLine, usedLine } from "@/lib/coach/credit";
+import { setRight } from "@/lib/coach/who";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
 import { useNow } from "@/lib/use-now";
@@ -51,7 +52,7 @@ function SetRight({ credit, onDone }: { credit: Credit; onDone(): void }) {
     if (!(said.amount > 0 && said.amount <= 10_000)) return setProblem("The monthly credit needs to be a number above 0.");
     if (!(said.used >= 0 && said.used <= said.amount)) return setProblem(`Used needs to be between 0 and ${said.amount}.`);
     if (!(Number.isInteger(said.day) && said.day >= 1 && said.day <= 31)) return setProblem("The day needs to be from 1 to 31.");
-    await change(saidUsed({ settings: all("app_settings")[0], uses: all("ai_use"), today: localDate(new Date(), timeZone) }, said));
+    await change(setRight({ settings: all("app_settings")[0], uses: all("ai_use"), today: localDate(new Date(), timeZone) }, said));
     onDone();
   }
   return (

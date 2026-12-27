@@ -9,7 +9,7 @@ import type { Meter } from "@/lib/coach/meter";
 import { AI_NAME, chosen, type Who } from "@/lib/coach/who";
 import { useRecords, useSession, useSettings } from "@/lib/data-provider";
 import { dayAndHour, monthDay } from "@/lib/day";
-import { notConnected, useAi } from "./coach-provider";
+import { notConnected, reader, useAi } from "./coach-provider";
 import { CreditCounter } from "./credit";
 import { Examples } from "./examples";
 import { SpeedDialog, speedLabel } from "./speed";
@@ -22,10 +22,11 @@ const OPTIONS = [
 
 /** How it went the last time, on this device. */
 function lately(who: Who, seen: Meter, timeZone: string): string {
-  if (who === "nobody") return "Nothing you write is read. The app uses its own advice.";
+  if (who === "nobody")
+    return "Nothing is read for now. Claude or Gemini reads what you wrote meanwhile once you pick one, except what you keep here.";
   const last = seen[who];
   if (!last) return "";
-  if (!last.connected) return who === "claude" && seen.gemini?.connected ? "Claude is not connected yet. Gemini answers." : notConnected(who);
+  if (!last.connected) return reader(who, seen) === who ? notConnected(who) : "Claude is not connected yet. Gemini answers.";
   if (!last.ok) return "No answer the last time. The app used its own advice.";
   return last.at ? `Last answer: ${dayAndHour(new Date(last.at), timeZone)}.` : "";
 }
@@ -47,14 +48,18 @@ export function WhoAnswers() {
         <div>
           <Chips<Who> label="Who answers" labelClass="sr-only" options={OPTIONS} value={ready ? who : null} onPick={choose} />
           <p role="status" className="mt-3 text-[15px] text-muted empty:hidden">
-            {!ready ? "" : until ? `Until ${monthDay(until)}, then Claude again.` : lately(who, seen, timeZone)}
+            {!ready
+              ? ""
+              : until
+                ? `Until ${monthDay(until)}, then Claude again.${who === "nobody" ? " It also reads what you write until then, except what you keep here." : ""}`
+                : lately(who, seen, timeZone)}
           </p>
         </div>
         <CreditCounter />
         {ready && who !== "nobody" && !paused && (
           <div className="flex flex-wrap gap-3">
             <Button variant="quiet" onClick={() => setOpen("speed")}>
-              {speedLabel(who)}
+              {speedLabel(reader(who, seen))}
             </Button>
             <Button variant="quiet" onClick={() => setOpen("examples")}>
               Try an example

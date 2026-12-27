@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answering, backNow, choose, chosen, emptyNow, switchTo } from "@/lib/coach/who";
+import { answering, backNow, choose, chosen, emptyNow, setRight, switchTo } from "@/lib/coach/who";
 import { settings, used } from "./make";
 
 const YES = { gemini_since: "2026-12-24T09:00:00.000Z", gemini_answered_at: "2026-12-24T09:00:00.000Z" };
@@ -63,5 +63,35 @@ describe("the credit is used up", () => {
 
   it("is over once he closed the news that Claude is back", () => {
     expect(backNow()).toEqual({ ai: { who: "claude", instead: null } });
+  });
+});
+
+describe("what his billing page says", () => {
+  const uses = [used("2026-12-22", 20)];
+  const empty = settings({ ...YES, ...emptyNow({ settings: settings(YES), uses, today: "2026-12-26" }) });
+  const right = (saved: typeof empty, said: { used: number; amount: number; day: number }, today = "2026-12-26") =>
+    settings({ ...saved, ...setRight({ settings: saved, uses, today }, said) });
+
+  it("another day moves the day Claude comes back", () => {
+    const saved = right(empty, { used: 100, amount: 100, day: 1 });
+    expect(answering(saved, "2026-12-31")).toBe("gemini");
+    expect(answering(saved, "2027-01-01")).toBe("claude");
+  });
+  it("credit that is left brings Claude back at once", () => {
+    expect(answering(right(empty, { used: 60, amount: 100, day: 21 }), "2026-12-26")).toBe("claude");
+    expect(answering(right(empty, { used: 100, amount: 200, day: 21 }), "2026-12-26")).toBe("claude");
+  });
+  it("a pause he chose himself stays, until the right day", () => {
+    const paused = settings({ ...YES, ...switchTo("nobody", "2027-01-21") });
+    const saved = right(paused, { used: 91, amount: 100, day: 1 });
+    expect(answering(saved, "2026-12-31")).toBe("nobody");
+    expect(answering(saved, "2027-01-01")).toBe("claude");
+  });
+  it("asks again tomorrow if the right day was only just now", () => {
+    expect(answering(right(empty, { used: 100, amount: 100, day: 25 }), "2026-12-27")).toBe("claude");
+  });
+  it("leaves alone what is over, and who answers for good", () => {
+    expect(right(empty, { used: 5, amount: 100, day: 21 }, "2027-01-22").ai).toEqual(empty.ai);
+    expect(setRight({ settings: settings(YES), uses, today: "2026-12-26" }, { used: 5, amount: 100, day: 21 }).ai).toBeUndefined();
   });
 });
