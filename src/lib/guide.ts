@@ -67,7 +67,7 @@ export const ANSWERS: Answer[] = [
   {
     id: "message",
     ask: "Can it help me with a message or a hard talk?",
-    answer: "Yes. In Today, tap Take a moment, then Before I say or send it. You see their side, how it may sound, and a calmer version to copy. It is saved nowhere.",
+    answer: "Yes. In Today, tap Take a moment, then Before I say or send it. You see their side, how it may sound, and a calmer version to copy. It never becomes an entry.",
     also: "reply email chat whatsapp slack tense paste rewrite help before send sending sound sounds words",
   },
   {

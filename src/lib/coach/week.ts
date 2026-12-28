@@ -33,6 +33,9 @@ export function newest<K extends "pillar_scores" | "patterns">(profiles: Profile
 export const rowOf = (profiles: Profile[], sunday: LocalDate): Profile | undefined =>
   profiles.find((p) => p.local_date === sunday && (p.week || p.beliefs?.length || p.interview?.length));
 
+/** The AI has said what it adds up to. A row from the app before 28 December 2026 has `read` too, but none of the rest. */
+export const isAnswered = (week: ContentOf<"profiles">["week"] | undefined): boolean => !!week?.read && Array.isArray(week.closed);
+
 export interface BetterTime {
   /** Which check-in moves. Never the evening. */
   slot: 0 | 1 | 2;

@@ -72,16 +72,29 @@ export const fixedQuestions = (asked: (string | null)[]): string[] => FIXED.filt
 
 /** Room for all he told in one request. */
 const ROOM = 60_000;
+/** The Sundays have their own, or after some weeks nothing he told first would be left. */
+const SUNDAY_ROOM = 40_000;
+const MOST_SUNDAY = 200;
+export const MOST_TOLD = 300;
+
+type Answered = Talk & { question: string; answer: string };
+/** The newest that fit. */
+function newest(answers: Answered[], room: number, most: number): Answered[] {
+  let left = room;
+  return answers.slice(answers.findLastIndex((r) => (left -= r.answer.length) < 0) + 1).slice(-most);
+}
 /** Every answer that may go along, in the order he gave them, and the rows they are from. The oldest go first if there is no room. */
 export function told(rows: Talk[], room = ROOM): { list: Told[]; read: string[] } {
+  const inOrder = (a: Talk, b: Talk) => Date.parse(a.created_at) - Date.parse(b.created_at) || (a.n ?? 0) - (b.n ?? 0);
   const answers = rows
-    .filter((r) => r.question && r.answer?.trim() && (r.past || !soundsUnsafe(r.answer)))
-    .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || (a.n ?? 0) - (b.n ?? 0));
-  let left = room;
-  const from = answers.findLastIndex((r) => (left -= r.answer!.length) < 0) + 1;
-  const kept = answers.slice(from);
+    .filter((r): r is Answered => !!r.question && !!r.answer?.trim() && (!!r.past || !soundsUnsafe(r.answer)))
+    .sort(inOrder);
+  const kept = [
+    ...newest(answers.filter((r) => r.kind !== "sunday"), room, MOST_TOLD - MOST_SUNDAY),
+    ...newest(answers.filter((r) => r.kind === "sunday"), SUNDAY_ROOM, MOST_SUNDAY),
+  ].sort(inOrder);
   return {
-    list: kept.map((r) => ({ question: r.question!, answer: r.answer!, ...(r.past && { past: true as const }) })),
+    list: kept.map((r) => ({ question: r.question, answer: r.answer, ...(r.past && { past: true as const }) })),
     read: kept.map((r) => r.id),
   };
 }

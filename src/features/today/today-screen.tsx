@@ -130,7 +130,8 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
           ))}
         {forToday && <ForToday date={today} />}
         {open === "check" && <CheckCard now={now} />}
-        {review && !paused && !night && open !== "morning" && <ReviewCard {...review} onCloseDay={null} />}
+        {/* On Monday and Tuesday evening it stands here too, also once the day is closed. */}
+        {review && !paused && open !== "morning" && (!night || review.sunday !== evening) && <ReviewCard {...review} onCloseDay={null} />}
         {!open && <p className="text-muted">{night ? "Day closed. Rest well." : `Next check-in at ${next}`}</p>}
         <TakeAMoment date={evening} bare={paused} />
         {!paused && <LevelLine />}

@@ -105,6 +105,17 @@ describe("a plan for 30 days", () => {
     expect(ownPlan({ scores, patterns: [], today: TODAY }).abilities).toHaveLength(2);
     expect(ownPlan({ scores, patterns: [], his: ["body", "close"], today: TODAY }).abilities.map((a) => a.ability)).toEqual(["body", "close"]);
   });
+  it("holds six at most without an AI too, and what he has already goes first", () => {
+    const scores = { health: 3, relationships: 6, career: 5, money: 6 };
+    const names = (his: Ability[]) => ownPlan({ scores, patterns: ["unfair", "too_much", "held_back"], his, today: TODAY }).abilities.map((a) => a.ability);
+    expect(names([])).toEqual(["both_sides", "body", "speak_up"]);
+    const five: Ability[] = ["calm", "let_go", "keep_going", "close", "share"];
+    expect(names(five)).toEqual(["both_sides", ...five]);
+    const six: Ability[] = [...five, "body"];
+    expect(names(six).toSorted()).toEqual(six.toSorted());
+    // The one that a pattern asks for stands first, so it is the first to work on.
+    expect(names(six)[0]).toBe("body");
+  });
   it("puts one new line of a Sunday into the plan, next to its belief", () => {
     const running = startSprint({ plan, focus: ["calm", "speak_up"], goals: [], today: TODAY, number: 1 });
     const changed = withChange(running, { ability: "speak_up", how: "If I'm cut off, I raise a hand." });

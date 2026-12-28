@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
+import { abilities } from "./coach";
 import { expect, started, test } from "./test";
 
 const TABS = ["Today", "Growth", "Me"] as const;
@@ -15,10 +16,15 @@ test("tabs switch at once, also with a year of entries", async ({ page, supabase
        jsonb_build_object('pattern', case when n % 3 = 0 then null else 'unheard' end, 'place', 'work', 'strength', 2, 'step', null, 'lighter', null)
      from generate_series(1, 1500) n`,
   );
+  await abilities(supabase, { calm: [2, "2024-01-01"], speak_up: [2, "2024-01-01"], let_go: [1, "2024-01-01"], close: [3, "2024-01-01"], body: [1, "2024-01-01"], keep_going: [1, "2024-01-01"] });
+  await supabase.db.as(ANNA).query(
+    "insert into proofs (id, local_date, ability, level, mood_check_id) select gen_random_uuid(), local_date, 'calm', 1, id from mood_checks order by created_at desc limit 300",
+  );
   await page.goto("/today", { waitUntil: "networkidle" });
   await started(page);
   await tabButton(page, "Growth").click();
-  await expect(page.getByRole("heading", { name: "When it gets hard" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "My levels" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^What keeps coming up/ })).toBeVisible();
   expect((await tapTimes(page))[10]).toBeLessThan(50);
 });
 

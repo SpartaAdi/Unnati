@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { dayId } from "../../src/lib/store/local-store";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
 import { look, row, say, sheet, tap, title } from "./box";
@@ -185,6 +186,53 @@ test("he stops halfway and goes on on the other device, also without an AI", asy
   expect(asked).toEqual([]);
 });
 
+test("on Monday evening it is there too, below closing the day", async ({ page, supabase }) => {
+  await nobody(supabase);
+  await week(supabase);
+  await page.clock.install({ time: at("14:00", "2026-12-21") });
+  await page.goto("/today");
+  await started(page);
+  await card(page).getByRole("button", { name: "Tonight" }).click();
+  await expect(card(page)).toHaveCount(0);
+  await page.clock.setSystemTime(at("21:05", "2026-12-21"));
+  await page.clock.runFor(20_000);
+  await expect(region(page, "Close the day")).toBeVisible();
+  await expect(card(page).getByRole("button", { name: "Just close the day" })).toHaveCount(0);
+  await region(page, "Close the day").getByRole("button").first().click();
+  for (const button of ["Not today", "Skip", "Skip", "Close the day"]) if (button !== "Not today" || (await sheet(page).getByRole("button", { name: button }).count())) await tap(page, button);
+  await expect(page.getByText("Day closed. Rest well.")).toBeVisible();
+  await card(page).getByRole("button", { name: "Start" }).click();
+  await expect(title(page)).toHaveText("Your week");
+});
+
+test.describe("a week from the older app", () => {
+  test.use({ expectedErrors: [FAILED_REQUEST] });
+  test("is asked about anew, and its old change is left out", async ({ page, context, supabase }) => {
+    await allow(supabase);
+    const { hard } = await week(supabase);
+    await plan(supabase, ["unheard"]);
+    await sql(supabase, "insert into profiles (id, local_date, created_at, week) values ($1, $2, $3, $4)", [
+      await dayId(ANNA, "profiles", SUNDAY),
+      SUNDAY,
+      `${SUNDAY}T05:00:00Z`,
+      JSON.stringify({ noticed: "You went quiet twice.", change: { pattern: "unheard", how: "If I'm cut off, I raise a hand." }, read: [hard], used: true }),
+    ]);
+    let silent = true;
+    const asked = await gemini(context, (body) => (body.kind === "review" && silent ? { status: 502 } : answers(body)));
+    await open(page);
+    await card(page).getByRole("button", { name: "Start" }).click();
+    await tap(page, "That's enough");
+    await expect(sheet(page).getByRole("button", { name: "Done" })).toBeVisible();
+    await expect(sheet(page)).toContainText("You went quiet twice.");
+    await expect(sheet(page)).not.toContainText("raise a hand");
+    silent = false;
+    await tap(page, "Close");
+    await card(page).getByRole("button", { name: "Go on" }).click();
+    await expect(sheet(page)).toContainText("You spoke up twice this week, sooner than before.");
+    expect(kinds(asked, "review").length).toBeGreaterThan(1);
+  });
+});
+
 test("later today, and in the evening it takes the place of closing the day", async ({ page, supabase }) => {
   await nobody(supabase);
   await week(supabase);
@@ -208,7 +256,7 @@ test("later today, and in the evening it takes the place of closing the day", as
   await tap(page, "Close the day");
   await expect(page.getByText("Day closed. Rest well.")).toBeVisible();
   await expect(card(page)).toHaveCount(0);
-  // It waits until Tuesday night.
+  // It waits until Tuesday night, also in the evening and once the day is closed.
   for (const [day, there] of [["2026-12-21", 1], ["2026-12-22", 1], ["2026-12-23", 0]] as const) {
     await page.clock.setSystemTime(at("11:00", day));
     await page.clock.runFor(20_000);

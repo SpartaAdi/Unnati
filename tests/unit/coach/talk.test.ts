@@ -71,6 +71,21 @@ describe("what he told", () => {
     const rows = [1, 2, 3].map((n) => asked(n, "x".repeat(400), { created_at: `2026-12-2${n}T10:00:00.000Z` }));
     expect(told(rows, 900).read).toEqual([rows[1].id, rows[2].id]);
   });
+  it("a year of Sundays never pushes out what he told first, nor gets too many for one request", () => {
+    const first = [1, 2, 3].map((n) => asked(n, "x".repeat(300), { created_at: `2026-12-2${n}T10:00:00.000Z` }));
+    const sundays = (n: number, long: number) =>
+      Array.from({ length: n }, (_, i) => talk({ kind: "sunday", n: 1, answer: "y".repeat(long), created_at: new Date(Date.UTC(2027, 0, 3 + i)).toISOString() }));
+    const long = sundays(100, 2_000);
+    const { read } = told([...long, ...first]);
+    expect(read.slice(0, 3)).toEqual(first.map((r) => r.id));
+    // The newest Sundays have a room of their own.
+    expect(read.at(-1)).toBe(long.at(-1)!.id);
+    expect(read.length).toBeGreaterThan(10);
+    expect(read.length).toBeLessThan(40);
+    const many = told([...sundays(400, 5), ...first]);
+    expect(many.list.length).toBeLessThanOrEqual(300);
+    expect(many.read.slice(0, 3)).toEqual(first.map((r) => r.id));
+  });
   it("keeps words about danger here, unless they are about something long over", () => {
     const words = "I wanted to end my life";
     expect(told([asked(1, words)]).list).toEqual([]);

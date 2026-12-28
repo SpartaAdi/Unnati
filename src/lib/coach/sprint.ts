@@ -68,25 +68,31 @@ export function ownAbility(ability: Ability, pattern: Pattern | null = null): Mo
 /** For someone who has told nothing yet. */
 const FIRST_TWO: Ability[] = ["calm", "speak_up"];
 
+/** Six at most. What he has already stays, a new one makes room. */
+function withRoom(abilities: MonthAbility[], his: Ability[]): MonthAbility[] {
+  const spare = abilities.filter((a) => !his.includes(a.ability));
+  const over = new Set(spare.slice(Math.max(0, MOST_ABILITIES - his.length)));
+  return abilities.filter((a) => !over.has(a));
+}
+
 /** A plan without an AI: what his patterns ask for, the most frequent first. */
 export function ownPlan({ scores, patterns, his = [], today }: { scores: Scores; patterns: Pattern[]; his?: Ability[]; today: LocalDate }): MonthAnswer {
   const pillar = firstPillar(scores);
   const from = new Map<Ability, Pattern | null>();
   for (const p of patterns) if (!from.has(PATTERN_ABILITY[p])) from.set(PATTERN_ABILITY[p], p);
   for (const a of [...his, ...FIRST_TWO]) if (!from.has(a) && (his.includes(a) || from.size < IN_FOCUS)) from.set(a, null);
-  const abilities = [...from].map(([ability, pattern]) => ownAbility(ability, pattern));
+  const all = [...from].map(([ability, pattern]) => ownAbility(ability, pattern));
+  const abilities = withRoom(all, his);
   const sprint = { feeling_shifts: abilities.slice(0, IN_FOCUS).map((a) => ({ from: a.ability, to: "", how: a.how })) };
   const { full, small } = taskFor({ saved: undefined, coach: null, sprint, pattern: null, date: today });
   return { pillar, result: PILLARS[pillar].result, abilities, goals: [], focus: full, small };
 }
 
-/** The AI's plan with every ability he has already, so none of them is lost on the way. New ones make room. */
+/** The AI's plan with every ability he has already, so none of them is lost on the way. */
 export function withHis(plan: MonthAnswer, his: Ability[]): MonthAnswer {
   const there = plan.abilities.map((a) => a.ability);
   const missing = his.filter((a) => !there.includes(a)).map((a) => ownAbility(a));
-  const spare = plan.abilities.filter((a) => !his.includes(a.ability));
-  const over = new Set(spare.slice(Math.max(0, MOST_ABILITIES - his.length)));
-  return { ...plan, abilities: [...plan.abilities.filter((a) => !over.has(a)), ...missing] };
+  return { ...plan, abilities: [...withRoom(plan.abilities, his), ...missing] };
 }
 
 /** One line for each ability in focus. The feeling and the belief stand at the same place in both lists. */

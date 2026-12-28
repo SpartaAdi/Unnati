@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { questionFor } from "../../src/lib/coach/questions";
 import { say, sheet, tap, title } from "./box";
 import { ANNA } from "../db/harness.ts";
+import { ANSWERS } from "../unit/coach/ask-samples";
 import { allow, gemini, nobody, type Supabase, wrote } from "./coach";
 import { expect, started, test } from "./test";
 
@@ -77,7 +78,7 @@ test("before he sends something: how it may sound, their side, and a calmer vers
   await open(page);
   await tap(page, "Before I say or send it");
   await expect(title(page)).toHaveText("Before I say or send it");
-  await expect(sheet(page)).toContainText("It is saved nowhere.");
+  await expect(sheet(page)).toContainText("It never becomes an entry.");
   await sheet(page).getByRole("textbox").fill(MESSAGE);
   await tap(page, "How does it sound?");
   await expect(sheet(page)).toContainText("They may not have seen that it was urgent.");
@@ -94,6 +95,35 @@ test("before he sends something: how it may sound, their side, and a calmer vers
   await expect(sheet(page)).toHaveCount(0);
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("three times");
   expect(await (supabase as Supabase).db.as(ANNA).query("select 1 from mood_checks union all select 1 from situations")).toEqual([]);
+});
+
+test("a calmer version that can't be shown is no word that his own is fine", async ({ page, context, supabase }) => {
+  await allow(supabase);
+  let calmer = "You killed the mood. Call me.";
+  await gemini(context, (body) => (body.kind === "message" ? { json: { ...ANSWERS.message, sounds: "It sounds angry.", calmer } } : {}));
+  await open(page);
+  await tap(page, "Before I say or send it");
+  await sheet(page).getByRole("textbox").fill(MESSAGE);
+  await tap(page, "How does it sound?");
+  await expect(sheet(page)).toContainText("It sounds angry.");
+  await expect(sheet(page)).not.toContainText("as it is");
+  await expect(sheet(page)).not.toContainText("killed");
+  calmer = "";
+  await tap(page, "Change it");
+  await tap(page, "How does it sound?");
+  await expect(sheet(page)).toContainText("You can say it as it is.");
+});
+
+test("when the AI sees danger in a message, the words are a private entry and nowhere else", async ({ page, context, supabase }) => {
+  await allow(supabase);
+  await gemini(context, () => ({ json: { danger: true } }));
+  await open(page);
+  await tap(page, "Before I say or send it");
+  await sheet(page).getByRole("textbox").fill(MESSAGE);
+  await tap(page, "How does it sound?");
+  await expect(title(page)).toHaveText("You don't have to handle this alone.");
+  await expect.poll(() => (supabase as Supabase).db.as(ANNA).query("select note, is_private from mood_checks")).toEqual([{ note: MESSAGE, is_private: true }]);
+  await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage))).not.toContain("three times");
 });
 
 test("when nobody answers, three lines to check it himself", async ({ page, supabase }) => {

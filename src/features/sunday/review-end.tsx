@@ -12,7 +12,7 @@ import { useKeepLines, useTexts } from "@/features/talk/use-keep-lines";
 import { useAskAll } from "@/features/talk/use-told";
 import { PRESS } from "@/features/today/for-today";
 import { Moment } from "@/features/write/reply";
-import { ABILITIES, levelsNow, levelText } from "@/lib/coach/abilities";
+import { ABILITIES, isAbility, levelsNow, levelText } from "@/lib/coach/abilities";
 import { MOST_NEW, type ReviewAnswer } from "@/lib/coach/asks";
 import { newOnes, saidIn } from "@/lib/coach/facts";
 import { reviewAsk } from "@/lib/coach/material";
@@ -21,7 +21,7 @@ import { withChange } from "@/lib/coach/sprint";
 import { isMonthly, levelsUp, NUMBERS } from "@/lib/coach/sunday";
 import { toldSoFar } from "@/lib/coach/talk";
 import { daySummary } from "@/lib/coach/tally";
-import { betterTime, rowOf, weekOf } from "@/lib/coach/week";
+import { betterTime, isAnswered, rowOf, weekOf } from "@/lib/coach/week";
 import { AI_NAME } from "@/lib/coach/who";
 import { useFixedId, usePutDay, useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { addDays, clockLabel, dateLabel, eveningDate, type LocalDate, localDate } from "@/lib/day";
@@ -50,7 +50,9 @@ export function ReviewEnd({ sunday, today, onDone }: { sunday: LocalDate; today:
   const saveWeek = useSaveWeek(sunday);
   const review = useAskReview(sunday);
   const week = rowOf(useRecords("profiles"), sunday)?.week;
-  const answered = !!week?.read;
+  const answered = isAnswered(week);
+  // A week from the older app speaks of a pattern here.
+  const change = isAbility(week?.change?.ability) ? week.change : null;
   const written = weekOf(sunday, useRecords("mood_checks"));
   const [wait, setWait] = useState(() => (on && !answered && navigator.onLine ? { until: Date.now() + REVIEW_MS } : null));
   const [late, setLate] = useState(false);
@@ -100,13 +102,13 @@ export function ReviewEnd({ sunday, today, onDone }: { sunday: LocalDate; today:
       <p className="mb-6 text-muted">{written.length ? daySummary(written) : "That was your week."}</p>
       <div className="parts">
         <WeekText sunday={sunday} />
-        {(mine || week?.change) && (
+        {(mine || change) && (
           <section aria-labelledby="next-week">
             <h3 id="next-week" className="text-xl font-semibold">
               Next week
             </h3>
             {mine && <p className="mt-2 whitespace-pre-wrap break-words font-his">{mine}</p>}
-            {week?.change && <Change change={week.change} used={!!week.used} onUsed={() => saveWeek({ used: true })} />}
+            {change && <Change change={change} used={!!week?.used} onUsed={() => saveWeek({ used: true })} />}
           </section>
         )}
         <Closed ids={week?.closed ?? []} today={today} />
@@ -133,7 +135,7 @@ function useAskReview(sunday: LocalDate) {
   const textsOf = useTexts();
   const saveWeek = useSaveWeek(sunday);
   const everything = useEverything();
-  const answered = () => !!rowOf(all("profiles"), sunday)?.week?.read;
+  const answered = () => isAnswered(rowOf(all("profiles"), sunday)?.week);
   return () =>
     oneAtATime("review", `${sunday}:${toldSoFar(all("talk"), all("app_settings")[0]?.memory)}`, async () => {
       const pair = isMonthly(all("talk"), daysHere(everything, timeZone), sunday);

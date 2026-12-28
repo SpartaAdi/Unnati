@@ -320,8 +320,8 @@ export function Plan({
   const [when, setWhen] = useState<When>("today");
   const play = pattern && PLAYBOOK[pattern];
   const ready = play ? (choice === "say" ? play.say : [play.action]) : [];
-  const sounds = useHowItSounds();
   const draftKey = `${choice}:${situation.id}`;
+  const sounds = useHowItSounds(draftKey);
   const initialText = (situation.choice === choice && situation.words) || idea;
   if (sounds.heard)
     return (

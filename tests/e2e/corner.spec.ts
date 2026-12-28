@@ -68,7 +68,7 @@ test("the question mark explains the page he is on, and answers from the device"
   await sheet(page).getByLabel("Ask").fill("how do I change the reminder time");
   await expect(sheet(page).getByRole("term").first()).toHaveText("How do I change my reminder times?");
   await sheet(page).getByLabel("Ask").fill("xylophone");
-  await expect(sheet(page).getByRole("status")).toHaveText("Nothing on that. Try one word, like reminder or points.");
+  await expect(sheet(page).getByRole("status")).toHaveText("Nothing on that. Try one word, like reminder or levels.");
   expect(requests).toEqual([]);
   await tap(page, "Close");
   await go(page, "Me");

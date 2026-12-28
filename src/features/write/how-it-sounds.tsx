@@ -22,8 +22,8 @@ type Now =
   /** Null: nobody answered, so the app's own three lines have to do. */
   | { at: "told"; answer: MessageAnswer | null };
 
-/** How his words may sound to the other person. They are saved nowhere: this is no entry. */
-export function useHowItSounds() {
+/** How his words may sound to the other person. This is no entry: `draftKey` is the only place where they are. */
+export function useHowItSounds(draftKey: string) {
   const { on, ask } = useAi();
   const { timeZone } = useSettings();
   const material = useMaterial();
@@ -42,8 +42,12 @@ export function useHowItSounds() {
       setHeard({ at: "asking", until: Date.now() + WAIT_MS });
       void ask(made.ask, () => mine === turn.current && material().reads).then((answer) => {
         if (!answer || !("danger" in answer)) return tell(answer);
-        if (mine === turn.current) setHeard(null);
-        void help.keep(text).catch(() => help.show());
+        // They become a private entry, and are nowhere else then.
+        void help
+          .keep(text)
+          .then(() => clearDraft(draftKey))
+          .catch(() => help.show())
+          .finally(() => mine === turn.current && setHeard(null));
       });
     },
     giveUp() {
@@ -90,7 +94,7 @@ function Sounds({ answer }: { answer: MessageAnswer | null }) {
           <p className="mt-2 whitespace-pre-wrap break-words rounded-[20px] bg-soft px-5 py-4 text-[17px]">{calmer}</p>
         </section>
       ) : (
-        <p className="mt-6">You can say it as it is.</p>
+        calmer === "" && <p className="mt-6">You can say it as it is.</p>
       )}
     </>
   );
@@ -140,13 +144,13 @@ export function Heard({ sounds: { heard, giveUp }, children }: { sounds: HowItSo
 
 /** Before a hard talk, or a message he is about to send. What he types stays on this device until he is done. */
 export function BeforeISay({ onDone }: { onDone(): void }) {
-  const sounds = useHowItSounds();
+  const sounds = useHowItSounds(DRAFT);
   if (!sounds.heard)
     return (
       <LongText
         draftKey={DRAFT}
         label="What do you want to say or send?"
-        hint="Paste a message, or say it in your own words. It is saved nowhere."
+        hint="Paste a message, or say it in your own words. It never becomes an entry."
         buttons={({ look, empty, tooLong }) => (
           <Button disabled={empty || tooLong} onClick={() => look(sounds.look)}>
             How does it sound?

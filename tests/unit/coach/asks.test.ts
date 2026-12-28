@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ABILITY_KEYS } from "@/lib/coach/abilities";
 import { type Ask, type EveningAnswer, type Kind, KINDS, type MonthAnswer, readAnswer, readAsk, type ReviewAnswer } from "@/lib/coach/asks";
 import { inputFor } from "@/lib/server/instructions";
 import { ANSWERS, ASKS } from "./ask-samples";
@@ -220,6 +221,11 @@ describe("questions about his week", () => {
   });
 });
 
+it("takes all his abilities, or he would get no answer at all any more", () => {
+  const levels = ABILITY_KEYS.map((ability) => ({ ability, level: 2 }));
+  expect(readAsk({ ...ASKS.tough, known: { ...ASKS.tough.known, levels } })).not.toBeNull();
+});
+
 describe("a calmer version of his message", () => {
   const read = (calmer: unknown, text = "Look at https://x.example/plan now!") => readAnswer({ ...ASKS.message, text }, { ...ANSWERS.message, calmer }, text) as { calmer: string | null };
   it("keeps its paragraphs and his own link, and no other", () => {
@@ -227,7 +233,10 @@ describe("a calmer version of his message", () => {
     expect(read("See https://y.example").calmer).toBeNull();
   });
   it("is left out when his own is fine, or when it can't be used", () => {
-    for (const none of ["", null, 7, "You could end your life.", "a".repeat(6_001)]) expect(read(none).calmer).toBeNull();
+    for (const none of [null, 7, "You could end your life.", "a".repeat(6_001)]) expect(read(none).calmer).toBeNull();
+    // Only an empty one means that his own is fine. It stays that when the device reads it once more.
+    expect(read(" ").calmer).toBe("");
+    expect(read("").calmer).toBe("");
   });
 });
 

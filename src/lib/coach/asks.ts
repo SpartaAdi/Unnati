@@ -5,7 +5,7 @@
  * Nothing of his is hidden. Only an older copy of the app still sends placeholders for names.
  */
 import type { Pillar } from "../records";
-import { type Ability, isAbility, isLevel, type Level, MOST_ABILITIES } from "./abilities";
+import { type Ability, ABILITY_KEYS, isAbility, isLevel, type Level, MOST_ABILITIES } from "./abilities";
 import { ACTIVITY_KEYS, isActivity, type Lift, type Todo } from "./activities";
 import { type Digest, isFelt, readDigest } from "./digest";
 import { type FoundFact, isPart, type KnownLine, type More, PART_KEYS, PARTS } from "./facts";
@@ -220,7 +220,7 @@ export interface MessageAnswer {
   side: string;
   /** A calm first sentence. */
   first: string;
-  /** The whole of it, calmer. Null when it is fine as it is. */
+  /** The whole of it, calmer. Empty when it is fine as it is, null when the AI wrote one that can't be shown. */
   calmer: string | null;
 }
 export interface Danger {
@@ -322,7 +322,8 @@ const isKnown = (v: unknown) =>
     // From an older copy of the app. Nobody reads these two any more.
     practice: orNull((p) => has(p, { key: isPractice, done: orNull((d) => typeof d === "boolean") })),
     mine: (m) => isList(m, 0, 3, isThought),
-    levels: (l) => isList(l, 1, MOST_ABILITIES, (one) => hasSome(one, { ability: isAbility, level: isLevel }, { focus: isYes, care: isYes })),
+    // Never fewer than there are: a request with one too many would get no answer at all.
+    levels: (l) => isList(l, 1, ABILITY_KEYS.length, (one) => hasSome(one, { ability: isAbility, level: isLevel }, { focus: isYes, care: isYes })),
     traits: (t) => has(t, { scores: isTraits, before: orNull(isTraits), goals: isGoals }),
     tasks: (t) =>
       isList(t, 1, MOST_TASKS, (one) =>
@@ -584,9 +585,10 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
     const line = lineOf(from, 240);
     return line ? { habit: line } : {};
   };
-  /** A message keeps its paragraphs, and the links that he put into it. */
+  /** A message keeps its paragraphs, and the links that he put into it. Empty and unusable are two things: see `calmer`. */
   const messageOf = (from: unknown, his: string): string | null => {
-    if (typeof from !== "string" || !from.trim() || from.length > MESSAGE) return null;
+    if (typeof from !== "string" || from.length > MESSAGE) return null;
+    if (!from.trim()) return "";
     const lines = from.trim().split(/\n/);
     const fits = (line: string) => {
       const rest = line.replace(/(?:https?:\/\/|www\.)\S+/gi, (link) => (his.includes(link) ? "it" : link));
