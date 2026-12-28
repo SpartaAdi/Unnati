@@ -1,19 +1,21 @@
 /**
- * The nine things an AI is asked, and what counts as an answer. `question` comes only from an older copy of the app.
+ * The ten things an AI is asked, and what counts as an answer.
  * The device makes a request, the server reads it again with `readAsk`, and only what `readAnswer` lets
  * through is ever shown. One unknown field or label and all of it is refused.
  * Nothing of his is hidden. Only an older copy of the app still sends placeholders for names.
  */
 import type { Pillar } from "../records";
+import { type Ability, isAbility, isLevel, type Level, MOST_ABILITIES } from "./abilities";
 import { ACTIVITY_KEYS, isActivity, type Lift, type Todo } from "./activities";
 import { type Digest, isFelt, readDigest } from "./digest";
 import { type FoundFact, isPart, type KnownLine, type More, PART_KEYS, PARTS } from "./facts";
 import { CHOICE_KEYS, type Choice, FEELINGS, type Feeling, isPattern, isStep, type Pattern, type Side, type Step } from "./playbook";
 import { CONTACT, PLACEHOLDER } from "./placeholders";
-import { isPractice, type Practice } from "./practices";
-import { sameThought } from "./drives";
+import { isPractice } from "./practice-lines";
 import { soundsUnsafe } from "./safety";
 import { PILLAR_KEYS, type Scores } from "./sprint";
+import type { TaskSaid } from "./task";
+import { isTrait, MOST_GOALS, type Trait, TRAIT_KEYS, type TraitScores } from "./traits";
 
 export interface Told {
   question: string;
@@ -39,12 +41,10 @@ export interface Line {
   feared?: string;
   /** "How did it go?" */
   went?: string;
+  /** The one question that a reply asked back, and what he said. */
+  asked?: Told;
   /** A page from his journal about an earlier day, which no evening has read yet. */
   fresh?: true;
-}
-export interface Thought {
-  pattern: Pattern;
-  thought: string;
 }
 /** What the app knows about him. What can be missing is missing in an older copy of the app, or when there is nothing. */
 export interface Known {
@@ -62,17 +62,16 @@ export interface Known {
   digest: Digest;
   plan: string[];
   missed: { pattern: Pattern | null; way: Choice }[];
-  practice: { key: Practice; done: boolean | null } | null;
+  /** Where he stands in his abilities. */
+  levels?: { ability: Ability; level: Level; focus?: true; care?: true }[];
+  /** How he sees himself, 1 to 5, a round before, and what his plan works on. */
+  traits?: { scores: TraitScores; before: TraitScores | null; goals: Trait[] };
+  /** His tasks of the last days, the newest first. Null: he has not said. */
+  tasks?: { when: string; task: string; said: TaskSaid | null }[];
   /** What he did to feel better, and how often it got lighter. */
   lifted?: Lift[];
-  /** The thoughts he confirmed with "That's me". */
-  mine: Thought[];
   /** What the AI noticed in his last week. */
   noticed: string | null;
-}
-interface Setup {
-  scores: Scores;
-  told: Told[];
 }
 interface Entry {
   /** Only for a page from his journal: "yesterday, journal". */
@@ -80,47 +79,51 @@ interface Entry {
   text: string;
   feeling: string | null;
   pattern: Pattern | null;
+  /** He has answered the one question back. Then there is no second one. */
+  asked?: Told;
   known: Known;
 }
 interface Days {
   lines: Line[];
   known: Known;
 }
-/** `told` is empty now: everything he told is in `known`. An older copy sends three answers and nothing else. */
-interface Plan extends Setup {
-  lines?: Line[];
-  known?: Known;
-}
 interface Talk extends Days {
   /** Questions he left out. */
   skipped: string[];
   left: number;
 }
-interface Week {
-  lines: (Line & { about: Pattern | null })[];
-  known: Known;
-  /** The patterns to find the reasons for. */
-  explain: Pattern[];
-  /** The weekly question, and what he answered. */
-  told: Told[];
-  /** "Not me". Never to be said again. */
-  refused: Thought[];
+interface Sunday extends Days {
+  /** Page 1 and 4 are always the app's own. */
+  page: 2 | 3;
+  area: Pillar;
+  /** Which of his talk answers, counted from 1, are from this Sunday. */
+  said: number[];
+}
+interface Review extends Days {
+  said: number[];
+  /** Once a month: two sentences of his about the same thing. */
+  pair: boolean;
 }
 interface Asks {
-  question: Setup;
-  plan: Plan;
   tough: Entry;
   good: Entry;
   evening: Days;
-  week: Week;
   /** Everything at once, for an AI that takes over. */
   speed: Days;
   /** The next page of the first talk. */
   talk: Talk;
   /** New lines for his profile. */
   profile: Days;
+  /** A plan for 30 days. */
+  month: Days & { scores: Scores };
+  /** A page of questions about his week. */
+  sunday: Sunday;
+  /** What that week adds up to. */
+  review: Review;
+  /** What he wants to say or send. */
+  message: { text: string; known: Known };
 }
-export const KINDS = ["question", "plan", "tough", "good", "evening", "week", "speed", "talk", "profile"] as const;
+export const KINDS = ["tough", "good", "evening", "speed", "talk", "profile", "month", "sunday", "review", "message"] as const;
 export type Kind = (typeof KINDS)[number];
 export type AskOf<K extends Kind> = { [T in K]: { kind: T } & Asks[T] }[K];
 export type Ask = AskOf<Kind>;
@@ -136,6 +139,10 @@ export interface ToughReply extends Partial<Todo> {
   /** What he could say, or do. */
   words: string;
   pattern: Pattern | null;
+  /** That this is something he often does, said kindly, with another way. */
+  habit?: string;
+  /** One question back. */
+  ask?: string;
   /** "Not quite right." Added here, never by the AI. */
   missed?: true;
 }
@@ -143,60 +150,95 @@ export interface GoodReply {
   worked: string;
   /** An old trigger, met calmly. */
   win: boolean;
+  ask?: string;
 }
 export type Reply = ToughReply | GoodReply;
-export interface PlanAnswer {
+/** What a moment shows about one of his abilities. `n` counts from 1 within the entries. */
+export interface FoundProof {
+  n: number;
+  ability: Ability;
+  level: Level;
+}
+export interface MonthAbility extends Partial<Todo> {
+  ability: Ability;
+  /** Null: only he can say. */
+  level: Level | null;
+  /** What he told that shows this level. */
+  why: string | null;
+  how: string;
+  /** The thought that drives it, and a truer one. */
+  belief: string;
+  instead: string;
+  /** What brings it up most. */
+  pattern: Pattern | null;
+}
+export interface MonthAnswer {
   pillar: Pillar;
   result: string;
-  /** `belief` is the thought that drives the pattern, and `instead` a truer one. */
-  plans: ({ pattern: Pattern; how: string; belief: string; instead: string } & Partial<Todo>)[];
-  practice: Practice;
+  /** The two to work on first come first. */
+  abilities: MonthAbility[];
+  goals: Trait[];
+  /** The first task. */
   focus: string;
+  small: string | null;
 }
 export interface EveningAnswer extends Partial<Todo> {
   /** The good feeling to aim for. */
   feel: Feeling;
   remember: string;
+  /** The one task for tomorrow. */
   focus: string;
+  /** The same in ten minutes or less. Null, or missing in an older card: the app has its own sentence. */
+  small?: string | null;
   emotion: Feeling;
   how: string;
-  practice: Practice;
   note: string;
   /** What this day adds to his profile. */
   grow?: FoundFact[];
+  proofs?: FoundProof[];
 }
-/** Why a pattern drives him. `origin` points to his own words, and they are checked on the device. */
-export interface FoundDrive {
-  pattern: Pattern;
-  trigger: string | null;
-  thought: string;
-  does: string | null;
-  truer: string;
-  origin: { from: "line" | "answer"; n: number; words: string } | null;
+export interface SundayAnswer {
+  /** `about`: a sentence in one of his entries. It is looked up on the device. */
+  questions: { question: string; about: { n: number; words: string } | null }[];
 }
-export interface WeekAnswer {
+type Place = FoundFact["from"][number];
+export interface ReviewAnswer {
   noticed: string;
   worked: string;
-  change: { pattern: Pattern; how: string } | null;
-  drives: FoundDrive[];
-  /** The next weekly question. Null: the app has its own. */
-  question: string | null;
+  /** A new line for one of the abilities in focus. */
+  change: { ability: Ability; how: string } | null;
+  lines: FoundFact[];
+  /** Lines of his profile that may be over, by their number. He decides. */
+  closed: number[];
+  proofs: FoundProof[];
+  pair: { then: Place; now: Place } | null;
+}
+export interface MessageAnswer {
+  /** How it may sound to the other person. */
+  sounds: string;
+  /** How it may look from their side. */
+  side: string;
+  /** A calm first sentence. */
+  first: string;
+  /** The whole of it, calmer. Null when it is fine as it is. */
+  calmer: string | null;
 }
 export interface Danger {
   danger: true;
 }
 export interface Answers {
-  question: { question: string } | Danger;
-  plan: PlanAnswer | Danger;
   tough: ToughReply | Danger;
   good: GoodReply | Danger;
   evening: EveningAnswer;
-  week: WeekAnswer | Danger;
   /** What it understood about him, a few sentences. */
   speed: { understood: string[] };
   /** None: nothing important is missing any more. */
   talk: { questions: string[] } | Danger;
   profile: { lines: FoundFact[] } | Danger;
+  month: MonthAnswer | Danger;
+  sunday: SundayAnswer | Danger;
+  review: ReviewAnswer | Danger;
+  message: MessageAnswer | Danger;
 }
 /** The ids of the entries an answer was made from. Once one of them is gone, so is the answer. */
 export interface Read {
@@ -206,8 +248,14 @@ export interface Read {
 /** On one page of the talk. */
 export const MOST_AT_ONCE = 3;
 const MOST_LINES = PART_KEYS.reduce((n, part) => n + PARTS[part].most, 0);
-/** From one evening. */
+/** From one evening, and from a Sunday. */
 export const MOST_GROW = 3;
+const MOST_NEW = 5;
+const MOST_CLOSED = 3;
+const MOST_PROOFS = 8;
+const MOST_TASKS = 7;
+/** A message that he wants to send can be long. */
+const MESSAGE = 6_000;
 
 type Row = Record<string, unknown>;
 const isRow = (v: unknown): v is Row => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -235,6 +283,13 @@ const isWhen = (v: unknown) => typeof v === "string" && WHEN.test(v);
 
 const isTimes = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 9_999;
 const isThought = (v: unknown) => has(v, { pattern: isPattern, thought: isText(600) });
+const isYes = (v: unknown) => v === true;
+const isPillar = (v: unknown): v is Pillar => PILLAR_KEYS.includes(v as Pillar);
+const isFrom1To5 = (n: unknown) => typeof n === "number" && n >= 1 && n <= 5;
+const isTraits = (v: unknown) => has(v, Object.fromEntries(TRAIT_KEYS.map((t) => [t, isFrom1To5])));
+const isGoals = (v: unknown) => isList(v, 0, MOST_GOALS, isTrait);
+/** "today", "yesterday", "5 days ago" */
+const AGO = /^(?:today|yesterday|[2-9] days ago)$/;
 const isScore = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 10;
 const isScores = (v: unknown) => has(v, Object.fromEntries(PILLAR_KEYS.map((p) => [p, isScore])));
 const isDays = (v: unknown) =>
@@ -262,10 +317,17 @@ const isKnown = (v: unknown) =>
     digest: (d) => readDigest(d) !== null,
     plan: (p) => isList(p, 0, 3, isText(600)),
     missed: (m) => isList(m, 0, 5, (one) => has(one, { pattern: orNull(isPattern), way: isWay })),
-    practice: orNull((p) => has(p, { key: isPractice, done: orNull((d) => typeof d === "boolean") })),
-    mine: (m) => isList(m, 0, 3, isThought),
     noticed: orNull(isText(600)),
   }, {
+    // From an older copy of the app. Nobody reads these two any more.
+    practice: orNull((p) => has(p, { key: isPractice, done: orNull((d) => typeof d === "boolean") })),
+    mine: (m) => isList(m, 0, 3, isThought),
+    levels: (l) => isList(l, 1, MOST_ABILITIES, (one) => hasSome(one, { ability: isAbility, level: isLevel }, { focus: isYes, care: isYes })),
+    traits: (t) => has(t, { scores: isTraits, before: orNull(isTraits), goals: isGoals }),
+    tasks: (t) =>
+      isList(t, 1, MOST_TASKS, (one) =>
+        has(one, { when: (w) => typeof w === "string" && AGO.test(w), task: isText(ENTRY), said: (s) => [null, "full", "small", "no"].includes(s as TaskSaid | null) }),
+      ),
     lifted: (l) => isList(l, 0, ACTIVITY_KEYS.length, (one) => has(one, { activity: isActivity, helped: isTimes, tried: isTimes })),
     about: isText(ENTRY),
     told: (t) => isList(t, 1, 300, isTold),
@@ -274,11 +336,11 @@ const isKnown = (v: unknown) =>
     areas: (a) => has(a, { scores: isScores, before: orNull(isScores), days: isDays }),
     feared: (f) => isList(f, 1, 10, isFeared),
   });
-const isLine = (more: Record<string, (item: unknown) => boolean> = {}) => (v: unknown) =>
+const isLine = (v: unknown) =>
   hasSome(
     v,
-    { ...more, when: isWhen, side: (s) => s === "good" || s === "tough", feeling: orNull(isFelt), text: isText(ENTRY) },
-    { feared: isText(ENTRY), went: isText(ENTRY), fresh: (f) => f === true },
+    { when: isWhen, side: (s) => s === "good" || s === "tough", feeling: orNull(isFelt), text: isText(ENTRY) },
+    { feared: isText(ENTRY), went: isText(ENTRY), asked: isTold, fresh: isYes },
   );
 const isOne = (kind: Kind) => (v: unknown) => v === kind;
 
@@ -286,27 +348,30 @@ const isOne = (kind: Kind) => (v: unknown) => v === kind;
 export function readAsk(value: unknown): Ask | null {
   const kind = isRow(value) ? KINDS.find((k) => k === value.kind) : undefined;
   if (!kind) return null;
-  const setup = { scores: isScores, told: (t: unknown) => isList(t, 1, 3, isTold) };
   const entry = { text: isText(ENTRY), feeling: orNull(isFelt), pattern: orNull(isPattern), known: isKnown };
-  const days = { lines: (l: unknown) => isList(l, 1, 400, isLine()), known: isKnown };
-  const speed = { lines: (l: unknown) => isList(l, 0, 400, isLine()), known: isKnown };
-  const week = {
-    lines: (l: unknown) => isList(l, 1, 400, isLine({ about: orNull(isPattern) })),
-    known: isKnown,
-    explain: (e: unknown) => isList(e, 0, 3, isPattern),
-    told: (t: unknown) => isList(t, 0, 5, isTold),
-    refused: (r: unknown) => isList(r, 0, 10, isThought),
+  const days = { lines: (l: unknown) => isList(l, 1, 400, isLine), known: isKnown };
+  /** There may be no entry yet. */
+  const all = { lines: (l: unknown) => isList(l, 0, 400, isLine), known: isKnown };
+  const said = (s: unknown) => isList(s, 0, 20, (n) => isTimes(n) && (n as number) > 0);
+  const fields: { [K in Kind]: Record<string, (item: unknown) => boolean> } = {
+    tough: entry,
+    good: entry,
+    evening: days,
+    speed: all,
+    talk: {
+      ...all,
+      skipped: (s) => isList(s, 0, 20, isText(300)),
+      left: (n) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 20,
+    },
+    profile: all,
+    month: { ...all, scores: isScores },
+    sunday: { ...all, page: (p) => p === 2 || p === 3, area: isPillar, said },
+    review: { ...all, said, pair: (p) => typeof p === "boolean" },
+    message: { text: isText(ENTRY), known: isKnown },
   };
-  const talk = {
-    ...speed,
-    skipped: (s: unknown) => isList(s, 0, 20, isText(300)),
-    left: (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 20,
-  };
-  const knows = isRow(value) && Object.hasOwn(value, "known");
-  const plan = knows ? { ...setup, ...speed, told: (t: unknown) => isList(t, 0, 0, isTold) } : setup;
-  const fields = { question: setup, plan, tough: entry, good: entry, evening: days, week, speed, talk, profile: speed }[kind];
   const isPageDay = (w: unknown) => isWhen(w) && PAGE.test(w as string);
-  return hasSome(value, { kind: isOne(kind), ...fields }, fields === entry ? { when: isPageDay } : {}) ? (value as unknown as Ask) : null;
+  const maybe: Record<string, (item: unknown) => boolean> = fields[kind] === entry ? { when: isPageDay, asked: isTold } : {};
+  return hasSome(value, { kind: isOne(kind), ...fields[kind] }, maybe) ? (value as unknown as Ask) : null;
 }
 
 /** Every text in a request as he wrote it, to look a word up in. In JSON a new line is a letter, right before his word. */
@@ -381,28 +446,13 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
   /** Which one must be right. For a sentence that can't be used, the app has its own. */
   const todo = (from: Row): Todo => ({ activity: one(from.activity, isActivity), todo: lineOf(from.todo, 180) });
   const about = (from: unknown) => (from === null || from === "none" ? null : one(from, isPattern));
-  const isPillar = (v: unknown): v is Pillar => PILLAR_KEYS.includes(v as Pillar);
+  /** One question back, unless he has answered one. A sentence that can't be used is left out. */
+  const asksBack = (from: Row): { ask?: string } => {
+    const question = "asked" in ask && ask.asked ? null : lineOf(from.ask, 180);
+    return question ? { ask: question } : {};
+  };
 
   const read: { [T in Kind]: () => Answers[T] } = {
-    question: () => (value.danger === true ? { danger: true } : { question: text(value.question, 140) }),
-    plan: () => {
-      if (value.danger === true) return { danger: true };
-      const plans = isList(value.plans, 1, 3, isRow) ? (value.plans as Row[]) : [];
-      if (!plans.length || new Set(plans.map((p) => p.pattern)).size !== plans.length) ok = false;
-      return {
-        pillar: one(value.pillar, isPillar),
-        result: text(value.result, 200),
-        plans: plans.map((p) => ({
-          pattern: one(p.pattern, isPattern),
-          how: text(p.how, 140),
-          belief: text(p.belief, 140),
-          instead: text(p.instead, 140),
-          ...todo(p),
-        })),
-        practice: one(value.practice, isPractice),
-        focus: text(value.focus, 140),
-      };
-    },
     tough: () =>
       value.danger === true
         ? { danger: true }
@@ -416,32 +466,25 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
             words: text(value.words, 240),
             pattern: about(value.pattern),
             ...todo(value),
+            ...habit(value.habit),
+            ...asksBack(value),
           },
     good: () =>
       value.danger === true
         ? { danger: true }
-        : { worked: text(value.worked, 140), win: one(value.win, (v): v is boolean => typeof v === "boolean") },
+        : { worked: text(value.worked, 140), win: one(value.win, (v): v is boolean => typeof v === "boolean"), ...asksBack(value) },
     evening: () => ({
       feel: one(value.feel, (v): v is Feeling => FEELINGS.good.includes(v as never)),
       remember: text(value.remember, 160),
       focus: text(value.focus, 140),
+      small: lineOf(value.small, 120),
       emotion: one(value.emotion, isFeeling),
       how: text(value.how, 140),
-      practice: one(value.practice, isPractice),
       note: text(value.note, 240),
       ...todo(value),
       ...growing(value.grow),
+      ...(proofsIn(value.proofs).length && { proofs: proofsIn(value.proofs) }),
     }),
-    week: () => {
-      if (value.danger === true) return { danger: true };
-      return {
-        noticed: text(value.noticed, 400),
-        worked: text(value.worked, 160),
-        change: isRow(value.change) ? { pattern: one(value.change.pattern, isPattern), how: text(value.change.how, 140) } : null,
-        drives: reasons(value.drives),
-        question: lineOf(value.question, 140),
-      };
-    },
     speed: () => {
       const all = Array.isArray(value.understood) ? value.understood : [];
       const understood = all.map((line) => lineOf(line, 300)).filter((line) => line !== null).slice(0, 6);
@@ -465,15 +508,114 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
       if (all.length && !lines.length) ok = false;
       return { lines };
     },
+    month: () => {
+      if (value.danger === true) return { danger: true };
+      const all = isList(value.abilities, 2, 8, isRow) ? (value.abilities as Row[]) : [];
+      const abilities = all
+        .filter((a, i) => isAbility(a.ability) && all.findIndex((b) => b.ability === a.ability) === i)
+        .slice(0, MOST_ABILITIES);
+      if (abilities.length < 2) ok = false;
+      return {
+        pillar: one(value.pillar, isPillar),
+        result: text(value.result, 200),
+        abilities: abilities.map((a) => ({
+          ability: a.ability as Ability,
+          level: one(a.level, isLevel),
+          why: lineOf(a.why, 200),
+          how: text(a.how, 140),
+          belief: text(a.belief, 140),
+          instead: text(a.instead, 140),
+          pattern: about(a.pattern),
+          ...todo(a),
+        })),
+        goals: [...new Set(Array.isArray(value.goals) ? value.goals.filter(isTrait) : [])].slice(0, MOST_GOALS),
+        focus: text(value.focus, 160),
+        small: lineOf(value.small, 120),
+      };
+    },
+    sunday: () => {
+      if (value.danger === true) return { danger: true };
+      const { page, lines } = ask as AskOf<"sunday">;
+      const all = Array.isArray(value.questions) ? value.questions.filter(isRow) : [];
+      const questions = all
+        .flatMap(({ question: from, about: place }) => {
+          const question = lineOf(from, 260);
+          const { n, words } = isRow(place) ? place : {};
+          const there = isPlace(n, lines.length) && isQuote(words);
+          return question ? [{ question, about: there ? { n: n as number, words: words as string } : null }] : [];
+        })
+        .slice(0, page === 2 ? 3 : 2);
+      if (!questions.length) ok = false;
+      return { questions };
+    },
+    review: () => {
+      if (value.danger === true) return { danger: true };
+      const { known: knew, pair } = ask as AskOf<"review">;
+      const { change } = value;
+      const how = isRow(change) && isAbility(change.ability) ? lineOf(change.how, 140) : null;
+      const closed = Array.isArray(value.closed) ? value.closed.filter((n) => isPlace(n, knew.profile?.length ?? 0)) : [];
+      const two = pair && isRow(value.pair) ? [value.pair.then, value.pair.now].map((p) => placeIn(p, EVERYWHERE)) : [];
+      return {
+        noticed: text(value.noticed, 460),
+        worked: text(value.worked, 200),
+        change: how ? { ability: (change as Row).ability as Ability, how } : null,
+        lines: Array.isArray(value.lines) ? factsIn(value.lines, MOST_NEW, EVERYWHERE) : [],
+        closed: [...new Set(closed as number[])].slice(0, MOST_CLOSED),
+        proofs: proofsIn(value.proofs),
+        pair: two[0] && two[1] ? { then: two[0], now: two[1] } : null,
+      };
+    },
+    message: () => {
+      if (value.danger === true) return { danger: true };
+      const { text: his } = ask as AskOf<"message">;
+      return {
+        sounds: text(value.sounds, 240),
+        side: text(value.side, 240),
+        first: text(value.first, 240),
+        calmer: messageOf(value.calmer, his),
+      };
+    },
+  };
+  const EVERYWHERE: Place["in"][] = ["about", "told", "entry"];
+  const isPlace = (n: unknown, there: number) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= there;
+  /** The words themselves are looked up on the device. */
+  const isQuote = (words: unknown): words is string => typeof words === "string" && !!words.trim() && words.length <= 400;
+  const habit = (from: unknown): { habit?: string } => {
+    const line = lineOf(from, 240);
+    return line ? { habit: line } : {};
+  };
+  /** A message keeps its paragraphs, and the links that he put into it. */
+  const messageOf = (from: unknown, his: string): string | null => {
+    if (typeof from !== "string" || !from.trim() || from.length > MESSAGE) return null;
+    const lines = from.trim().split(/\n/);
+    const fits = (line: string) => {
+      const rest = line.replace(/(?:https?:\/\/|www\.)\S+/gi, (link) => (his.includes(link) ? "it" : link));
+      return !rest.trim() || lineOf(rest, MESSAGE) !== null;
+    };
+    return lines.every(fits) ? lines.map((line) => line.replace(/\*\*|`/g, "").replace(/[ \t]+/g, " ").trim()).join("\n").replace(/\n{3,}/g, "\n\n") : null;
+  };
+  /** Only for abilities that are his. Two for the same entry and ability can't both be right: the first counts. */
+  const proofsIn = (from: unknown): FoundProof[] => {
+    const { lines, known: knew } = ask as AskOf<"evening">;
+    const his = (knew.levels ?? []).map((l) => l.ability);
+    const all = (Array.isArray(from) ? from.filter(isRow) : []).flatMap(({ n, ability, level }): FoundProof[] =>
+      isPlace(n, lines.length) && isAbility(ability) && his.includes(ability) && isLevel(level) ? [{ n: n as number, ability, level }] : [],
+    );
+    return all.filter((p, i) => all.findIndex((q) => q.n === p.n && q.ability === p.ability) === i).slice(0, MOST_PROOFS);
+  };
+  const placeIn = (from: unknown, places: Place["in"][]): Place | null => {
+    if (!isRow(from)) return null;
+    const { known: knew, lines } = ask as AskOf<"profile">;
+    const there = { about: knew.about ? 1 : 0, told: knew.told?.length ?? 0, entry: lines.length };
+    const place = places.find((p) => p === from.in);
+    return place && isPlace(from.n, there[place]) && isQuote(from.words) ? { in: place, n: from.n as number, words: from.words } : null;
   };
   const growing = (from: unknown): Pick<EveningAnswer, "grow"> => {
     const grow = Array.isArray(from) ? factsIn(from, MOST_GROW, ["entry"]) : [];
     return grow.length ? { grow } : {};
   };
-  /** Lines for his profile. Like the reasons below: one that is wrong is left out, and the others stay. */
-  const factsIn = (from: unknown[], most: number, places: FoundFact["from"][number]["in"][]): FoundFact[] => {
-    const { known: knows, lines } = ask as AskOf<"profile">;
-    const there = { about: knows.about ? 1 : 0, told: knows.told?.length ?? 0, entry: lines.length };
+  /** Lines for his profile. One that is wrong is left out, and the others stay. */
+  const factsIn = (from: unknown[], most: number, places: Place["in"][]): FoundFact[] => {
     const maybe = (words: unknown) => (typeof words !== "string" || !words.trim() ? null : lineOf(words, 200));
     const moreOf = (more: unknown): More | null => {
       if (!isRow(more)) return null;
@@ -485,39 +627,11 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
       .flatMap((d): FoundFact[] => {
         const line = lineOf(d.line, 200);
         const more = d.part === "drives" ? moreOf(d.more) : null;
-        // The words themselves are looked up on the device.
-        const sources = (Array.isArray(d.from) ? d.from.filter(isRow) : []).flatMap(({ in: at, n, words }) => {
-          const place = places.find((p) => p === at);
-          const right = place && Number.isInteger(n) && (n as number) >= 1 && (n as number) <= there[place];
-          return right && typeof words === "string" && words.trim() && words.length <= 400 ? [{ in: place, n: n as number, words }] : [];
-        });
+        const sources = (Array.isArray(d.from) ? d.from : []).flatMap((f) => placeIn(f, places) ?? []);
         if (!isPart(d.part) || line === null || !sources.length || (d.part === "drives" && !more)) return [];
         return [{ part: d.part, line, more, from: sources.slice(0, 3) }];
       })
       .slice(0, most);
-  };
-  /** Unlike everywhere else, one that is wrong is left out and the others stay. */
-  const reasons = (from: unknown): FoundDrive[] => {
-    if (ask.kind !== "week" || !Array.isArray(from)) return [];
-    const { explain, refused, lines, told } = ask as AskOf<"week">;
-    const good: FoundDrive[] = [];
-    for (const d of from.filter(isRow)) {
-      const maybe = (line: unknown, most: number) => (typeof line === "string" && !line.trim() ? "" : lineOf(line, most));
-      const { pattern } = d;
-      const [trigger, thought, does, truer] = [maybe(d.trigger, 60), lineOf(d.thought, 140), maybe(d.does, 140), lineOf(d.truer, 140)];
-      if (!isPattern(pattern) || !explain.includes(pattern) || good.some((g) => g.pattern === pattern)) continue;
-      if (trigger === null || thought === null || does === null || truer === null) continue;
-      if (refused.some((r) => sameThought(r.thought, thought))) continue;
-      const { from: place, n, words } = isRow(d.origin) ? d.origin : {};
-      const there = place === "line" ? lines.length : place === "answer" ? told.length : 0;
-      // The words themselves are looked up on the device, once the names are back.
-      const origin =
-        Number.isInteger(n) && (n as number) >= 1 && (n as number) <= there && lineOf(words, 160) !== null
-          ? { from: place as "line" | "answer", n: n as number, words: lineOf(words, 160)! }
-          : null;
-      good.push({ pattern, trigger: trigger || null, thought, does: does || null, truer, origin });
-    }
-    return good;
   };
   const answer = read[kind]();
   return ok ? (answer as Answers[A["kind"]]) : null;

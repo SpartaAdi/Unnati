@@ -8,6 +8,7 @@ import {
   isStep,
   nextTime,
   type Pattern,
+  patternOf,
   type Place,
   PLAYBOOK,
   type Step,
@@ -79,6 +80,13 @@ export interface Coming {
   place: Place | null;
 }
 
+/** Private, kept here by him, or once about danger: nothing about it leaves the device, not even that it was. */
+export const staysHere = ({ is_private, review }: Pick<Check, "is_private" | "review">): boolean => is_private || !!review?.kept || !!review?.danger;
+
+/** The entries and answers behind the AI's words are all still there, and still to be shared. */
+export const usable = (answer: { read?: string[] } | null | undefined, checks: Check[], talk: RecordOf<"talk">[] = []): boolean =>
+  !!answer?.read?.every((id) => checks.some((c) => c.id === id && !staysHere(c)) || talk.some((t) => t.id === id && t.answer));
+
 /** What he wrote to feel better is about a moment that is there already. So it is not one more, good or tough. */
 export const moments = <T extends Pick<Check, "source">>(checks: T[]): T[] => checks.filter((c) => c.source !== "activity");
 
@@ -131,12 +139,12 @@ const short = (text: string) => ([...text].length > 140 ? `${[...text].slice(0, 
 
 /** What he wrote for this pattern in his 30-day plan, or the playbook's words. */
 export const planFor = (pattern: Pattern, sprint: Plan | null): string =>
-  sprint?.feeling_shifts?.find((s) => s.from === pattern)?.how?.trim() || nextTime(pattern);
+  sprint?.feeling_shifts?.find((s) => patternOf(s) === pattern)?.how?.trim() || nextTime(pattern);
 
 /** What came up most lately, else the first thing in his plan. `today` is the last day that counts. */
 export const mostly = (checks: Check[], sprint: Plan | null, today: LocalDate): Pattern | null =>
   topPatterns(checks.filter((c) => c.local_date <= today), today).find((p) => p.weight > 0)?.pattern ??
-  sprint?.feeling_shifts?.map((s) => s.from).find(isPattern) ??
+  sprint?.feeling_shifts?.map(patternOf).find(isPattern) ??
   null;
 
 /** The next morning's card, without asking anyone. `today` is the day before it. */

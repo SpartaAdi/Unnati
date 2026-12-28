@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { PRACTICE_KEYS } from "@/lib/coach/practices";
+import { PRACTICE_KEYS } from "@/lib/coach/practice-lines";
 import { ANNA, BEN, openTestDb, SERVICE, type TestDb } from "./harness";
 
 let db: TestDb;

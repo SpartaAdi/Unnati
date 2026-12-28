@@ -1,6 +1,8 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import { ABILITIES, PATTERN_ABILITY } from "@/lib/coach/abilities";
+import type { MonthAnswer } from "@/lib/coach/asks";
 import { carried, daySummary } from "@/lib/coach/tally";
-import { bandLine, firstPillar, startSprint } from "@/lib/coach/sprint";
+import { bandLine, firstPillar, ownPlan, startSprint, withLevels } from "@/lib/coach/sprint";
 import { check, situation } from "./make";
 
 const TODAY = "2026-12-21";
@@ -51,22 +53,52 @@ it("has a line for every point on every slider", () => {
   }
 });
 
-it("starts 30 days from a plan, with the belief under each pattern and a truer one", () => {
-  const first = { pattern: "unheard", how: "If I'm cut off, I finish.", belief: "I don't count.", instead: "My view helps.", activity: "prepare", todo: "Write your point in one line." } as const;
-  const plan = startSprint({
-    plan: { pillar: "career", result: "Calm in every review", plans: [first, { ...first, pattern: "replaying", belief: "", instead: "" }], practice: "breaths", focus: "I finish." },
-    today: TODAY,
-    number: 2,
+describe("a plan for 30 days", () => {
+  const line = { level: 2, why: null, belief: "I don't count.", instead: "My view helps.", activity: "prepare", todo: "Write your point in one line." } as const;
+  const plan: MonthAnswer = {
+    pillar: "career",
+    result: "Calm in every review",
+    abilities: [
+      { ...line, ability: "speak_up", how: "If I'm cut off, I finish.", pattern: "unheard" },
+      { ...line, ability: "calm", how: "If it gets loud, I breathe out.", pattern: null, belief: "", instead: "" },
+      { ...line, ability: "body", how: "If it is late, I still walk.", pattern: null },
+    ],
+    goals: [],
+    focus: "Call Rahul.",
+    small: null,
+  };
+  it("has a line for each ability in focus, in his order, with the belief at the same place", () => {
+    const made = startSprint({ plan, focus: ["calm", "speak_up"], goals: ["calm"], today: TODAY, number: 2 });
+    expect(made).toMatchObject({ number: 2, pillar: "career", starts_on: TODAY, ends_on: "2027-01-19", status: "active", goals: ["calm"] });
+    expect(made.feeling_shifts).toEqual([
+      { from: "calm", to: ABILITIES.calm.levels[4], how: "If it gets loud, I breathe out.", pattern: null, activity: "prepare", todo: "Write your point in one line." },
+      { from: "speak_up", to: ABILITIES.speak_up.levels[4], how: "If I'm cut off, I finish.", pattern: "unheard", activity: "prepare", todo: "Write your point in one line." },
+    ]);
+    expect(made.belief_shifts).toEqual([{ from: "", to: "" }, { from: "I don't count.", to: "My view helps." }]);
   });
-  expect(plan).toMatchObject({ number: 2, pillar: "career", starts_on: TODAY, ends_on: "2027-01-19", status: "active" });
-  expect(plan.feeling_shifts).toEqual([
-    { from: "unheard", to: "Grounded", how: "If I'm cut off, I finish.", activity: "prepare", todo: "Write your point in one line." },
-    expect.objectContaining({ from: "replaying" }),
-  ]);
-  // A setup that began before there were activities has none.
-  const { activity: _, todo: __, ...old } = first;
-  const before = startSprint({ plan: { pillar: "career", result: "x", plans: [old], practice: "breaths", focus: "y" }, today: TODAY, number: 1 });
-  expect(before.feeling_shifts).toEqual([{ from: "unheard", to: "Grounded", how: "If I'm cut off, I finish." }]);
-  // In the same order, so a belief he took out leaves an empty place.
-  expect(plan.belief_shifts).toEqual([{ from: "I don't count.", to: "My view helps." }, { from: "", to: "" }]);
+  it("takes the app's own words for one that is not in the plan", () => {
+    const made = startSprint({ plan, focus: ["close"], goals: [], today: TODAY, number: 1 });
+    expect(made.feeling_shifts).toMatchObject([{ from: "close", how: ABILITIES.close.how }]);
+    expect(made.belief_shifts).toEqual([ABILITIES.close.belief]);
+  });
+  it("comes from his patterns without an AI, and leaves the levels to him", () => {
+    const scores = { health: 3, relationships: 6, career: 5, money: 6 };
+    const own = ownPlan({ scores, patterns: ["held_back", "unheard", "replaying"], today: TODAY });
+    expect(own.pillar).toBe("health");
+    expect(own.abilities[0]).toMatchObject({ ability: PATTERN_ABILITY.held_back, level: null, pattern: "held_back" });
+    expect(new Set(own.abilities.map((a) => a.ability)).size).toBe(own.abilities.length);
+    expect(own.abilities.length).toBeGreaterThanOrEqual(2);
+    expect(own.focus.length).toBeGreaterThan(0);
+    // With nothing to go by there are two all the same, and what he has already stays.
+    expect(ownPlan({ scores, patterns: [], today: TODAY }).abilities).toHaveLength(2);
+    expect(ownPlan({ scores, patterns: [], his: ["body", "close"], today: TODAY }).abilities.map((a) => a.ability)).toEqual(["body", "close"]);
+  });
+  it("keeps the days of a level that he leaves as it is", () => {
+    const had = { calm: { level: 2, since: "2026-11-01" }, close: { level: 1, since: "2026-11-01" } } as const;
+    expect(withLevels(had, { calm: 3, close: 2, body: 1 }, { calm: 3, close: 1 }, TODAY)).toEqual({
+      calm: { level: 2, since: "2026-11-01" }, // 3 is what he has proved since
+      close: { level: 2, since: TODAY },
+      body: { level: 1, since: TODAY },
+    });
+  });
 });

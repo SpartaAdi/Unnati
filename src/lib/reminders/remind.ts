@@ -1,7 +1,7 @@
 import { buildPushPayload } from "@block65/webcrypto-web-push";
-import { DEFAULT_TIME_ZONE, isTimeZone, type LocalDate } from "../day.ts";
+import { DEFAULT_TIME_ZONE, isTimeZone, type LocalDate, weekday } from "../day.ts";
 import { dueReminder, lastsSeconds } from "./due.ts";
-import { practiceOn, type PushMessage, reminderMessage, testMessage } from "./message.ts";
+import { type PushMessage, reminderMessage, testMessage } from "./message.ts";
 import { sinceQuestion, slotTimes } from "./slots.ts";
 
 /**
@@ -31,8 +31,6 @@ interface Person {
   repeat_count: number | null;
   last_wrote: string | null;
   closed: LocalDate[];
-  /** Of the latest days. A key from the fixed list, never his words. */
-  practices?: { date: LocalDate; practice: string; done: boolean }[];
   devices: Device[];
 }
 interface Pair {
@@ -114,7 +112,7 @@ async function remind(person: Person, pair: Pair, env: Env): Promise<number> {
   const claim = { user_id: person.user_id, local_date: due.date, slot: due.slot, attempt: due.attempt };
   // The database lets only one caller through, so overlapping runs can't both send.
   if (!(await rpc<boolean>(env, "claim_reminder", claim))) return 0;
-  const message = reminderMessage(due.slot, practiceOn(due.date, person.practices), sinceQuestion(lastWrote, now, timeZone));
+  const message = reminderMessage(due.slot, sinceQuestion(lastWrote, now, timeZone), weekday(due.date) === 0);
   const lasts = lastsSeconds({ now, timeZone, times, slot: due.slot });
   const outcomes = await Promise.all(person.devices.map((device) => deliver(device, message, lasts, pair, env)));
   const sent = outcomes.filter((o) => o === "sent").length;

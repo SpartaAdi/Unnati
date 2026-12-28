@@ -4,7 +4,7 @@
  */
 import { eveningDate, type LocalDate, localDate } from "../day";
 import type { RecordOf } from "../records";
-import { isPattern, type Pattern } from "./playbook";
+import { isPattern, type Pattern, patternOf } from "./playbook";
 import type { Practice } from "./practice-lines";
 import { bestFirst, chance } from "./tally";
 
@@ -138,7 +138,7 @@ export const whatLifts = (rows: Row[]): Lift[] =>
 
 /** What he has planned for a pattern, in his 30 days. */
 export function plannedFor(pattern: Pattern | null, sprint: Pick<RecordOf<"sprints">, "feeling_shifts"> | null): Todo | null {
-  const plan = sprint?.feeling_shifts?.find((s) => s.from === pattern);
+  const plan = sprint?.feeling_shifts?.find((s) => pattern && patternOf(s) === pattern);
   return isActivity(plan?.activity) ? { activity: plan.activity, todo: plan.todo ?? null } : null;
 }
 

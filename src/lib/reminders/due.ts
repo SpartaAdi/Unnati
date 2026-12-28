@@ -1,4 +1,4 @@
-import { type LocalDate, localDate, localMinutes } from "../day.ts";
+import { eveningDate, type LocalDate, localDate, localMinutes } from "../day.ts";
 import { EARLY, EVENING_SLOT, type Slot, type Times } from "./slots.ts";
 
 /** One reminder: which day, which of the four, and whether it is the first or a repeat. */
@@ -15,9 +15,13 @@ const MINUTE = 60_000;
 const LONGEST = 180;
 const MIDNIGHT = 24 * 60;
 
+/** Close to midnight and after it, an evening still waits this long. */
+const AT_NIGHT = 60;
+
 /** How long Apple or Google keeps one for a device it can't reach: until the next one, or the end of the day. */
 export function lastsSeconds(p: { now: Date; timeZone: string; times: Times; slot: Slot }): number {
-  const left = (p.times[p.slot + 1] ?? MIDNIGHT) - localMinutes(p.now, p.timeZone);
+  const minute = localMinutes(p.now, p.timeZone);
+  const left = p.slot === EVENING_SLOT ? Math.max(AT_NIGHT, minute < p.times[p.slot] ? 0 : MIDNIGHT - minute) : p.times[p.slot + 1] - minute;
   return Math.min(LONGEST, left) * 60;
 }
 
@@ -30,9 +34,12 @@ export function dueReminder(p: {
   /** Days that already have an evening. */
   closed: LocalDate[];
 }): Due | null {
-  const date = localDate(p.now, p.timeZone);
+  const today = localDate(p.now, p.timeZone);
   const minute = localMinutes(p.now, p.timeZone);
-  for (const [slot, time] of p.times.entries()) {
+  // Until 4 am, the evening before can still be closed, so a late one goes on asking.
+  const before = eveningDate(p.now, p.timeZone);
+  const all = [...p.times.map((time, slot) => ({ slot, time, date: today })), ...(before < today ? [{ slot: EVENING_SLOT, time: p.times[EVENING_SLOT] - MIDNIGHT, date: before }] : [])];
+  for (const { slot, time, date } of all) {
     const late = minute - time;
     // The latest one that has started counts, so an outage never brings two at once.
     let attempt = p.repeat ? p.repeat.count : 0;

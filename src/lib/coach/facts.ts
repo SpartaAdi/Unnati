@@ -1,7 +1,7 @@
 /** His profile, line by line: which parts it has, which lines stand, and where each one comes from. */
 import type { LocalDate } from "../day";
 import type { RecordOf } from "../records";
-import { type Origin, originOf, sameThought, wordsAt } from "./drives";
+import { type Origin, originOf, sameThought, wordsAt } from "./origin";
 import { soundsUnsafe } from "./safety";
 
 type Fact = RecordOf<"facts">;
@@ -68,15 +68,16 @@ export const newOnes = (facts: Fact[]): Fact[] => facts.filter((f) => stands(f) 
 export const sourceOf = (words: string, text: Text): Origin | null => originOf(words, text);
 
 /** The AI's lines in the app's own shape. Each quote is looked up again: no source, no line. */
-export function asFacts(found: FoundFact[], texts: Record<FoundFact["from"][number]["in"], Text[]>, had: Fact[], refused: string[] = []): { lines: NewFact[]; lost: number } {
+export function asFacts(found: FoundFact[], texts: Record<FoundFact["from"][number]["in"], Text[]>, had: Fact[], refused: string[] = [], closing: string[] = []): { lines: NewFact[]; lost: number } {
   const good: NewFact[] = [];
   let lost = 0;
   const said = [...had.map((f) => f.line ?? ""), ...refused];
   for (const { part, line, more, from } of found) {
     if (said.some((s) => sameThought(s, line))) continue;
     const there = had.filter((f) => f.part === part);
-    // He reads the summary once. The review on Sunday makes a new one.
-    if (part === "short" && there.length) continue;
+    // He reads the summary once. On Sunday a new line can take the place of one that may be over.
+    const over = there.filter((f) => closing.includes(f.id)).length;
+    if (part === "short" && there.length && good.filter((g) => g.part === part).length >= over) continue;
     const sources = from.flatMap(({ in: place, n, words }) => {
       const text = texts[place]?.[n - 1];
       const origin = text && sourceOf(words, text);
@@ -100,12 +101,12 @@ const MOST_SENT = 200;
  * What stands, for a request. A line that rests only on something that stays here is his alone, and what drives
  * him waits for his "That's me". What he wrote himself has no source and always goes.
  */
-export const sendable = (facts: Fact[], may: (origin: Origin) => boolean): KnownLine[] =>
+export const sendable = (facts: Fact[], may: (origin: Origin) => boolean): (KnownLine & { id: string })[] =>
   PART_KEYS.flatMap((part) => linesOf(facts)[part].now)
     .filter((f) => f.part !== "drives" || f.mine)
     .filter((f) => !f.sources?.length || f.sources.some(may))
     .filter((f) => !soundsUnsafe(f.line!))
-    .map((f) => ({ part: f.part!, line: f.line!, sure: !!f.mine, ...(f.more && { more: f.more }) }))
+    .map((f) => ({ id: f.id, part: f.part!, line: f.line!, sure: !!f.mine, ...(f.more && { more: f.more }) }))
     .slice(0, MOST_SENT);
 
 const MOST_REFUSED = 20;

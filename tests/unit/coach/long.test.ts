@@ -42,7 +42,7 @@ describe.each(Object.entries(SAID))("the longest text about himself, %s", (_, un
   it("goes along whole with every entry", () => {
     const about = long(unit, 0, ROOM_ABOUT_HIM).trim();
     expect(about.length).toBeGreaterThan(39_990);
-    for (const ask of [ASKS.tough, ASKS.good, ASKS.evening, ASKS.week, ASKS.speed]) {
+    for (const ask of [ASKS.tough, ASKS.good, ASKS.evening, ASKS.review, ASKS.speed]) {
       const read = readAsk({ ...ask, known: { ...ask.known, about } });
       expect(read && inputFor(read)).toContain(about);
     }
@@ -63,7 +63,7 @@ it("a request with twelve long answers and forty lines is made at once", () => {
   const made = (n: number) => {
     const rows = Array.from({ length: 12 }, (_, i) => talk({ n: i + 1, answer: `${i} ${long(SAID.english, n, 4_900)}` }));
     const facts = Array.from({ length: 40 }, (_, i) => fact({ line: `Line ${i}`, mine: true, sources: rows.map(({ id, answer }) => sourceOf("in the review", { table: "talk", id, text: answer! })!) }));
-    const all = { checks: [], situations: [], sprint: null, cards: [], profiles: [], activities: [], talk: rows, facts, about: "I teach maths.", reads: true, timeZone: "UTC" };
+    const all = { checks: [], situations: [], sprint: null, cards: [], profiles: [], activities: [], talk: rows, facts, proofs: [], traits: [], abilities: null, about: "I teach maths.", reads: true, timeZone: "UTC" };
     return profileAsk(all, "2026-12-28")!.ask.known;
   };
   expect(made(0)).toMatchObject({ told: { length: 12 }, profile: { length: 40 } });

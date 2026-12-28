@@ -1,9 +1,8 @@
 /** How things move over time. Counted from his entries each time and never saved, so a deleted entry is gone from here too. */
 import { addDays, type LocalDate, weekday } from "../day";
 import type { RecordOf } from "../records";
-import { usable } from "./drives";
 import { isPattern, type Pattern } from "./playbook";
-import { enoughHours, moments, WINDOW } from "./tally";
+import { enoughHours, moments, usable, WINDOW } from "./tally";
 
 type Check = RecordOf<"mood_checks">;
 type Situation = RecordOf<"situations">;
@@ -78,8 +77,8 @@ export function weeks(all: Check[], situations: Situation[], today: LocalDate): 
 }
 
 /** What the AI noticed in that week, while everything it came from is still there. */
-export const noticedIn = ({ from }: WeekLine, profiles: RecordOf<"profiles">[], checks: Check[]): string | null =>
-  between(profiles, from, addDays(from, WEEK - 1)).findLast((p) => p.week?.noticed && usable(p.week, checks, profiles))?.week?.noticed ?? null;
+export const noticedIn = ({ from }: WeekLine, profiles: RecordOf<"profiles">[], checks: Check[], talk: RecordOf<"talk">[]): string | null =>
+  between(profiles, from, addDays(from, WEEK - 1)).findLast((p) => p.week?.noticed && usable(p.week, checks, talk))?.week?.noticed ?? null;
 
 /** Old situations met in a new way: a good entry about something that is usually hard. Null when there is none in the last two weeks. */
 export function metCalmly(checks: Check[], today: LocalDate): { times: number; before: number | null } | null {

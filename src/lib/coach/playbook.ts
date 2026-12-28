@@ -209,6 +209,9 @@ export const RESET = [
 ];
 
 export const isPattern = (value: unknown): value is Pattern => PATTERN_KEYS.includes(value as Pattern);
+/** What brings a line of his plan up. In plans from before 28 December 2026 it stands in `from`. */
+export const patternOf = ({ from, pattern }: { from: string; pattern?: Pattern | null }): Pattern | null =>
+  isPattern(pattern) ? pattern : isPattern(from) ? from : null;
 export const isStep = (value: unknown): value is Step => STEP_KEYS.includes(value as Step);
 /** "If someone cuts me off, I pause, and say: let me finish this point." */
 export function nextTime(pattern: Pattern): string {

@@ -8,7 +8,7 @@ import { isMeeting } from "../situations";
 import { isPattern, isStep, type Pattern, type Place, PLAYBOOK, type Step, STEPS } from "./playbook";
 import { soundsUnsafe } from "./safety";
 import { PILLAR_KEYS, PILLARS, sprintDay } from "./sprint";
-import { carried, moments, topPatterns, whatHelps, whereText, WINDOW } from "./tally";
+import { carried, moments, staysHere, topPatterns, whatHelps, whereText, WINDOW } from "./tally";
 import { hardPatterns, MOST_MOVES, MOST_WEEKS, type Move, moves, type WeekLine, weeks } from "./timeline";
 
 export interface Digest {
@@ -37,10 +37,6 @@ const BIG = 9_999;
 /** A feeling, one of the app's or a word of his own. */
 export const isFelt = (v: unknown): v is string =>
   typeof v === "string" && !!v.trim() && [...v].length <= 60 && !soundsUnsafe(v);
-
-/** Private, kept here by him, or once about danger: nothing about it leaves the device, not even that it was. */
-export const staysHere = ({ is_private, review }: Pick<RecordOf<"mood_checks">, "is_private" | "review">): boolean =>
-  is_private || !!review?.kept || !!review?.danger;
 
 export function digest(input: {
   checks: RecordOf<"mood_checks">[];

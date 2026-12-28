@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { asFacts, type FoundFact, linesOf, newOnes, notMe, orphans, PART_KEYS, reanchor, saidIn, sendable, sourceOf } from "@/lib/coach/facts";
-import type { Origin } from "@/lib/coach/drives";
+import type { Origin } from "@/lib/coach/origin";
 import { check, fact, settings, talk } from "./make";
 
 const TEXT = "I teach maths at a school. When my sister calls late, I stay awake. My choir helps me.";
@@ -70,8 +70,8 @@ describe("what goes along with a request", () => {
       fact({ line: "You live alone.", mine: true, until: "2026-12-30", sources: [from("My choir")] }),
     ];
     expect(sendable(lines, may)).toEqual([
-      { part: "now", line: "You teach.", sure: true },
-      { part: "now", line: "You sing.", sure: false },
+      { id: lines[0].id, part: "now", line: "You teach.", sure: true },
+      { id: lines[1].id, part: "now", line: "You sing.", sure: false },
     ]);
     expect(notMe(lines, () => true)).toEqual(["You hate noise."]);
     const rests = fact({ line: "Your sister shouts.", mine: false, sources: [from("My choir")] });
@@ -82,7 +82,7 @@ describe("what goes along with a request", () => {
     const more = { trigger: "A late call", does: "You stay awake", truer: "It can wait" };
     const drive = fact({ part: "drives", line: "If I sleep, I let her down.", more, sources: [from("I stay awake")] });
     expect(sendable([drive], may)).toEqual([]);
-    expect(sendable([{ ...drive, mine: true }], may)).toEqual([{ part: "drives", line: drive.line, sure: true, more }]);
+    expect(sendable([{ ...drive, mine: true }], may)).toEqual([{ id: drive.id, part: "drives", line: drive.line, sure: true, more }]);
   });
   it("is not what rests only on something that stays here", () => {
     const kept = { ...from("My choir"), id: "kept" };

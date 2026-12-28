@@ -7,7 +7,7 @@ const ZONE = "Asia/Kolkata";
 const NOW = new Date("2026-12-23T11:00:00+05:30");
 const on = (day: string, time = "12:00") => ({ local_date: day, created_at: new Date(`${day}T${time}:00+05:30`).toISOString() });
 const none: Saved = {
-  app_settings: [], profiles: [], sprints: [], mood_checks: [], situations: [], good_things: [], evenings: [], daily_cards: [], wins: [], activities: [], ai_use: [], talk: [], facts: [],
+  app_settings: [], profiles: [], sprints: [], mood_checks: [], situations: [], good_things: [], evenings: [], daily_cards: [], wins: [], activities: [], ai_use: [], talk: [], facts: [], traits: [], proofs: [],
 };
 const row = <T,>(more: object) => ({ id: crypto.randomUUID(), updated_at: "", deleted_at: null, ...more }) as T;
 
@@ -64,7 +64,7 @@ describe("everything as text", () => {
       {
         ...none,
         mood_checks: [
-          check({ id: "a", ...on("2026-12-21", "15:20"), emotion: "Frustrated", note: "They cut me off.\nTwice." }, { pattern: "unheard", place: "work" }),
+          check({ id: "a", ...on("2026-12-21", "15:20"), emotion: "Frustrated", note: "They cut me off.\nTwice." }, { pattern: "unheard", place: "work", back: { question: "What did you want to say?", answer: "One point.\nNot more." } }),
           check({ id: "b", ...on("2026-12-22", "09:05"), side: "good", emotion: "Calm", note: "A long walk" }),
         ],
         situations: [
@@ -76,7 +76,7 @@ describe("everything as text", () => {
         wins: [win({ ...on("2026-12-22"), note: "I finished my point" })],
         activities: [did({ ...on("2026-12-22"), activity: "breathe" }), did({ ...on("2026-12-22"), activity: "talk", lighter: false })],
         evenings: [row<RecordOf<"evenings">>({ ...on("2026-12-21", "21:00"), note: "Long day" })],
-        daily_cards: [row<RecordOf<"daily_cards">>({ ...on("2026-12-22"), focus: "One calm line", practice: "walk", practice_done: true })],
+        daily_cards: [row<RecordOf<"daily_cards">>({ ...on("2026-12-22"), focus: "One calm line", task_done: "small", practice: "walk", practice_done: true })],
       },
       ZONE,
       NOW,
@@ -87,7 +87,7 @@ Copied on Wednesday 23 December 2026
 
 ## Tuesday 22 December 2026
 
-Focus: One calm line
+One thing: One calm line Done, the small version.
 Practice: Walk for five minutes between meetings. Done.
 
 - 9:05 am, good, Calm: A long walk
@@ -104,6 +104,8 @@ Practice: Walk for five minutes between meetings. Done.
 
 - 3:20 pm, tough, Frustrated, Not heard, at work: They cut me off.
   Twice.
+  - What did you want to say? One point.
+    Not more.
   - Say it: Let me finish.
   - I feared: They'll laugh
   - It went as feared: Partly
@@ -113,37 +115,28 @@ Practice: Walk for five minutes between meetings. Done.
 `);
   });
 
-  it("puts his plans and what drives him first", () => {
+  it("puts how he sees himself, his levels and his plans first", () => {
     const text = asText(
       {
         ...none,
+        app_settings: [row<RecordOf<"app_settings">>({ ...on("2026-12-14"), abilities: { calm: { level: 3, since: "2026-12-14" }, speak_up: { level: 2, since: "2026-12-14" } } })],
+        traits: [row<RecordOf<"traits">>({ ...on("2026-12-14"), answers: Array(20).fill(3) })],
         sprints: [
           row<RecordOf<"sprints">>({
             ...on("2026-12-14"), pillar: "career", result: "Calm in every meeting", starts_on: "2026-12-14", ends_on: "2027-01-12", status: "active",
-            feeling_shifts: [{ from: "unheard", to: "Steady", how: "I pause, then finish.", activity: "prepare", todo: "Write your point in one line." }], belief_shifts: [{ from: "Nobody listens", to: "One line is enough" }],
+            feeling_shifts: [{ from: "speak_up", to: "Steady", how: "I pause, then finish.", activity: "prepare", todo: "Write your point in one line." }], belief_shifts: [{ from: "Nobody listens", to: "One line is enough" }],
           }),
         ],
-        profiles: [
-          row<RecordOf<"profiles">>({
-            ...on("2026-12-20"),
-            pillar_scores: { health: 5, relationships: 6, career: 3, money: 7, days: { career: 4, health: null } },
-            interview: [{ question: "When did you first feel this?", answer: "At my last job", at: "2026-12-20T10:00:00Z" }],
-            beliefs: [
-              { pattern: "unheard", trigger: null, thought: "I don't count", does: null, truer: "I can say it", origin: null, mine: true },
-              { pattern: "unfair", trigger: null, thought: "Not his", does: null, truer: "x", origin: null, mine: false },
-            ],
-          }),
-        ],
+        profiles: [row<RecordOf<"profiles">>({ ...on("2026-12-20"), pillar_scores: { health: 5, relationships: 6, career: 3, money: 7, days: { career: 4, health: null } } })],
       },
       ZONE,
       NOW,
     );
-    expect(text.indexOf("## My 30 days")).toBeLessThan(text.indexOf("## What drives me"));
-    expect(text).toContain("Career, from Monday 14 December 2026: Calm in every meeting\n- Not heard: I pause, then finish.\n  - Nobody listens. Truer: One line is enough\n  - To feel better: Prepare the talk. Write your point in one line.");
-    expect(text).toContain("## What drives me\n\n- Not heard: I don't count. Truer: I can say it");
-    expect(text).not.toContain("Not his");
+    const parts = ["## How I see myself, 1 to 5\n\n- Outgoing: 3", "## My levels\n\n- Speaking up: level 2. I say it days later.\n- Staying calm: level 3. I pause before I answer.", "## My 30 days"];
+    const places = parts.map((part) => text.indexOf(part));
+    expect(places.every((at, i) => at > (places[i - 1] ?? 0)), text).toBe(true);
+    expect(text).toContain("Career, from Monday 14 December 2026: Calm in every meeting\n- Speaking up: I pause, then finish.\n  - Nobody listens. Truer: One line is enough\n  - To feel better: Prepare the talk. Write your point in one line.");
     expect(text).toContain("- The four areas: Health 5, Relationships 6, Career 3, Money 7. Days I spoke up: 4 of 7\n");
-    expect(text).toContain("- When did you first feel this? At my last job");
   });
 
   it("marks a private entry, and says so when there is nothing yet", () => {

@@ -1,8 +1,8 @@
 /** The two requests behind his profile, and that everything he told goes along with every other one. */
 import { describe, expect, it } from "vitest";
 import { type AskOf, readAnswer, readAsk, wordsIn } from "@/lib/coach/asks";
-import type { Origin } from "@/lib/coach/drives";
-import { eveningAsk, goodAsk, type Material, planAsk, profileAsk, speedAsk, stillThere, talkAsk, toughAsk, weekAsk } from "@/lib/coach/material";
+import type { Origin } from "@/lib/coach/origin";
+import { eveningAsk, goodAsk, type Material, messageAsk, monthAsk, profileAsk, reviewAsk, speedAsk, stillThere, sundayAsk, talkAsk, toughAsk } from "@/lib/coach/material";
 import { inputFor, instructionsFor } from "@/lib/server/instructions";
 import { ANSWERS, ASKS } from "./ask-samples";
 import { check, fact, talk } from "./make";
@@ -21,6 +21,9 @@ const all = (fields: Partial<Material> = {}): Material => ({
   activities: [],
   talk: [],
   facts: [],
+  proofs: [],
+  traits: [],
+  abilities: null,
   about: ABOUT,
   reads: true,
   timeZone: "Asia/Kolkata",
@@ -45,9 +48,11 @@ describe("everything he told", () => {
     toughAsk(entry, saved, DAY),
     goodAsk({ ...entry, side: "good" }, saved, DAY),
     eveningAsk(saved, DAY),
-    weekAsk(saved, DAY),
+    sundayAsk(saved, DAY, DAY, 2),
+    reviewAsk(saved, DAY, DAY, false),
+    messageAsk("Send it today.", saved, DAY),
     speedAsk(saved, DAY),
-    planAsk(saved, DAY, SCORES),
+    monthAsk(saved, DAY, SCORES),
     talkAsk(saved, DAY, 9),
     profileAsk(saved, DAY),
   ].map((made) => made!.ask);
@@ -175,8 +180,8 @@ describe("hard words about something long over", () => {
 });
 
 it("a plan is made from everything he told, also without new questions", () => {
-  const made = planAsk(all({ talk: answers }), DAY, SCORES)!;
-  expect(made.ask).toMatchObject({ scores: SCORES, told: [] });
+  const made = monthAsk(all({ talk: answers }), DAY, SCORES)!;
+  expect(made.ask).toMatchObject({ kind: "month", scores: SCORES });
   expect(inputFor(made.ask)).toContain("She called at eleven again");
-  expect(planAsk(all({ checks: [], about: null }), DAY, SCORES)).toBeNull();
+  expect(monthAsk(all({ checks: [], about: null }), DAY, SCORES)).toBeNull();
 });

@@ -1,10 +1,13 @@
 /** The shape of everything that is saved. Matches supabase/migrations. */
-import type { EveningAnswer, Read, Reply, WeekAnswer } from "./coach/asks";
+import type { EveningAnswer, Read, Reply, ReviewAnswer } from "./coach/asks";
 import type { Activity, Todo } from "./coach/activities";
 import type { Pattern, Place, Step } from "./coach/playbook";
-import type { Asked, Drive, Origin } from "./coach/drives";
+import type { Ability, Level } from "./coach/abilities";
+import type { Origin } from "./coach/origin";
 import type { More, Part } from "./coach/facts";
-import type { Practice } from "./coach/practices";
+import type { Practice } from "./coach/practice-lines";
+import type { TaskSaid } from "./coach/task";
+import type { Trait } from "./coach/traits";
 import type { LocalDate } from "./day";
 
 export type Pillar = "health" | "relationships" | "career" | "money";
@@ -42,21 +45,29 @@ interface Content {
     credit: { amount: number; day: number; said?: { from: LocalDate; micros: number } };
     /** Notices he has closed. */
     closed: string[];
+    /** The abilities he works on. `level` is where he began or what he set himself, and only proof from `since` on counts. */
+    abilities: Partial<Record<Ability, { level: Level; since: LocalDate }>>;
   };
   profiles: {
     version: number;
     /** 0 to 10, as he sees it. `days` is one fact beside it, for the area of his plan: on how many of the last 7 days. Null: taken back. */
     pillar_scores: Record<Pillar, number> & { days?: Partial<Record<Pillar, number | null>> };
-    /** The weekly question, on the Sunday it came up. */
-    interview: Asked[];
+    /** Only rows from before 28 December 2026. The questions of a Sunday are in `talk`. */
+    interview: object[];
     strengths: string[];
     patterns: string[];
-    /** What drives him: the AI's words, and what he said about them. */
-    beliefs: Drive[];
+    /** Only rows from before 28 December 2026. What drives him is in `facts`. */
+    beliefs: object[];
     blind_spots: string[];
     summary: string;
-    /** The weekly review, on the Sunday it is about. `read` is there once the AI has answered, and empty when that answer had to go. */
-    week: Partial<Omit<WeekAnswer, "drives"> & Read> & {
+    /** The end of the Sunday review, on that Sunday. `read` is there once the AI has answered, and empty when that answer had to go. */
+    week: Partial<Pick<ReviewAnswer, "noticed" | "worked" | "change"> & Read> & {
+      /** Lines of his profile that may be over. He decides each one. */
+      closed?: string[];
+      /** "Then and now": two places in his own texts. */
+      pair?: { then: Origin; now: Origin } | null;
+      /** He has seen it to the end, or had enough. */
+      done?: boolean;
       /** The change is in his plan. */
       used?: boolean;
       /** Whether the reminder should move. */
@@ -68,15 +79,17 @@ interface Content {
     pillar: Pillar;
     result: string;
     /**
-     * One per pattern: `from` is the pattern, `how` is his plan for next time, `activity` what does him good after it.
-     * Plans from before 25 December 2026 have no activity.
+     * One per ability in focus: `from` is the ability, `pattern` what brings it up, `how` his plan for next time,
+     * `activity` what does him good after it. Plans from before 28 December 2026 have the pattern in `from`.
      */
-    feeling_shifts: ({ from: string; to: string; how: string } & Partial<Todo>)[];
+    feeling_shifts: ({ from: string; to: string; how: string; pattern?: Pattern | null } & Partial<Todo>)[];
     belief_shifts: { from: string; to: string }[];
     daily_actions: string[];
     starts_on: LocalDate;
     ends_on: LocalDate;
     status: "active" | "archived";
+    /** Up to two sides of his personality that this plan works on. */
+    goals: Trait[];
   };
   mood_checks: {
     side: "good" | "tough";
@@ -100,6 +113,8 @@ interface Content {
       other?: { pattern: Pattern | null; told?: boolean; emotion: string | null };
       /** What the AI said about these words. */
       reply?: Reply;
+      /** The one question that the reply asked back, and his answer. It belongs to this entry. */
+      back?: { question: string; answer: string };
       /** "Keep this one here": never sent. */
       kept?: boolean;
       /** yes: the AI saw danger. no: he said it is not. Either way it is never sent again. */
@@ -149,9 +164,11 @@ interface Content {
     done_at: Time;
     /** The AI's evening answer. */
     coach: EveningAnswer & Read;
+    /** Only cards from before 28 December 2026 have a practice. Now there is one task: `focus`. */
     practice: Practice;
-    /** false: "Not today". Empty: he has not said. */
     practice_done: boolean;
+    /** His word about the task. "small" counts like "full". */
+    task_done: TaskSaid;
   };
   wins: { note: string; situation_id: string; source: "suggested" | "manual" };
   /** Something he did for how he feels. Never his words: what he writes for it is an entry. */
@@ -177,6 +194,8 @@ interface Content {
     past: boolean;
     /** An AI has read this answer and saw no danger in it. */
     seen: boolean;
+    /** The sentence of his that a question on Sunday is about. */
+    about: Origin;
   };
   /** One line of his profile. Since when is `local_date`. */
   facts: {
@@ -190,6 +209,17 @@ interface Content {
     mine: boolean;
     /** The day it stopped being true. */
     until: LocalDate;
+  };
+  /** One round of the twenty statements, 1 to 5 each, null for those he has not come to. */
+  traits: { answers: (number | null)[] };
+  /** A moment that shows how he handled something. Which entry, and never a word from it. */
+  proofs: {
+    ability: Ability;
+    /** What the moment shows, which can be more or less than his own level. */
+    level: number;
+    mood_check_id: string;
+    /** false: "No, that wasn't it". */
+    mine: boolean;
   };
 }
 
@@ -213,6 +243,7 @@ export const CONTENT_FIELDS: { [T in TableName]: (keyof Content[T] & string)[] }
     "ai",
     "credit",
     "closed",
+    "abilities",
   ],
   profiles: [
     "version",
@@ -235,6 +266,7 @@ export const CONTENT_FIELDS: { [T in TableName]: (keyof Content[T] & string)[] }
     "starts_on",
     "ends_on",
     "status",
+    "goals",
   ],
   mood_checks: ["side", "emotion", "note", "source", "review", "is_private"],
   situations: [
@@ -266,12 +298,15 @@ export const CONTENT_FIELDS: { [T in TableName]: (keyof Content[T] & string)[] }
     "coach",
     "practice",
     "practice_done",
+    "task_done",
   ],
   wins: ["note", "situation_id", "source"],
   activities: ["activity", "mood_check_id", "lighter"],
   ai_use: ["ai", "micros"],
-  talk: ["kind", "n", "question", "answer", "skipped", "past", "seen"],
+  talk: ["kind", "n", "question", "answer", "skipped", "past", "seen", "about"],
   facts: ["part", "line", "more", "sources", "mine", "until"],
+  traits: ["answers"],
+  proofs: ["ability", "level", "mood_check_id", "mine"],
 };
 
 export const TABLES = Object.keys(CONTENT_FIELDS) as TableName[];

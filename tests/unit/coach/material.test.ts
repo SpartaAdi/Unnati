@@ -1,10 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { readAsk } from "@/lib/coach/asks";
-import { dangerAsk, eveningAsk, eveningRead, goodAsk, type Material, maySend, profileAsk, speedAsk, stillThere, toughAsk, weekAsk } from "@/lib/coach/material";
-import { check, did, situation } from "./make";
+import {
+  dangerAsk,
+  eveningAsk,
+  eveningRead,
+  goodAsk,
+  type Material,
+  maySend,
+  messageAsk,
+  monthAsk,
+  profileAsk,
+  reviewAsk,
+  speedAsk,
+  stillThere,
+  sundayAsk,
+  toughAsk,
+} from "@/lib/coach/material";
+import { check, did, fact, situation, talk } from "./make";
 
 const DAY = "2026-12-21";
 const words = { note: "He cut me off", created_at: "2026-12-21T06:00:00.000Z", is_private: false };
+const SCORES = { health: 3, relationships: 6, career: 5, money: 6 };
 const all = (fields: Partial<Material> = {}): Material => ({
   checks: [],
   situations: [],
@@ -14,6 +30,9 @@ const all = (fields: Partial<Material> = {}): Material => ({
   activities: [],
   talk: [],
   facts: [],
+  proofs: [],
+  traits: [],
+  abilities: null,
   about: null,
   reads: true,
   timeZone: "Asia/Kolkata",
@@ -50,9 +69,10 @@ describe("one entry", () => {
       },
     });
     const cards = [
-      { local_date: "2026-12-20", practice: "walk", practice_done: true },
-      { local_date: DAY, practice: "breaths", practice_done: null },
-      { local_date: "2026-12-22", practice: "door", practice_done: null },
+      { local_date: "2026-12-13", focus: "Too long ago", task_done: "full" },
+      { local_date: "2026-12-20", focus: "Call the bank", coach: { focus: "Tidy the desk" }, task_done: "small" },
+      { local_date: DAY, coach: { focus: "Tell Rahul one thing" } },
+      { local_date: "2026-12-22", focus: "Not yet" },
     ] as Material["cards"];
     const made = toughAsk(entry, all({ checks: [missed, entry], sprint, cards }), DAY)!;
     expect(made.read).toEqual([entry.id]);
@@ -64,7 +84,10 @@ describe("one entry", () => {
       known: {
         plan: ["If I'm cut off, I finish."],
         missed: [{ pattern: "unfair", way: "let_go" }],
-        practice: { key: "breaths", done: null },
+        tasks: [
+          { when: "today", task: "Tell Rahul one thing", said: null },
+          { when: "yesterday", task: "Call the bank", said: "small" },
+        ],
       },
     });
     const sent = JSON.stringify(made.ask);
@@ -105,7 +128,7 @@ describe("the evening and the week", () => {
   });
   it("bring a feeling he named himself, unless it is danger", () => {
     const own = at(DAY, "10:00", "He cut me off", { emotion: "Left out" });
-    const made = [eveningAsk(all({ checks: [own] }), DAY)!, weekAsk(all({ checks: [own] }), DAY)!, toughAsk(own, all({ checks: [own] }), DAY)!];
+    const made = [eveningAsk(all({ checks: [own] }), DAY)!, monthAsk(all({ checks: [own] }), DAY, SCORES)!, toughAsk(own, all({ checks: [own] }), DAY)!];
     for (const { ask } of made) {
       expect(JSON.stringify(ask)).toContain("Left out");
       expect(readAsk(JSON.parse(JSON.stringify(ask)))).toEqual(ask);
@@ -117,7 +140,7 @@ describe("the evening and the week", () => {
     const checks = [at("2026-11-21", "10:00", "Thirty-one"), at("2026-11-22", "10:00", "Thirty"), at("2026-12-07", "10:00", "Fifteen"), at("2026-12-08", "10:00", "Fourteen")];
     const long = { checks };
     expect(eveningAsk(all(long), DAY)!.read).toEqual([checks[3].id]);
-    expect(weekAsk(all(long), DAY)!.read).toEqual([checks[3].id, checks[2].id, checks[1].id]);
+    expect(monthAsk(all(long), DAY, SCORES)!.read).toEqual([checks[3].id, checks[2].id, checks[1].id]);
   });
   it("read the same entries that the answer is kept with", () => {
     const now = all({ checks: [before, kept, morning, night, old] });
@@ -137,23 +160,16 @@ describe("the evening and the week", () => {
     expect(noticed({ profiles: [last], checks: [{ ...old, review: { ...old.review!, kept: true } }, before, morning] })).toBeNull();
     // Then the one before it still counts, if everything behind that one is there.
     expect(noticed({ profiles: [week("2026-12-13", "Older", [old.id]), week("2026-12-20", "Gone", ["id-gone"])] })).toBe("Older");
-    // It can speak of a belief, and a belief goes along only after "That's me".
-    const about = (...mine: (boolean | undefined)[]) =>
-      noticed({ profiles: [{ ...last, beliefs: mine.map((m) => ({ pattern: "unheard", thought: "They think less of me.", mine: m })) } as unknown as typeof last] });
-    expect(about()).toBe("It is the long meetings.");
-    expect(about(true, true)).toBe("It is the long meetings.");
-    expect(about(true, false)).toBeNull();
-    expect(about(undefined)).toBeNull();
     // From long ago it says little about now.
     expect(noticed({ profiles: [week("2026-11-08", "Long ago", [old.id])] })).toBeNull();
     expect(noticed({ profiles: [week("2026-12-20", "I want to end my life", [old.id])] })).toBeNull();
   });
-  it("are the only ones that bring it: a reply to one entry looks once more at that entry alone", () => {
+  it("are among those that bring it, but a reply to one entry does not: it looks at that entry", () => {
     const week = { id: "w", local_date: "2026-12-20", beliefs: null, interview: null, week: { noticed: "It is the long meetings.", read: [before.id] } };
     const now = all({ checks: [before, morning], profiles: [week as unknown as Material["profiles"][number]] });
     expect(eveningAsk(now, DAY)!.ask.known.noticed).toBe("It is the long meetings.");
     expect(toughAsk(morning, now, DAY)!.ask.known.noticed).toBeNull();
-    expect(weekAsk(now, DAY)?.ask.known.noticed ?? null).toBeNull();
+    expect(monthAsk(now, DAY, SCORES)!.ask.known.noticed).toBe("It is the long meetings.");
   });
   it("take what he wrote after midnight as part of the evening before", () => {
     const late = at("2026-12-22", "00:40", "Can't sleep");
@@ -225,11 +241,6 @@ describe("the evening and the week", () => {
       const { read } = eveningAsk(all({ checks: [...rest, old, now] }), DAY)!;
       expect(read).toEqual([now.id, ...rest.slice(0, 6).map((c) => c.id), old.id]);
     });
-    it("look back on a week by its day, also when he pasted it on Monday", () => {
-      const checks = [page("2026-12-19", DAY), page("2026-11-02", "2026-12-19"), before];
-      const made = weekAsk(all({ checks }), "2026-12-20")!;
-      expect(made.ask.lines.map((l) => l.when)).toEqual(["today, afternoon", "yesterday, journal"]);
-    });
     it("never bring one that stays here", () => {
       expect(eveningAsk(all({ checks: [page(DAY, DAY, {}, { kept: true }), page("2026-11-02", DAY, { is_private: true })] }), DAY)).toBeNull();
     });
@@ -281,11 +292,11 @@ describe("the evening and the week", () => {
     expect(eveningAsk(all({ checks: [kept] }), DAY)).toBeNull();
     expect(eveningAsk(all({ checks: [morning], reads: false }), DAY)).toBeNull();
     expect(speedAsk(all({ checks: [morning], reads: false }), DAY)).toBeNull();
-    expect(weekAsk(all(), DAY)).toBeNull();
+    expect(monthAsk(all(), DAY, SCORES)).toBeNull();
   });
   it("stop at 120,000 characters, with whole entries only", () => {
     const checks = Array.from({ length: 10 }, (_, i) => at(DAY, `10:${10 + i}`, `${i} ${"word ".repeat(2_990)}`.trim()));
-    const made = weekAsk(all({ checks }), DAY)!;
+    const made = speedAsk(all({ checks }), DAY)!;
     const { lines } = made.ask as { lines: { text: string }[] };
     expect(lines.length).toBe(8);
     expect(lines.reduce((n, l) => n + l.text.length, 0)).toBeLessThanOrEqual(120_000);
@@ -319,63 +330,83 @@ describe("the evening and the week", () => {
   });
 });
 
-describe("the week, for what drives him", () => {
+describe("the talk about his week", () => {
   const SUNDAY = "2026-12-20";
-  const hard = (day: string, note: string, about = {}) =>
-    check({ note, local_date: day, created_at: `${day}T08:00:00.000Z`, is_private: false }, { pattern: "unheard", ...about });
-  const three = [hard("2026-12-10", "One"), hard("2026-12-14", "Two"), hard("2026-12-18", "Three")];
-  type Profile = Material["profiles"][number];
-  const row = (day: string, fields: Partial<Profile>) => ({ id: `p-${day}`, local_date: day, beliefs: null, interview: null, week: null, ...fields }) as Profile;
-  const drive = (thought: string, mine?: boolean, pattern = "unheard") => ({ pattern, trigger: null, thought, does: null, truer: "Truer", origin: null, mine }) as NonNullable<Profile["beliefs"]>[number];
-  const told = (answer: string, fields = {}) => [{ question: "When did you first feel this?", answer, at: "2026-12-14T08:00:00.000Z", ...fields }];
+  const [one, two] = [
+    talk({ kind: "sunday", n: 1, local_date: SUNDAY, question: "How was your week?", answer: "Loud", created_at: "2026-12-20T06:00:00.000Z" }),
+    talk({ kind: "sunday", n: 2, local_date: SUNDAY, question: "What went better?", answer: null, skipped: true, created_at: "2026-12-20T06:00:01.000Z" }),
+  ];
+  const first = talk({ n: 1, question: "Who matters most?", answer: "My sister", created_at: "2026-12-14T06:00:00.000Z" });
+  const before = talk({ kind: "sunday", n: 1, local_date: "2026-12-13", question: "How was your week?", answer: "Quiet", created_at: "2026-12-13T06:00:00.000Z" });
+  const entry = check({ ...words, local_date: SUNDAY });
+  const saved = all({ checks: [entry], talk: [one, two, first, before] });
 
-  it("says what each entry is about, and explains what has three of them", () => {
-    const made = weekAsk(all({ checks: [...three, hard("2026-12-19", "Tense", { pattern: "tension" })] }), SUNDAY)!;
-    expect(made.ask.explain).toEqual(["unheard"]);
-    expect(made.ask.lines.map((l) => l.about)).toEqual(["tension", "unheard", "unheard", "unheard"]);
+  it("says which answers are from today, and which area it is about", () => {
+    const made = sundayAsk(saved, DAY, SUNDAY, 2)!;
+    expect(made.ask).toMatchObject({ kind: "sunday", page: 2, said: [3] });
+    expect(made.ask.known.told![2]).toEqual({ question: "How was your week?", answer: "Loud" });
+    expect(sundayAsk(saved, DAY, "2026-12-27", 3)!.ask.area).not.toBe(made.ask.area);
+    expect(sundayAsk(saved, DAY, "2026-12-27", 3)!.ask.said).toEqual([]);
+    expect(made.ask.lines).toMatchObject([{ when: "yesterday, morning" }]);
     expect(readAsk(JSON.parse(JSON.stringify(made.ask)))).toEqual(made.ask);
   });
-  it("explains nothing when one of the three stays here, or he has confirmed it", () => {
-    const kept = [...three.slice(1), hard("2026-12-10", "One", { kept: true })];
-    expect(weekAsk(all({ checks: kept }), SUNDAY)!.ask.explain).toEqual([]);
-    const profiles = [row("2026-12-13", { beliefs: [drive("Mine", true)] })];
-    expect(weekAsk(all({ checks: three, profiles }), SUNDAY)!.ask.explain).toEqual([]);
+  it("ends with a look back that knows the lines of his profile by their number", () => {
+    const facts = [fact({ part: "people", line: "Your sister calls late.", mine: true }), fact({ part: "now", line: "You teach.", mine: true }), fact({ part: "now", line: "No.", mine: false })];
+    const made = reviewAsk({ ...saved, facts }, DAY, SUNDAY, true)!;
+    expect(made.ask).toMatchObject({ kind: "review", said: [3], pair: true });
+    expect(made.ask.known.profile!.map((l) => l.line)).toEqual(["Your sister calls late.", "You teach."]);
+    expect(made.facts).toEqual([facts[0].id, facts[1].id]);
+    expect(JSON.stringify(made.ask)).not.toContain(facts[0].id);
+    expect(readAsk(JSON.parse(JSON.stringify(made.ask)))).toEqual(made.ask);
   });
-  it("takes his answers along, unless they stay here", () => {
-    const profiles = [
-      row("2026-12-06", { interview: told("Kept", { kept: true }) }),
-      row("2026-12-07", { interview: told("I want to end my life") }),
-      row("2026-12-08", { interview: told(" ") }),
-      row("2026-12-13", { interview: told("In my first job") }),
-    ];
-    const made = weekAsk(all({ checks: three, profiles }), SUNDAY)!;
-    expect(made.ask.told).toEqual([{ question: "When did you first feel this?", answer: "In my first job" }]);
-    expect(made.read).toEqual([three[2].id, three[1].id, three[0].id, "p-2026-12-13"]);
+  it("is not asked about without a word of his, or for nobody", () => {
+    expect(sundayAsk(all(), DAY, SUNDAY, 2)).toBeNull();
+    expect(reviewAsk({ ...saved, reads: false }, DAY, SUNDAY, false)).toBeNull();
   });
-  it("counts only while every entry and answer is still there", () => {
-    const profiles = [row("2026-12-13", { interview: told("In my first job") })];
-    const now = all({ checks: three, profiles });
-    const { read } = weekAsk(now, SUNDAY)!;
-    expect(stillThere(read, now, now)).toBe(true);
-    // Changed meanwhile, so the answer is about words he no longer has.
-    expect(stillThere(read, { ...now, checks: [{ ...three[0], note: "Something else" }, ...three.slice(1)] }, now)).toBe(false);
-    expect(stillThere(read, { ...now, checks: three.slice(1) }, now)).toBe(false);
-    expect(stillThere(read, { ...now, profiles: [] }, now)).toBe(false);
-    expect(stillThere(read, { ...now, profiles: [row("2026-12-13", { interview: told("In my first job", { kept: true }) })] }, now)).toBe(false);
+});
+
+describe("his levels and how he sees himself", () => {
+  const entry = check(words);
+  const plan = { goals: ["disciplined"], feeling_shifts: [{ from: "calm", to: "", how: "If a, I b.", pattern: null }] } as unknown as Material["sprint"];
+  const abilities = { calm: { level: 2, since: "2026-12-01" }, body: { level: 1, since: "2026-12-01" } } as Material["abilities"];
+  const known = (fields: Partial<Material>) => toughAsk(entry, all({ checks: [entry], ...fields }), DAY)!.ask;
+  it("go along with every request, the ones in focus first", () => {
+    const ask = known({ abilities, sprint: plan });
+    expect(ask.known.levels).toEqual([{ ability: "calm", level: 2, focus: true }, { ability: "body", level: 1 }]);
+    expect(readAsk(JSON.parse(JSON.stringify(ask)))).toEqual(ask);
+    expect(known({}).known).not.toHaveProperty("levels");
   });
-  it("says what is not him, and every request says what is", () => {
-    const profiles = [
-      row("2026-12-06", { beliefs: [drive("No", false), drive("Only a guess", undefined, "tension")] }),
-      row("2026-12-13", { beliefs: [drive("Mine", true, "unfair")] }),
-    ];
-    const now = all({ checks: three, profiles });
-    const mine = [{ pattern: "unfair", thought: "Mine" }];
-    const asks = [weekAsk(now, SUNDAY)!.ask, eveningAsk(now, SUNDAY)!.ask, toughAsk(three[2], now, SUNDAY)!.ask, goodAsk({ ...three[2], side: "good" }, now, SUNDAY)!.ask];
-    for (const ask of asks) {
-      expect(ask.known.mine).toEqual(mine);
-      expect(JSON.stringify(ask)).not.toContain("Only a guess");
-    }
-    expect(weekAsk(now, SUNDAY)!.ask.refused).toEqual([{ pattern: "unheard", thought: "No" }]);
+  it("go along with the time before, and with what his plan works on", () => {
+    const round = (day: string, n: number) => ({ id: day, local_date: day, created_at: `${day}T06:00:00.000Z`, answers: Array(20).fill(n) }) as unknown as Material["traits"][number];
+    const ask = known({ traits: [round("2026-11-10", 2), round("2026-12-15", 3)], sprint: plan });
+    expect(ask.known.traits).toMatchObject({ goals: ["disciplined"], scores: { outgoing: 3 }, before: { outgoing: 3 } });
+    expect(readAsk(JSON.parse(JSON.stringify(ask)))).toEqual(ask);
+    // A round that he left halfway says nothing yet.
+    expect(known({ traits: [{ ...round("2026-12-15", 3), answers: [3, null] }] as unknown as Material["traits"] }).known).not.toHaveProperty("traits");
+  });
+});
+
+describe("his answer to a question back", () => {
+  const back = { question: "What did you want to say?", answer: "That I need a week" };
+  const entry = check(words, { back });
+  it("goes along with the entry, for the reply and for the evening", () => {
+    expect(toughAsk(entry, all(), DAY)!.ask.asked).toEqual(back);
+    expect(eveningAsk(all({ checks: [entry] }), DAY)!.ask.lines[0].asked).toEqual(back);
+  });
+  it("stays here when it is unsafe or empty", () => {
+    for (const answer of ["I want to end my life", " "]) expect(toughAsk(check(words, { back: { ...back, answer } }), all(), DAY)!.ask).not.toHaveProperty("asked");
+  });
+});
+
+describe("a message before he sends it", () => {
+  it("goes with all that is known, and is no entry", () => {
+    const made = messageAsk("Send it today.", all({ about: "I teach." }), DAY)!;
+    expect(made).toMatchObject({ read: [], ask: { kind: "message", text: "Send it today.", known: { about: "I teach." } } });
+    expect(readAsk(JSON.parse(JSON.stringify(made.ask)))).toEqual(made.ask);
+  });
+  it("is not asked about when it is unsafe, empty, or for nobody", () => {
+    for (const text of ["I want to end my life", " "]) expect(messageAsk(text, all(), DAY)).toBeNull();
+    expect(messageAsk("Hi", all({ reads: false }), DAY)).toBeNull();
   });
 });
 
@@ -389,7 +420,7 @@ describe("what he told about himself, and what the app counts of his life", () =
   it("goes along with every request", () => {
     const about = "I shared too much at my last job. I left in December.";
     const material = now({ about });
-    for (const made of [toughAsk(entry, material, DAY), eveningAsk(material, DAY), weekAsk(material, DAY), speedAsk(material, DAY)]) {
+    for (const made of [toughAsk(entry, material, DAY), eveningAsk(material, DAY), monthAsk(material, DAY, SCORES), speedAsk(material, DAY)]) {
       expect(made!.ask.known.about).toBe(about);
       expect(readAsk(JSON.parse(JSON.stringify(made!.ask)))).toEqual(made!.ask);
     }

@@ -15,5 +15,5 @@ it.each(TRY)("can be asked: $text", (example) => {
   expect(soundsUnsafe(example.text)).toBe(false);
   const ask = exampleAsk(example);
   expect(readAsk(JSON.parse(JSON.stringify(ask)))).toEqual(ask);
-  expect(ask.known).toMatchObject({ digest: { good: 0, tough: 0, open: 0 }, plan: [], missed: [], practice: null });
+  expect(ask.known).toMatchObject({ digest: { good: 0, tough: 0, open: 0 }, plan: [], missed: [] });
 });

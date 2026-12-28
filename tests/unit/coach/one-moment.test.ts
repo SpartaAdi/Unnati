@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { digest } from "@/lib/coach/digest";
-import { drivers } from "@/lib/coach/drives";
-import { type Material, weekAsk } from "@/lib/coach/material";
+import { comesUp } from "@/lib/coach/comes-up";
 import { daySummary, mostly, topPatterns } from "@/lib/coach/tally";
 import { lastDays, metCalmly, moves, weeks } from "@/lib/coach/timeline";
 import { addDays } from "@/lib/day";
@@ -44,16 +43,10 @@ describe("a hard moment he wrote about once more stays one", () => {
     expect(found).toMatchObject({ good: 0, tough: 1, today: { good: 0, tough: 1 }, lately: { good: 0, tough: 1, came_up: [{ pattern: "unheard", times: 1 }] } });
     expect(found.came_up).toMatchObject([{ times: 1, handled: 0 }]);
   });
-  it("in what drives him, and in what the AI may explain", () => {
+  it("in what keeps coming up", () => {
     const checks = [hard(), hard(addDays(DAY, -1)), after(addDays(DAY, -2)), good()];
-    expect(drivers({ checks, situations: [], timeZone: ZONE }, DAY)).toEqual([]);
+    expect(comesUp({ checks, situations: [], timeZone: ZONE }, DAY)).toEqual([]);
     const three = [...checks, hard(addDays(DAY, -3))];
-    expect(drivers({ checks: three, situations: [], timeZone: ZONE }, DAY)).toMatchObject([{ times: 3, proof: { calm: [] } }]);
-    const all = { checks: three, situations: [], sprint: null, cards: [], profiles: [], activities: [], talk: [], facts: [], about: null, reads: true, timeZone: ZONE } as Material;
-    const asked = weekAsk(all, DAY)!.ask;
-    expect(asked.explain).toEqual(["unheard"]);
-    // He wrote it, so it is read. It is only not one more of them.
-    expect(asked.lines).toHaveLength(5);
-    expect(asked.lines.filter((l) => l.about === "unheard")).toHaveLength(3);
+    expect(comesUp({ checks: three, situations: [], timeZone: ZONE }, DAY)).toMatchObject([{ times: 3, proof: { calm: [] } }]);
   });
 });

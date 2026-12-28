@@ -23,6 +23,8 @@ const SAMPLE: Record<TableName, [string, unknown, unknown]> = {
   ai_use: ["micros", 1, 2],
   talk: ["answer", "one", "two"],
   facts: ["line", "one", "two"],
+  traits: ["answers", [1, 2], [3, 4]],
+  proofs: ["level", 1, 2],
 };
 const T1 = "2026-12-22T10:00:00.000Z";
 const T2 = "2026-12-22T11:00:00.000Z";

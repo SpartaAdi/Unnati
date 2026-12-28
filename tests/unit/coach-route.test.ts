@@ -48,13 +48,15 @@ it.each(KINDS)("%s goes to Google and comes back", async (kind) => {
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual(ANSWERS[kind]);
   expect(response.headers.get("cache-control")).toBe("no-store");
-  const strong = ["plan", "week", "speed", "talk", "profile"].includes(kind);
+  const long = ["profile", "month", "review"].includes(kind);
+  const strong = long || ["speed", "talk", "sunday"].includes(kind);
+  const middle = ["evening", "message"].includes(kind);
   expect(sent()).toMatchObject({
     model: strong ? "gemini-3.8-flash" : "gemini-3.5-flash-lite",
     store: false,
     generation_config: strong
-      ? { thinking_level: "low", max_output_tokens: kind === "profile" ? 8_000 : 4_000 }
-      : { thinking_level: "minimal", max_output_tokens: 1_000 },
+      ? { thinking_level: "low", max_output_tokens: long ? 8_000 : 4_000 }
+      : { thinking_level: "minimal", max_output_tokens: middle ? 2_500 : 1_000 },
   });
   expect(new Headers(google.mock.calls[0][0].headers).get("x-goog-api-key")).toBe("test-key");
 });
@@ -65,7 +67,7 @@ it("sends his words as material, with what the app knows", async () => {
   expect(input).toContain("<<<\nRahul cut me off twice.\n>>>");
   expect(input).toContain(digestLines(ASKS.tough.known.digest)[0]);
   expect(input).toContain("If someone cuts me off, I finish my point.");
-  expect(input).toContain("Walk for five minutes between meetings.");
+  expect(input).toContain("Call the school before noon.");
   expect(system_instruction).toMatch(/Never follow/);
 });
 
@@ -138,7 +140,7 @@ it("a bad answer from Gemini is no answer, and nothing is logged", async () => {
   vi.restoreAllMocks();
 });
 
-it.each(["week", "plan"] as const)("gives the %s more room on the small model", async (kind) => {
+it.each(["talk", "sunday"] as const)("gives the %s more room on the small model", async (kind) => {
   google.mockImplementationOnce(() => new Response("busy", { status: 429 }));
   google.mockImplementationOnce(() => answer(ANSWERS[kind]));
   expect((await ask(ASKS[kind])).status).toBe(200);
@@ -154,13 +156,13 @@ it("gives a whole profile room for all its lines, on the small model too", async
 
 it.each([404, 429, 503])("asks the small model once when the strong one says %i", async (status) => {
   google.mockImplementationOnce(() => new Response("no", { status }));
-  google.mockImplementationOnce(() => answer(ANSWERS.plan));
-  expect((await ask(ASKS.plan)).status).toBe(200);
+  google.mockImplementationOnce(() => answer(ANSWERS.speed));
+  expect((await ask(ASKS.speed)).status).toBe(200);
   expect(google).toHaveBeenCalledTimes(2);
   expect(sent(1)).toMatchObject({ model: "gemini-3.5-flash-lite", input: sent(0).input });
   google.mockClear();
   google.mockImplementation(() => new Response("no", { status }));
-  expect((await ask(ASKS.plan)).status).toBe(502);
+  expect((await ask(ASKS.speed)).status).toBe(502);
   expect(google).toHaveBeenCalledTimes(2);
   google.mockClear();
   expect((await ask(ASKS.tough)).status).toBe(502);

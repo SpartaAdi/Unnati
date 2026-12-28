@@ -100,23 +100,6 @@ describe("the timer", () => {
     }
   });
 
-  const card = (date: string, practice: string, done: boolean | null = null) =>
-    supabase.db
-      .as(ANNA)
-      .query("insert into daily_cards (id, local_date, practice, practice_done) values (gen_random_uuid(), $1, $2, $3)", [date, practice, done]);
-  it("brings today's practice, and not tomorrow's", async () => {
-    await register(ANNA, phone);
-    await card(DAY, "thank");
-    await card("2026-12-22", "walk");
-    await timer("10:00");
-    await timer("14:00");
-    await timer("18:00");
-    expect(sent.map((s) => [s.message.body, s.message.open])).toEqual([
-      ["How is it going so far?\nToday's practice: thank one person today.", "/pulse"],
-      ["How is it going so far?", "/pulse"],
-      ["How is it going so far?\nDid you get to today's practice?", "/today"],
-    ]);
-  });
   it("says since when: his last entry, in his time zone", async () => {
     await register(ANNA, phone);
     const entry = (time: string, day = DAY) =>
@@ -133,21 +116,14 @@ describe("the timer", () => {
     ]);
     expect(JSON.stringify(sent)).not.toContain("zebra");
   });
-  it("goes by the day in his time zone", async () => {
+  it("goes by the day in his time zone, and speaks of the week on his Sunday evening", async () => {
     await register(ANNA, phone);
+    await timer("21:00");
     await supabase.db
       .as(ANNA)
       .query("insert into app_settings (id, local_date, time_zone) values (gen_random_uuid(), $1, 'America/New_York')", [DAY]);
-    await card("2026-12-20", "thank");
-    await card(DAY, "walk", true);
-    expect(await timer("04:30")).toEqual({ sent: 1 }); // 18:00 on the 20th in New York
-    expect(sent[0].message.body).toBe("How is it going so far?\nDid you get to today's practice?");
-  });
-  it("says the usual line once it is done", async () => {
-    await register(ANNA, phone);
-    await card(DAY, "thank", true);
-    await timer("18:00");
-    expect(sent[0].message).toMatchObject({ body: "How is it going so far?", open: "/pulse" });
+    expect(await timer("07:30")).toEqual({ sent: 1 }); // 21:00 on Sunday the 20th in New York
+    expect(sent.map((s) => s.message.title)).toEqual(["Close the day", "Your week"]);
   });
 
   it("a repeat is the same message: with the browser closed only the newest one arrives, so it must show anywhere", async () => {

@@ -94,8 +94,8 @@ it("finds what Gemini noticed in a week, as long as the entries behind it are th
   const row = (local_date: string, noticed: string | null, read = [entry.id]) =>
     ({ id: local_date, local_date, beliefs: null, week: { noticed, read } }) as unknown as RecordOf<"profiles">;
   const line = weeks([entry], [], TODAY)[0];
-  expect(noticedIn(line, [row("2026-12-20", "Long meetings."), row("2026-12-13", "Older")], [entry])).toBe("Long meetings.");
-  expect(noticedIn(line, [row("2026-12-13", "Older"), row("2026-12-21", "Newer")], [entry])).toBeNull();
-  expect(noticedIn(line, [row("2026-12-20", "Long meetings.", [entry.id, "gone"])], [entry])).toBeNull();
-  expect(noticedIn(line, [row("2026-12-20", null)], [entry])).toBeNull();
+  expect(noticedIn(line, [row("2026-12-20", "Long meetings."), row("2026-12-13", "Older")], [entry], [])).toBe("Long meetings.");
+  expect(noticedIn(line, [row("2026-12-13", "Older"), row("2026-12-21", "Newer")], [entry], [])).toBeNull();
+  expect(noticedIn(line, [row("2026-12-20", "Long meetings.", [entry.id, "gone"])], [entry], [])).toBeNull();
+  expect(noticedIn(line, [row("2026-12-20", null)], [entry], [])).toBeNull();
 });

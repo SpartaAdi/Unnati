@@ -42,7 +42,7 @@ export class EntryDeleted extends Error {
 
 type Key = [TableName, string];
 /** Rows that several parts of the app write to. Here the newest edit wins field by field, elsewhere the whole entry. */
-const SHARED: ReadonlySet<TableName> = new Set(["app_settings", "daily_cards", "profiles", "sprints", "talk"]);
+const SHARED: ReadonlySet<TableName> = new Set(["app_settings", "daily_cards", "profiles", "sprints", "talk", "proofs"]);
 /** Said in one go, so kept or replaced in one piece. A No looks like "never asked" in the first field, not in the second. */
 const TOGETHER = [
   ["gemini_since", "gemini_answered_at"],

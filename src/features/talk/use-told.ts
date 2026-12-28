@@ -70,7 +70,7 @@ export function useAskAll() {
   const { all, put } = useStore();
   const askDays = useAskDays();
   const danger = useDanger();
-  return async <K extends "talk" | "profile" | "plan">(make: (from: Material) => Made<K> | null) => {
+  return async <K extends "talk" | "profile" | "month" | "sunday" | "review">(make: (from: Material) => Made<K> | null) => {
     const got = await askDays(make);
     if (!got) return null;
     if ("danger" in got.answer) return { danger: true as const, waits: await danger(got.made.read) };

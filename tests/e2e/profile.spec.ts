@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { sourceOf, type FoundFact } from "../../src/lib/coach/facts";
-import type { Origin } from "../../src/lib/coach/drives";
+import type { Origin } from "../../src/lib/coach/origin";
 import { dayId } from "../../src/lib/store/local-store";
 import { ANNA } from "../db/harness.ts";
 import { comeBack, say, sheet, tap, title } from "./box";

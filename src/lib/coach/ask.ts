@@ -5,8 +5,8 @@ import { type Answers, type Ask, type AskOf, type Kind, readAnswer, wordsIn } fr
 
 /** A little longer than the server waits. Claude thinks first, so it takes longer. */
 const PATIENCE_MS: Record<Ai, Record<Kind, number>> = {
-  claude: { question: 28_000, tough: 28_000, good: 28_000, evening: 48_000, speed: 48_000, talk: 63_000, plan: 63_000, week: 93_000, profile: 123_000 },
-  gemini: { question: 12_000, tough: 12_000, good: 12_000, evening: 17_000, speed: 28_000, talk: 28_000, plan: 28_000, week: 28_000, profile: 53_000 },
+  claude: { tough: 28_000, good: 28_000, message: 28_000, evening: 63_000, speed: 48_000, talk: 63_000, sunday: 63_000, month: 93_000, review: 123_000, profile: 123_000 },
+  gemini: { tough: 12_000, good: 12_000, message: 12_000, evening: 28_000, speed: 28_000, talk: 28_000, sunday: 28_000, month: 53_000, review: 53_000, profile: 53_000 },
 };
 
 /** empty: Claude's credit is used up. stopped: it may not go any more. */

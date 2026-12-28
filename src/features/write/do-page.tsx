@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Breath } from "@/components/ui/breath";
 import { Button } from "@/components/ui/button";
 import { ACTIVITIES, dayOf, isWritten, lineOf, type Todo } from "@/lib/coach/activities";
-import { staysHere } from "@/lib/coach/digest";
+import { staysHere } from "@/lib/coach/tally";
 import { useSettings, useStore } from "@/lib/data-provider";
 import { eveningDate, localDate } from "@/lib/day";
 import { useOnce } from "@/lib/use-once";

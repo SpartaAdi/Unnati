@@ -1,9 +1,11 @@
 import { addDays, type LocalDate } from "../day";
 import type { ContentOf, Pillar } from "../records";
-import type { PlanAnswer } from "./asks";
+import { ABILITIES, type Ability, IN_FOCUS, type Level, PATTERN_ABILITY } from "./abilities";
 import { ACTIVITY_FITS } from "./activities";
-import { nextTime, type Pattern, PLAYBOOK } from "./playbook";
-import { practiceFor } from "./practices";
+import type { MonthAbility, MonthAnswer } from "./asks";
+import type { Pattern } from "./playbook";
+import type { Trait } from "./traits";
+import { taskFor } from "./task";
 
 export const PILLARS: Record<Pillar, { name: string; lines: [string, string, string, string]; result: string }> = {
   health: {
@@ -58,42 +60,64 @@ export const bandLine = (pillar: Pillar, score: number): string =>
 export const firstPillar = (scores: Scores): Pillar =>
   scores.health <= 6 ? "health" : PILLAR_KEYS.reduce((low, p) => (scores[p] < scores[low] ? p : low));
 
-/** A plan from what he picked himself, in the playbook's words. */
-export function ownPlan(input: {
-  scores: Scores;
-  patterns: Pattern[];
-  cards: Parameters<typeof practiceFor>[1];
-  today: LocalDate;
-}): PlanAnswer {
-  const { scores, patterns, cards, today } = input;
+/** What the app offers for an ability by itself. Which level it is, only he can say. */
+export function ownAbility(ability: Ability, pattern: Pattern | null = null): MonthAbility {
+  const { how, belief } = ABILITIES[ability];
+  return { ability, level: null, why: null, how, belief: belief.from, instead: belief.to, pattern, activity: pattern ? ACTIVITY_FITS[pattern][0] : "walk", todo: null };
+}
+/** For someone who has told nothing yet. */
+const FIRST_TWO: Ability[] = ["calm", "speak_up"];
+
+/** A plan without an AI: what his patterns ask for, the most frequent first. */
+export function ownPlan({ scores, patterns, his = [], today }: { scores: Scores; patterns: Pattern[]; his?: Ability[]; today: LocalDate }): MonthAnswer {
   const pillar = firstPillar(scores);
-  const plans = patterns.map((pattern) => {
-    const { from, to } = PLAYBOOK[pattern].belief;
-    return { pattern, how: nextTime(pattern), belief: from, instead: to, activity: ACTIVITY_FITS[pattern][0], todo: null };
-  });
-  return { pillar, result: PILLARS[pillar].result, plans, practice: practiceFor(patterns[0], cards, today), focus: plans[0].how };
+  const from = new Map<Ability, Pattern | null>();
+  for (const p of patterns) if (!from.has(PATTERN_ABILITY[p])) from.set(PATTERN_ABILITY[p], p);
+  for (const a of [...his, ...FIRST_TWO]) if (!from.has(a) && (his.includes(a) || from.size < IN_FOCUS)) from.set(a, null);
+  const abilities = [...from].map(([ability, pattern]) => ownAbility(ability, pattern));
+  const sprint = { feeling_shifts: abilities.slice(0, IN_FOCUS).map((a) => ({ from: a.ability, to: "", how: a.how })) };
+  const { full, small } = taskFor({ saved: undefined, coach: null, sprint, pattern: null, date: today });
+  return { pillar, result: PILLARS[pillar].result, abilities, goals: [], focus: full, small };
 }
 
-/** The feeling and the belief of a pattern stand at the same place in both lists. */
-export function startSprint(input: { plan: PlanAnswer; today: LocalDate; number: number }): Partial<ContentOf<"sprints">> {
-  const { plan, today, number } = input;
+/** One line for each ability in focus. The feeling and the belief stand at the same place in both lists. */
+export function startSprint(input: { plan: MonthAnswer; focus: Ability[]; goals: Trait[]; today: LocalDate; number: number }): Partial<ContentOf<"sprints">> {
+  const { plan, focus, goals, today, number } = input;
+  const mine = focus.map((ability) => plan.abilities.find((a) => a.ability === ability) ?? ownAbility(ability));
   return {
     number,
     pillar: plan.pillar,
     result: plan.result,
-    feeling_shifts: plan.plans.map(({ pattern, how, activity, todo }) => ({
-      from: pattern,
-      to: PLAYBOOK[pattern].shift.to,
+    feeling_shifts: mine.map(({ ability, how, pattern, activity, todo }) => ({
+      from: ability,
+      to: ABILITIES[ability].levels[TOP_WORDS],
       how,
+      pattern,
       ...(activity && { activity, todo: todo ?? null }),
     })),
-    belief_shifts: plan.plans.map((p) => ({ from: p.belief, to: p.instead })),
+    belief_shifts: mine.map((a) => ({ from: a.belief, to: a.instead })),
+    goals,
     starts_on: today,
     ends_on: addDays(today, 29),
     status: "active",
   };
 }
-
+const TOP_WORDS = 4;
+export type FirstLevels = Partial<Record<Ability, Level>>;
+/** What he set stands from that day on. An ability he had, at the level it had, keeps its days. */
+export function withLevels(
+  had: ContentOf<"app_settings">["abilities"],
+  set: FirstLevels,
+  now: Partial<Record<Ability, Level>>,
+  today: LocalDate,
+): NonNullable<ContentOf<"app_settings">["abilities"]> {
+  return Object.fromEntries(
+    (Object.entries(set) as [Ability, Level][]).map(([ability, level]) => {
+      const before = had?.[ability];
+      return [ability, before && now[ability] === level ? before : { level, since: today }];
+    }),
+  );
+}
 /** 1 on the first day. More than 30 once it is over. */
 export const sprintDay = (startsOn: LocalDate, today: LocalDate): number =>
   Math.round((Date.parse(today) - Date.parse(startsOn)) / 86_400_000) + 1;

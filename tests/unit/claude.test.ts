@@ -72,7 +72,7 @@ it.each(KINDS)("%s goes to Claude and comes back", async (kind) => {
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual(ANSWERS[kind]);
   expect(response.headers.get("cache-control")).toBe("no-store");
-  const quick = ["question", "tough", "good"].includes(kind);
+  const quick = ["tough", "good", "message"].includes(kind);
   expect(sent()).toMatchObject({ model: quick ? "model-b" : "model-a", output_config: { effort: quick ? "low" : "medium", format: { type: "json_schema" } } });
   // Claude refuses these.
   for (const field of ["temperature", "thinking", "tool_choice"]) expect(sent()).not.toHaveProperty(field);
@@ -92,8 +92,8 @@ describe("what it costs", () => {
   });
 
   it("counts by the price of the model that answered", async () => {
-    claude.mockImplementationOnce(() => reply(ANSWERS.week));
-    await ask(ASKS.week);
+    claude.mockImplementationOnce(() => reply(ANSWERS.review));
+    await ask(ASKS.review);
     expect(cost().p_micros).toBe(3_000 * 4 + 700 * 20);
   });
 

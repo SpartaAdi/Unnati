@@ -21,11 +21,11 @@ export class NoCredit extends Error {
   name = "NoCredit";
 }
 
-const QUICK: readonly Kind[] = ["question", "tough", "good"];
+const QUICK: readonly Kind[] = ["tough", "good", "message"];
 /** Thinking counts too, so this is about twice what an answer needs. */
-const MOST_TOKENS: Partial<Record<Kind, number>> = { question: 3_000, good: 3_000, tough: 5_000, evening: 10_000, profile: 20_000 };
+const MOST_TOKENS: Partial<Record<Kind, number>> = { good: 3_000, tough: 5_000, message: 6_000, month: 16_000, review: 16_000, profile: 20_000 };
 /** With one more try, if Claude is busy. The device waits a little longer. */
-const PATIENCE_MS: Partial<Record<Kind, number>> = { evening: 45_000, speed: 45_000, talk: 60_000, plan: 60_000, week: 90_000, profile: 120_000 };
+const PATIENCE_MS: Partial<Record<Kind, number>> = { evening: 60_000, speed: 45_000, talk: 60_000, sunday: 60_000, month: 90_000, review: 120_000, profile: 120_000 };
 
 const isModel = (v: unknown): v is Model => {
   const { model, in: read, out } = (v ?? {}) as Partial<Model>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drivers } from "@/lib/coach/drives";
+import { comesUp } from "@/lib/coach/comes-up";
 import { already, isOldPage, isPage, latestFirst, pageDay, timed } from "@/lib/coach/journal";
 import { topPatterns } from "@/lib/coach/tally";
 import { lastDays, weeks } from "@/lib/coach/timeline";
@@ -20,7 +20,7 @@ describe("a page from his journal", () => {
   it("has a day and no time, so it says nothing about when it gets hard", () => {
     expect(hardTimes(five, "2026-12-20", ZONE)).toBeNull();
     expect(betterTime(five, DEFAULT_TIMES, "2026-12-20", ZONE)).toBeNull();
-    expect(drivers({ checks: five, situations: [], timeZone: ZONE }, "2026-12-20")).toMatchObject([{ pattern: "unheard", times: 5, part: null }]);
+    expect(comesUp({ checks: five, situations: [], timeZone: ZONE }, "2026-12-20")).toMatchObject([{ pattern: "unheard", times: 5, part: null }]);
     expect(timed([...five, check()])).toHaveLength(1);
   });
   it("counts on its own day in everything else", () => {
@@ -34,10 +34,10 @@ describe("a page from his journal", () => {
     const evening = check({ local_date: "2026-12-19", created_at: at("2026-12-19", "21:00").toISOString() });
     expect([five[0], later, five[4], evening].sort(latestFirst)).toEqual([evening, later, five[4], five[0]]);
     // The quotes behind a pattern follow the same order.
-    expect(drivers({ checks: [...five].reverse(), situations: [], timeZone: ZONE }, "2026-12-20")[0].entries).toEqual([...five].reverse().map((c) => c.id));
+    expect(comesUp({ checks: [...five].reverse(), situations: [], timeZone: ZONE }, "2026-12-20")[0].entries).toEqual([...five].reverse().map((c) => c.id));
   });
   it("says so in my copy, in the place of a time", () => {
-    const none = { app_settings: [], profiles: [], sprints: [], situations: [], good_things: [], evenings: [], daily_cards: [], wins: [], activities: [], ai_use: [], talk: [], facts: [] };
+    const none = { app_settings: [], profiles: [], sprints: [], situations: [], good_things: [], evenings: [], daily_cards: [], wins: [], activities: [], ai_use: [], talk: [], facts: [], traits: [], proofs: [] };
     expect(asText({ ...none, mood_checks: [five[4]] }, ZONE, at("2026-12-20"))).toContain("- from my journal, tough, Not heard: The page of 2026-12-18");
   });
 });

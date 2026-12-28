@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import type { Origin } from "@/lib/coach/drives";
+import type { Origin } from "@/lib/coach/origin";
 import { orphans } from "@/lib/coach/facts";
 import { useRecords, useSession, useStore } from "@/lib/data-provider";
 
