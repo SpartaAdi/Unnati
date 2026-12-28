@@ -39,7 +39,7 @@
 
 ### Task 1: The database
 
-`supabase/migrations/20261228090000_levels.sql`, `records.ts`, `local-store.ts`, `export.ts`, `tests/db/levels.test.ts`.
+`supabase/migrations/20261228062536_levels.sql`, `records.ts`, `local-store.ts`, `export.ts`, `tests/db/levels.test.ts`.
 
 - `traits (answers jsonb)`: twenty numbers from 1 to 5, null while he has not come to one. `proofs (ability text, level smallint 1 to 5, mood_check_id uuid, mine boolean)`: `mine` false is his no.
 - `app_settings.abilities jsonb`, `sprints.goals jsonb`, `daily_cards.task_done text`, `talk.about jsonb`. All blank after a delete, also one from the older app.
