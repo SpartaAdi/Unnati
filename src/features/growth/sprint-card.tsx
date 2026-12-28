@@ -7,7 +7,9 @@ import { Dialog } from "@/components/ui/dialog";
 import { LongText } from "@/components/ui/long-text";
 import { useAi } from "@/features/coach/coach-provider";
 import { isActivity } from "@/lib/coach/activities";
+import { ABILITIES, isAbility } from "@/lib/coach/abilities";
 import { isPattern, PLAYBOOK } from "@/lib/coach/playbook";
+import { isTrait, TRAITS } from "@/lib/coach/traits";
 import { sprintDay } from "@/lib/coach/sprint";
 import { useRecords, useStore } from "@/lib/data-provider";
 import type { LocalDate } from "@/lib/day";
@@ -33,7 +35,7 @@ export function SprintCard({ today }: { today: LocalDate }) {
         <Running sprint={sprint} day={day} onNext={paused ? null : () => setSettingUp(true)} />
       ) : (
         <>
-          <p className="mt-2 text-muted">Two minutes: how life is now, then one plan from all you told me.</p>
+          <p className="mt-2 text-muted">A few minutes: how life is now, where you stand, and one plan from all you told me.</p>
           {!paused && (
             <Button className="mt-5" onClick={() => setSettingUp(true)}>
               Set up my 30 days
@@ -47,11 +49,15 @@ export function SprintCard({ today }: { today: LocalDate }) {
   );
 }
 
+/** Plans from before 28 December 2026 have a pattern where the ability stands now. */
+const nameOf = (from: string) => (isPattern(from) ? PLAYBOOK[from].name : isAbility(from) ? ABILITIES[from].name : from);
+
 function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: number; onNext: (() => void) | null }) {
   const { put } = useStore();
   const [editing, setEditing] = useState<number | null>(null);
   const plans = sprint.feeling_shifts ?? [];
   const beliefs = sprint.belief_shifts ?? [];
+  const goals = (sprint.goals ?? []).filter(isTrait);
   const over = day > DAYS;
   return (
     <>
@@ -63,7 +69,7 @@ function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: nu
         {plans.map((plan, i) => (
           <li key={plan.from}>
             <div className="flex items-center justify-between gap-4">
-              <p className="text-muted">{isPattern(plan.from) ? PLAYBOOK[plan.from].name : plan.from}</p>
+              <h3 className="text-muted">{nameOf(plan.from)}</h3>
               <button
                 type="button"
                 onClick={() => setEditing(i)}
@@ -72,12 +78,13 @@ function Running({ sprint, day, onNext }: { sprint: RecordOf<"sprints">; day: nu
                 Edit
               </button>
             </div>
-            <p className="break-words">{plan.how}</p>
+            <p className="break-words font-semibold">{plan.how}</p>
             {beliefs[i]?.from && <Belief {...beliefs[i]} />}
             {isActivity(plan.activity) && <PlannedTodo todo={{ activity: plan.activity, todo: plan.todo ?? null }} />}
           </li>
         ))}
       </ul>
+      {goals.length > 0 && <p className="mt-5 text-muted">{`As a person, a little more: ${goals.map((g) => TRAITS[g].name.toLowerCase()).join(" and ")}`}</p>}
       {!over && onNext && (
         <button type="button" onClick={onNext} className="mt-4 min-h-11 font-semibold text-muted">
           Start again

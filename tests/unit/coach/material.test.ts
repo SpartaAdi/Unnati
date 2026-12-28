@@ -4,6 +4,7 @@ import {
   dangerAsk,
   eveningAsk,
   eveningRead,
+  freshFor,
   goodAsk,
   type Material,
   maySend,
@@ -12,10 +13,10 @@ import {
   profileAsk,
   reviewAsk,
   speedAsk,
-  stillThere,
   sundayAsk,
   toughAsk,
 } from "@/lib/coach/material";
+import { ANSWERS } from "./ask-samples";
 import { check, did, fact, situation, talk } from "./make";
 
 const DAY = "2026-12-21";
@@ -223,6 +224,16 @@ describe("the evening and the week", () => {
       const [last, older] = [pasted(DAY), pasted("2026-12-19")];
       expect(eveningRead(all({ checks: [morning, last, older] }), DAY)).toEqual([last.id, morning.id]);
       expect(eveningRead(all({ checks: [morning, last, older] }), "2026-12-22")).toEqual([last.id, morning.id, older.id]);
+    });
+    it("ask for no new card when one is moved to another day, and for one when it is deleted", () => {
+      const pages = [page(DAY), page("2026-12-19")];
+      const coach = { ...(ANSWERS.evening as object), read: eveningRead(all({ checks: [morning, ...pages] }), DAY) };
+      const cards = [{ local_date: "2026-12-22", coach }] as unknown as Material["cards"];
+      const now = (checks: Material["checks"]) => freshFor(all({ checks, cards }), "2026-12-22");
+      expect(now([morning, ...pages])).toMatchObject(coach);
+      expect(now([morning, { ...pages[0], local_date: "2026-12-16" }, pages[1]])).toMatchObject(coach);
+      expect(now([morning, pages[1]])).toBeNull();
+      expect(now([morning, ...pages, at(DAY, "22:00", "One more")])).toBeNull();
     });
     it("mark an older one until an evening has read it", () => {
       const checks = [page(DAY), page("2026-12-19"), page("2026-11-02")];

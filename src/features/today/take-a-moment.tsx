@@ -11,7 +11,8 @@ import { useWrite } from "@/features/write/write-provider";
 import { questionFor } from "@/lib/coach/questions";
 import { useSettings, useStore } from "@/lib/data-provider";
 import { type LocalDate, localDate } from "@/lib/day";
-import { useCard, useDidIt } from "./use-card";
+import { BeforeISay } from "@/features/write/how-it-sounds";
+import { useCard } from "./use-card";
 
 const MEETING = 30;
 const MINUTES = [
@@ -19,7 +20,7 @@ const MINUTES = [
   ["10", "10 minutes"],
   ["15", "15 minutes"],
 ] as const;
-/** Before a meeting, or a few quiet minutes. On a day with a private entry (`bare`) there is only the breath. */
+/** Before a meeting, before he says or sends something, or a few quiet minutes. On a day with a private entry (`bare`) there is only the breath. */
 export function TakeAMoment({ date, bare }: { date: LocalDate; bare: boolean }) {
   const [open, setOpen] = useState(false);
   return (
@@ -35,21 +36,27 @@ export function TakeAMoment({ date, bare }: { date: LocalDate; bare: boolean }) 
 }
 
 function Moment({ date, bare, onDone }: { date: LocalDate; bare: boolean; onDone(): void }) {
-  const { card, practice } = useCard(date);
-  const [, sayDone] = useDidIt(date);
+  const { card } = useCard(date);
   const { open: openBox } = useWrite();
   const { put } = useStore();
   const { timeZone } = useSettings();
   const [seconds, setSeconds] = useState<number | null>(null);
   const [over, setOver] = useState(false);
+  const [saying, setSaying] = useState(false);
   const meeting = seconds === MEETING;
 
+  if (saying && !bare) return <BeforeISay onDone={onDone} />;
   if (seconds === null)
     return (
       <>
         <Button className="w-full" onClick={() => setSeconds(MEETING)}>
           30 seconds before a meeting
         </Button>
+        {!bare && (
+          <Button variant="quiet" className="mt-3 w-full" onClick={() => setSaying(true)}>
+            Before I say or send it
+          </Button>
+        )}
         <p className="mt-8 mb-3 font-semibold">Or sit quietly</p>
         <Picks label="Sit quietly" options={MINUTES} onPick={(minutes) => setSeconds(Number(minutes) * 60)} />
       </>
@@ -98,15 +105,12 @@ function Moment({ date, bare, onDone }: { date: LocalDate; bare: boolean; onDone
       {!meeting && !bare && <p className="text-lg">{questionFor(date)}</p>}
       <Breath
         seconds={seconds}
-        onOver={() => {
-          setOver(true);
-          if (!meeting && practice === "quiet") sayDone(true);
-        }}
+        onOver={() => setOver(true)}
       />
       {meeting && !bare && (
         <dl className="flex flex-col gap-3 text-[17px] leading-snug">
-          <Line name="Focus">
-            <strong className="font-semibold">{card.focus}</strong>
+          <Line name="Aim for">
+            <strong className="font-semibold">{card.feel}</strong>
           </Line>
           <Line name="Remember">{card.remember}</Line>
         </dl>

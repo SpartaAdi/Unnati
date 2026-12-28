@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestFirst, choiceOrder, likeliest, stepOrder, tomorrow, topPatterns, whatHelps } from "@/lib/coach/tally";
+import { bestFirst, choiceOrder, likeliest, stepOrder, tomorrow, topPatterns, whatHelps, planFor } from "@/lib/coach/tally";
 import { check, good, situation, win } from "./make";
 
 const TODAY = "2026-12-21";
@@ -119,7 +119,6 @@ describe("tomorrow's card", () => {
       feel: "Grounded",
       watch_emotion: "Frustrated",
       watch_how: "Unclench your jaw. Drop your shoulders. Breathe out slowly.",
-      focus: "If someone cuts me off or won't agree, I pause, and say: let me finish this point.",
       remember: "My job is to be clear. They can decide.",
     });
   });
@@ -132,32 +131,33 @@ describe("tomorrow's card", () => {
     expect(tomorrow({ ...input, wins: [win({ situation_id: "s" }), win({ note: "Another" })] }).remember).toBe("I spoke up");
   });
 
-  it("brings the truer thought that he confirmed, instead of the playbook's", () => {
-    const mine = [
-      { pattern: "unfair" as const, truer: "Fair or not, I can ask." },
-      { pattern: "unheard" as const, truer: "Quiet is not the same as no." },
-    ];
-    const input = { ...none, checks: [check({}, { pattern: "unheard" })], mine };
+  it("brings the truer thought of his plan for the same thing, instead of the playbook's", () => {
+    const sprint = {
+      feeling_shifts: [{ from: "calm", to: "", how: "", pattern: "worried" as const }, { from: "speak_up", to: "", how: "", pattern: "unheard" as const }],
+      belief_shifts: [{ from: "", to: "Not this one." }, { from: "They ignore me.", to: "Quiet is not the same as no." }],
+    };
+    const input = { ...none, checks: [check({}, { pattern: "unheard" })], sprint };
     expect(tomorrow(input).remember).toBe("Quiet is not the same as no.");
     expect(tomorrow({ ...input, goodThings: [good()] }).remember).toBe("Tea with my wife");
   });
 
-  it("uses his own plan when he has written one", () => {
-    const sprint = { feeling_shifts: [{ from: "unheard", to: "Grounded", how: "If they cut in, I raise a hand and wait." }] };
-    const card = tomorrow({ ...none, checks: [check({}, { pattern: "unheard" })], sprint });
-    expect(card.focus).toBe("If they cut in, I raise a hand and wait.");
-  });
-
   it("falls back to his plan, then to something light", () => {
     const sprint = { feeling_shifts: [{ from: "worried", to: "Calm", how: "If I worry, I do one thing." }] };
-    expect(tomorrow({ ...none, sprint })).toMatchObject({ feel: "Calm", focus: "If I worry, I do one thing." });
-    expect(tomorrow(none)).toMatchObject({ feel: "Calm", focus: "If something bothers me, I say one calm sentence the same day." });
+    expect(tomorrow({ ...none, sprint })).toMatchObject({ feel: "Calm", watch_emotion: "Anxious" });
+    expect(tomorrow(none)).toMatchObject({ feel: "Calm", remember: "One calm sentence is enough." });
   });
 
   it("keeps a long good thing short", () => {
     const card = tomorrow({ ...none, goodThings: [good({ note: "a ".repeat(400) })] });
     expect(card.remember.length).toBeLessThanOrEqual(141);
   });
+});
+
+it("finds the line of his plan by the pattern behind it, also in an old plan", () => {
+  const how = "If they cut in, I raise a hand and wait.";
+  expect(planFor("unheard", { feeling_shifts: [{ from: "calm", pattern: "unheard", to: "", how }] })).toBe(how);
+  expect(planFor("unheard", { feeling_shifts: [{ from: "unheard", to: "Grounded", how }] })).toBe(how);
+  expect(planFor("unfair", { feeling_shifts: [{ from: "calm", pattern: "unheard", to: "", how }] })).not.toBe(how);
 });
 
 describe("what stays with him, from what he told", () => {

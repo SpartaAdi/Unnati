@@ -1,6 +1,6 @@
 import { ANNA } from "../db/harness.ts";
 import { comeBack, entries, note, openOnes, say, sheet, tap, title } from "./box";
-import { startEvening } from "./coach";
+import { ownTask, startEvening } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
 const at = (time: string, day = "2026-12-21") => new Date(`${day}T${time}:00+05:30`);
@@ -29,8 +29,8 @@ test("an evening of two minutes, and the morning card it makes", async ({ page, 
   await sheet(page).getByRole("textbox").fill("Tea with my wife");
   await tap(page, "Save");
   await expect(title(page)).toHaveText("Tomorrow");
-  const focus = sheet(page).getByLabel("Your 1 focus");
-  await expect(focus).toHaveValue("If someone cuts me off or won't agree, I pause, and say: let me finish this point.");
+  const focus = sheet(page).getByLabel("One thing to do");
+  await expect(focus).toHaveValue(ownTask("2026-12-22", "unheard").full);
   await focus.fill("If he cuts in, I finish my sentence.");
   await tap(page, "Close the day");
   await expect(sheet(page)).toBeHidden();
@@ -61,7 +61,7 @@ test("an evening of two minutes, and the morning card it makes", async ({ page, 
   await expect(morning).toHaveCount(0);
   await expect(region(other, "For today")).toContainText("If he cuts in, I finish my sentence.");
   await region(other, "For today").getByRole("button", { name: "Edit" }).click();
-  await sheet(other).getByLabel("Your 1 focus").fill("I finish my sentence.");
+  await sheet(other).getByLabel("What will you do today?").fill("I finish my sentence.");
   await tap(other, "Save");
   await expect(region(other, "For today")).toContainText("I finish my sentence.");
 });
@@ -77,8 +77,8 @@ test("every step of the evening can be skipped", async ({ page, supabase }) => {
   await tap(page, "Close the day");
   await expect(sheet(page)).toBeHidden();
   await expect
-    .poll(() => supabase.db.as(ANNA).query("select e.local_date::text e, c.local_date::text c from evenings e, daily_cards c"))
-    .toEqual([{ e: "2026-12-21", c: "2026-12-22" }]);
+    .poll(() => supabase.db.as(ANNA).query("select local_date::text e from evenings"))
+    .toEqual([{ e: "2026-12-21" }]);
   expect(await supabase.db.as(ANNA).query("select 1 from mood_checks")).toHaveLength(0);
 });
 
@@ -91,7 +91,7 @@ test("a skipped evening still gives a morning card", async ({ page, supabase }) 
   await page.clock.setSystemTime(at("08:00", "2026-12-22"));
   await page.clock.runFor(20_000);
   await region(page, "Good morning").getByRole("button", { name: "Done" }).click();
-  await expect(region(page, "For today")).toContainText("replay");
+  await expect(region(page, "For today")).toContainText(ownTask("2026-12-22", "replaying").full);
   await expect.poll(() => supabase.db.as(ANNA).query("select done_at is not null d from daily_cards")).toEqual([{ d: true }]);
 });
 
@@ -169,7 +169,7 @@ test("a good thing he deleted is gone from the card too", async ({ page }) => {
   await expect(region(page, "Good morning")).not.toContainText("Priya");
 });
 
-test("today's focus does not change by itself during the day", async ({ page }) => {
+test("the one thing does not change by itself during the day", async ({ page }) => {
   await page.clock.install({ time: at("18:20", "2026-12-20") });
   await page.goto("/today");
   await started(page);
@@ -177,20 +177,21 @@ test("today's focus does not change by itself during the day", async ({ page }) 
   await tap(page, "Later");
   await page.clock.setSystemTime(at("12:30"));
   await page.clock.runFor(20_000);
-  const focus = region(page, "For today");
-  await expect(focus).toContainText("replay");
+  const card = region(page, "For today");
+  const { full } = ownTask("2026-12-21", "replaying");
+  await expect(card).toContainText(full);
   for (const more of ["Way too much work and calls today, I'm overwhelmed", "I'm overwhelmed, too much work again"]) {
     await say(page, more);
     await tap(page, "Later");
   }
   await expect(entries(page)).toHaveCount(2);
-  await expect(focus).toContainText("replay");
+  await expect(card).toContainText(full);
 });
 
 test.describe("a device that has not synced", () => {
   test.use({ expectedErrors: [FAILED_REQUEST] });
 
-  test("Done there keeps the focus he typed on the other one", async ({ page, supabase, otherDevice }) => {
+  test("Done there keeps what he typed on the other one", async ({ page, supabase, otherDevice }) => {
     const mac = await otherDevice();
     await mac.clock.install({ time: at("20:00") });
     await mac.goto("/today");
@@ -205,7 +206,7 @@ test.describe("a device that has not synced", () => {
     await startEvening(page);
     await tap(page, "Skip");
     await tap(page, "Skip");
-    await sheet(page).getByLabel("Your 1 focus").fill("I call Priya first.");
+    await sheet(page).getByLabel("One thing to do").fill("I call Priya first.");
     await tap(page, "Close the day");
     await expect.poll(() => supabase.db.as(ANNA).query("select focus from daily_cards")).toEqual([{ focus: "I call Priya first." }]);
 

@@ -17,9 +17,9 @@ export function HardTimesGrid({ today }: { today: LocalDate }) {
   const top = Math.max(...PARTS.flatMap((part) => cells[part]));
   return (
     <section aria-labelledby="hard-times">
-      <h2 id="hard-times" className="flex min-h-11 items-center text-xl font-semibold">
+      <h3 id="hard-times" className="flex min-h-11 items-center text-xl font-semibold">
         When it gets hard
-      </h2>
+      </h3>
       <p>{most}</p>
       <table className="mt-3 w-full max-w-md table-fixed border-separate border-spacing-[3px]">
         <thead>

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
-import { entries, openOnes, pick, plus, say, sheet, tap, title } from "./box";
+import { entries, look, openOnes, pick, plus, row, say, sheet, tap, title } from "./box";
 import { allow, type Body, gemini, nobody, region, type Supabase } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
@@ -63,7 +63,8 @@ test("yesterday's page gets a reply like any entry, and stands under its day", a
   await expect(openOnes(page)).toHaveCount(1);
   await expect(page.getByRole("list", { name: "Today so far" })).toBeHidden();
   await page.goto("/growth");
-  await page.getByRole("button", { name: "Sunday 20 December" }).click();
+  await look(page, "Past days");
+  await page.getByRole("button", { name: "Sunday 20 December", exact: true }).click();
   await expect(page.getByRole("list", { name: "Sunday 20 December" })).toContainText("From my journal");
 });
 
@@ -104,6 +105,7 @@ test("older pages are filed one after the other: no reply, nothing stays open", 
   // An AI looks at every entry once for danger. What else it says about an old page is not shown.
   await expect.poll(() => asked.map((a) => [a.kind, a.when])).toEqual([["tough", "3 days ago, journal"], ["good", "657 days ago, journal"]]);
   await page.goto("/growth");
+  await look(page, "Past days");
   await page.getByRole("button", { name: "Tuesday 4 March 2025" }).click();
   await page.getByRole("button", { name: /A walk with my sister/ }).click();
   await expect(title(page)).toHaveText("From my journal");
@@ -171,15 +173,16 @@ test("a page on the wrong day can be moved, also from its entry", async ({ page,
   await page.keyboard.press("Escape");
   await expect(openOnes(page)).toHaveCount(1);
   await page.goto("/growth");
-  await page.getByRole("button", { name: "Sunday 20 December" }).click();
+  await look(page, "Past days");
+  await page.getByRole("button", { name: "Sunday 20 December", exact: true }).click();
   await page.getByRole("button", { name: /They cut me off twice/ }).click();
   await expect(day(page)).toHaveValue("2026-12-20");
   await expect(sheet(page).getByRole("button", { name: /^Move it/ })).toHaveCount(0);
   await day(page).fill("2026-12-16");
   await tap(page, "Move it to Wednesday 16 December");
-  await expect(sheet(page)).toBeHidden();
-  await expect(page.getByRole("button", { name: "Wednesday 16 December" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sunday 20 December" })).toHaveCount(0);
+  await expect(title(page)).toHaveText("Past days");
+  await expect(page.getByRole("button", { name: "Wednesday 16 December", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sunday 20 December", exact: true })).toHaveCount(0);
   await expect.poll(async () => (await saved(supabase)).map((r) => (r as { d: string }).d)).toEqual(["2026-12-16"]);
   // That day is over, and he had not begun anything about it.
   await page.goto("/today");
@@ -196,11 +199,12 @@ test("editing an old page changes its words and asks nothing", async ({ page, co
   await tap(page, "Done");
   await answered(page);
   await page.goto("/growth");
-  await page.getByRole("button", { name: "Friday 18 December" }).click();
+  await look(page, "Past days");
+  await page.getByRole("button", { name: "Friday 18 December", exact: true }).click();
   await page.getByRole("button", { name: /They cut me off twice/ }).click();
   await sheet(page).getByLabel("Your words").fill("They cut me off three times.");
   await tap(page, "Save");
-  await expect(sheet(page)).toBeHidden();
+  await expect(title(page)).toHaveText("Past days");
   await expect.poll(async () => (await saved(supabase)).map((r) => (r as { note: string; d: string }))).toMatchObject([{ d: "2026-12-18", note: "They cut me off three times." }]);
   // Read once more for danger, and no reply is kept.
   await expect.poll(() => asked.map((a) => a.text)).toEqual(["They cut me off twice.", "They cut me off three times."]);
@@ -222,7 +226,8 @@ test("dangerous words in an old page open help and nothing else", async ({ page,
   await expect.poll(() => saved(supabase)).toMatchObject([{ d: "2026-12-18", source: "journal", is_private: true }]);
   // A private page stays where it is.
   await page.goto("/growth");
-  await page.getByRole("button", { name: "Friday 18 December" }).click();
+  await look(page, "Past days");
+  await page.getByRole("button", { name: "Friday 18 December", exact: true }).click();
   await page.getByRole("list", { name: "Friday 18 December" }).getByRole("button").first().click();
   await expect(sheet(page)).toContainText("Kept private");
   await expect(day(page)).toHaveCount(0);
@@ -322,7 +327,9 @@ test("on the other device it stands under the same day", async ({ page, otherDev
   await expect
     .poll(async () => {
       await other.goto("/growth");
-      return other.getByRole("button", { name: "Friday 18 December" }).count();
+      return row(other, "Past days").textContent({ timeout: 2_000 }).catch(() => "");
     })
-    .toBe(1);
+    .toContain("Friday 18 December");
+  await look(other, "Past days");
+  await expect(other.getByRole("button", { name: "Friday 18 December", exact: true })).toBeVisible();
 });

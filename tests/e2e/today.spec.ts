@@ -1,9 +1,11 @@
 import { ANNA } from "../db/harness.ts";
 import { comeBack, entries, openOnes, say, sheet, tap, title } from "./box";
-import { region } from "./coach";
+import { ownTask, region } from "./coach";
 import { expect, started, test } from "./test";
 
 const at = (time: string, day = "2026-12-21") => new Date(`${day}T${time}:00+05:30`);
+/** Nothing is written yet, so the app thinks of it. */
+const TASK = ownTask("2026-12-21");
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 
 type Db = { as(user: string): { query(sql: string, values?: unknown[]): Promise<unknown[]> } };
@@ -137,7 +139,7 @@ test("nothing is wider than the screen", async ({ page, supabase }) => {
   expect(wide).toBeLessThanOrEqual(0);
 });
 
-test("the first day already helps: where to start, a focus, a feeling and a practice", async ({ page, context }) => {
+test("the first day already helps: where to start, one thing to do and a feeling", async ({ page, context }) => {
   await page.clock.install({ time: at("10:30") });
   const sent: string[] = [];
   context.on("request", (request) => sent.push(request.url()));
@@ -145,9 +147,8 @@ test("the first day already helps: where to start, a focus, a feeling and a prac
   await started(page);
   await expect(region(page, "Let me get to know you")).toContainText("About ten questions, made from what you have told me.");
   const card = region(page, "For today");
-  await expect(card).toContainText("If something bothers me, I say one calm sentence the same day.");
+  await expect(card).toContainText(TASK.full);
   await expect(card).toContainText("Tense: drop your shoulders and breathe out slowly, twice.");
-  await expect(card).toContainText("Two slow breaths before you reply.");
   await expect(region(page, "How is it going so far?").getByRole("button", { name: "Tough" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   const before = sent.length;
@@ -175,8 +176,8 @@ test("Did it stays after a reload, reaches the other device, and can be undone",
   page.on("request", (r) => (sent += Number(r.method() === "POST" && r.url().includes("/daily_cards"))));
   await didIt(page).click();
   await expect(didIt(page)).toHaveAttribute("aria-pressed", "true");
-  const saved = () => supabase.db.as(ANNA).query("select practice, practice_done d, focus from daily_cards");
-  await expect.poll(saved).toEqual([{ practice: "breaths", d: true, focus: null }]);
+  const saved = () => supabase.db.as(ANNA).query("select task_done d, focus from daily_cards");
+  await expect.poll(saved).toEqual([{ d: "full", focus: TASK.full }]);
   await page.clock.runFor(3_000);
   await page.waitForLoadState("networkidle");
   expect(sent).toBe(1); // one tap is saved once
@@ -188,10 +189,40 @@ test("Did it stays after a reload, reaches the other device, and can be undone",
   await expect(didIt(other)).toHaveAttribute("aria-pressed", "true");
   await didIt(other).click();
   await expect(didIt(other)).toHaveAttribute("aria-pressed", "false");
-  await expect.poll(saved).toEqual([{ practice: "breaths", d: null, focus: null }]);
+  await expect.poll(saved).toEqual([{ d: null, focus: TASK.full }]);
 });
 
-test("Did it, tapped offline, never replaces the focus he typed on the other device", async ({ page, context, supabase, otherDevice }) => {
+test("the small version stands there after one tap, and counts like the full one", async ({ page, supabase }) => {
+  await page.clock.install({ time: at("14:20") });
+  await page.goto("/today");
+  await started(page);
+  const card = region(page, "For today");
+  await expect(card).toContainText(TASK.full);
+  await card.getByRole("button", { name: "Small version today" }).click();
+  await expect(card).toContainText(TASK.small);
+  await expect(card).not.toContainText(TASK.full);
+  await page.reload();
+  await expect(card).toContainText(TASK.small);
+  await card.getByRole("button", { name: "The full one" }).click();
+  await expect(card).toContainText(TASK.full);
+  await card.getByRole("button", { name: "Small version today" }).click();
+  await card.getByRole("button", { name: "Did it" }).click();
+  await expect(card.getByRole("button", { name: "The full one" })).toHaveCount(0);
+  await expect.poll(() => supabase.db.as(ANNA).query("select task_done d, focus from daily_cards")).toEqual([{ d: "small", focus: TASK.full }]);
+});
+
+test("after two days without it the small version stands there first, and nothing says why", async ({ page, supabase }) => {
+  await supabase.db.as(ANNA).query(
+    "insert into daily_cards (id, local_date, focus, task_done) values (gen_random_uuid(), '2026-12-18', 'Tidy the desk.', 'full')",
+  );
+  await page.clock.install({ time: at("14:20") });
+  await page.goto("/today");
+  await started(page);
+  await expect(region(page, "For today")).toContainText(TASK.small);
+  await expect(region(page, "For today")).not.toContainText(/miss|days|streak|again/i);
+});
+
+test("Did it, tapped offline, never replaces what he typed on the other device", async ({ page, context, supabase, otherDevice }) => {
   await page.clock.install({ time: at("14:20") });
   await page.goto("/today");
   await started(page);
@@ -201,10 +232,10 @@ test("Did it, tapped offline, never replaces the focus he typed on the other dev
   await other.clock.install({ time: at("14:10") });
   await other.goto("/today");
   await started(other);
-  await region(other, "For today").getByRole("button", { name: "Edit focus" }).click();
+  await region(other, "For today").getByRole("button", { name: "Edit the one thing" }).click();
   await sheet(other).getByRole("textbox").fill("One calm line");
   await tap(other, "Save");
-  const saved = () => supabase.db.as(ANNA).query("select focus, practice_done d from daily_cards");
+  const saved = () => supabase.db.as(ANNA).query("select focus, task_done d from daily_cards");
   await expect.poll(saved).toEqual([{ focus: "One calm line", d: null }]);
 
   const didIt = region(page, "For today").getByRole("button", { name: "Did it" });
@@ -212,7 +243,7 @@ test("Did it, tapped offline, never replaces the focus he typed on the other dev
   await expect(didIt).toHaveAttribute("aria-pressed", "true");
   await page.waitForTimeout(300); // long enough to be saved, if it were
   await context.setOffline(false);
-  await expect.poll(saved).toEqual([{ focus: "One calm line", d: true }]);
+  await expect.poll(saved).toEqual([{ focus: "One calm line", d: "full" }]);
   await expect(didIt).toHaveAttribute("aria-pressed", "true");
 });
 

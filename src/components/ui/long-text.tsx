@@ -19,6 +19,8 @@ const IN_ONE_GO = 200;
 interface Box {
   /** Saves with what this button means, and clears the box once it is safe. */
   submit(save: (text: string) => Promise<void> | void): void;
+  /** Does something with the words and leaves them in the box. Unsafe ones go to help here too. */
+  look(take: (text: string) => void): void;
   empty: boolean;
   tooLong: boolean;
 }
@@ -160,6 +162,12 @@ export function LongText({
     }
   }
 
+  function look(take: (text: string) => void) {
+    const words = box.current!.value.trim();
+    if (help && soundsUnsafe(words)) void submit(() => {});
+    else take(words);
+  }
+
   const empty = !text.trim();
   const tooLong = over > 0;
   useImperativeHandle(ref, () => ({
@@ -225,8 +233,8 @@ export function LongText({
       {/* The margin is for the bar at the bottom, where the box stands on a page. */}
       <div ref={below} className="mt-4 scroll-mb-28 lg:scroll-mb-8">
         {buttons
-          ? // eslint-disable-next-line react-hooks/refs -- submit reads the box when a button is pressed, not here
-            buttons({ submit, empty, tooLong })
+          ? // eslint-disable-next-line react-hooks/refs -- they read the box when a button is pressed, not here
+            buttons({ submit, look, empty, tooLong })
           : onSubmit && (
               <Button onClick={() => submit(onSubmit)} disabled={empty || tooLong}>
                 {submitLabel}

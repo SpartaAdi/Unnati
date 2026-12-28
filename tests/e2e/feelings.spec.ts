@@ -1,5 +1,5 @@
 import { ANNA } from "../db/harness.ts";
-import { entries, pick, plus, say, sheet, tap, title } from "./box";
+import { entries, look, pick, plus, say, sheet, tap, title } from "./box";
 import { wrote } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
@@ -135,6 +135,6 @@ test("a long one says how far over it is, and the longest fits everywhere", asyn
   await wrote(supabase, { day: "2026-12-20", time: "11:00", note: "The day before" });
   await page.goto("/growth");
   await started(page);
-  await expect(page.getByRole("region", { name: "How I'm changing" })).toContainText(/Www/);
+  await expect(await look(page, "How I'm changing")).toContainText(/Www/);
   await fits();
 });

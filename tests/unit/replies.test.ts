@@ -38,6 +38,23 @@ describe("a reply lands on its entry", () => {
   it("never after he switched it off, or on again later", () => {
     expect(withReply(entry(), { ...back, reads: false })).toBeNull();
   });
+  it("a second time only after he answered the question in the first", () => {
+    const asked = { question: tough.ask!, answer: "That I need a week" };
+    const { ask: _, ...second } = { ...tough, under: "tired" };
+    const again = { ...back, answer: second };
+    expect(withReply(entry({}, { reply: tough }), again)).toBeNull();
+    expect(withReply(entry({}, { reply: tough, back: asked }), again)).toMatchObject({ review: { back: asked, reply: { under: "tired" } } });
+    // The second one asks nothing, so there is never a third.
+    expect(withReply(entry({}, { reply: second, back: asked }), again)).toBeNull();
+  });
+  it("never loses his answer to a question, also when it was about danger", () => {
+    const asked = { question: tough.ask!, answer: "It went on for years" };
+    const hidden = withReply(entry({}, { reply: tough, back: asked }), { ...back, answer: { danger: true } })!;
+    expect(hidden).toMatchObject({ is_private: true, review: { danger: "yes", back: asked } });
+    expect(hidden.review?.reply).toBeUndefined();
+    const again = withoutDanger({ ...entry(), ...hidden }, { pattern: "unheard", place: "work", strength: 2, feeling: "Frustrated" });
+    expect(again).toMatchObject({ is_private: false, review: { danger: "no", back: asked } });
+  });
   it("makes the entry private when Gemini saw danger, on either side", () => {
     for (const side of ["tough", "good"] as const)
       expect(withReply(entry({ side }), { ...back, answer: { danger: true } })).toEqual({

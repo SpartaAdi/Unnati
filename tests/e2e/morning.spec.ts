@@ -2,13 +2,15 @@ import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
 import { tap, title } from "./box";
-import { allow, type Body, gemini, nobody, region, settings, type Supabase, wrote } from "./coach";
+import { allow, type Body, gemini, nobody, ownTask, region, settings, type Supabase, wrote } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
 const TODAY = "2026-12-22";
 const at = (time: string, day = TODAY) => new Date(`${day}T${time}:00+05:30`);
 const YES = "2026-12-01T03:30:00Z";
 const evenings = (asked: { kind: string }[]) => asked.filter((a) => a.kind === "evening") as unknown as { lines: { when: string; text: string }[] }[];
+/** What the app thinks of itself after being cut off. */
+const OWN = ownTask(TODAY, "unheard").full;
 const READING = "Reading your last days…";
 const morning = (page: Page) => region(page, "Good morning");
 
@@ -36,8 +38,8 @@ test("after a skipped evening, the card is made from his days when he opens the 
     ["9 days ago, afternoon", "Money was tight"],
   ]);
   await expect
-    .poll(() => supabase.db.as(ANNA).query("select local_date::text d, coach->>'focus' f, practice from daily_cards"))
-    .toEqual([{ d: TODAY, f: ANSWERS.evening.focus, practice: ANSWERS.evening.practice }]);
+    .poll(() => supabase.db.as(ANNA).query("select local_date::text d, coach->>'focus' f, coach->>'small' s from daily_cards"))
+    .toEqual([{ d: TODAY, f: ANSWERS.evening.focus, s: ANSWERS.evening.small }]);
   await page.reload();
   await expect(morning(page)).toContainText(ANSWERS.evening.focus);
   await page.waitForLoadState("networkidle");
@@ -54,13 +56,13 @@ test("a slow answer is not waited for, and never changes the card he is reading"
   await expect(morning(page)).toContainText(READING);
   await expect.poll(() => evenings(asked).length).toBe(1);
   await page.clock.runFor(10_100);
-  await expect(morning(page)).toContainText("let me finish this point");
+  await expect(morning(page)).toContainText(OWN);
   await expect(morning(page)).not.toContainText(READING);
   answer();
   await expect
     .poll(() => supabase.db.as(ANNA).query("select coach->>'focus' f from daily_cards"))
     .toEqual([{ f: ANSWERS.evening.focus }]);
-  await expect(morning(page)).toContainText("let me finish this point");
+  await expect(morning(page)).toContainText(OWN);
   await morning(page).getByRole("button", { name: "Done" }).click();
   await expect(region(page, "For today")).toContainText(ANSWERS.evening.focus);
 });
@@ -106,7 +108,7 @@ test("when nobody answers there is no waiting and no request", async ({ page, co
   await wrote(supabase, { day: "2026-12-21", time: "15:00", note: "They cut me off again", pattern: "unheard" });
   const asked = await gemini(context);
   await open(page);
-  await expect(morning(page)).toContainText("let me finish this point");
+  await expect(morning(page)).toContainText(OWN);
   await expect(morning(page)).toContainText("From 1 entry yesterday.");
   await page.waitForLoadState("networkidle");
   expect(asked).toHaveLength(0);
@@ -120,9 +122,9 @@ test.describe("when the AI is down", () => {
     let works = false;
     const asked = await gemini(context, () => (works ? {} : { status: 502, json: { error: "No answer" } }));
     await open(page);
-    await expect(morning(page)).toContainText("let me finish this point");
+    await expect(morning(page)).toContainText(OWN);
     await page.reload();
-    await expect(morning(page)).toContainText("let me finish this point");
+    await expect(morning(page)).toContainText(OWN);
     await page.waitForLoadState("networkidle");
     expect(evenings(asked)).toHaveLength(1);
     works = true;
@@ -176,7 +178,7 @@ test("advice from the version before keeps the app's own Feel and Remember, and 
   await open(page);
   await expect(morning(page)).toContainText("From before");
   await expect(morning(page)).toContainText("RememberMy job is to be clear. They can decide.");
-  await expect(morning(page)).toContainText("FeelGrounded");
+  await expect(morning(page)).toContainText("Aim forGrounded");
   await settings(supabase, { gemini_since: YES });
   await page.reload();
   await expect(morning(page)).toContainText(ANSWERS.evening.focus);
@@ -205,13 +207,13 @@ test.describe("an app that stays open", () => {
     let works = false;
     const asked = await gemini(context, () => (works ? {} : { status: 502, json: { error: "No answer" } }));
     await open(page);
-    await expect(morning(page)).toContainText("let me finish this point");
+    await expect(morning(page)).toContainText(OWN);
     await expect.poll(() => evenings(asked).length).toBe(1);
     works = true;
     await page.clock.setSystemTime(at("10:11"));
     await page.clock.runFor(16_000);
     await expect.poll(() => supabase.db.as(ANNA).query("select 1 from daily_cards where coach is not null")).toHaveLength(1);
-    await expect(morning(page)).toContainText("let me finish this point"); // he is reading it
+    await expect(morning(page)).toContainText(OWN); // he is reading it
     const tab = (name: string) => page.getByRole("link", { name }).filter({ visible: true });
     await tab("Growth").click();
     await tab("Today").click();

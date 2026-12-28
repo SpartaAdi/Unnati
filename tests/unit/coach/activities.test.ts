@@ -73,7 +73,7 @@ describe("which one first", () => {
 
 describe("the one for today", () => {
   const now = (fields: Partial<Parameters<typeof todoNow>[0]> = {}) =>
-    todoNow({ checks: [], rows: [], sprint: null, coach: null, mostly: null, practice: "door", date: DAY, ...fields });
+    todoNow({ checks: [], rows: [], sprint: null, coach: null, mostly: null, date: DAY, ...fields });
   const reply: ToughReply = { ...ANSWERS.tough, activity: "loosen", todo: "Lie down after the call." } as ToughReply;
 
   it("is nothing while there is nothing to go on", () => {
@@ -99,9 +99,6 @@ describe("the one for today", () => {
   });
   it("advice from before there were activities is passed over", () => {
     expect(now({ mostly: "off_plan", coach: {} })).toMatchObject({ todo: { activity: "walk" } });
-  });
-  it("is not the same kind of thing as the practice", () => {
-    expect(now({ mostly: "off_plan", practice: "walk" })).toMatchObject({ todo: { activity: "write" } });
   });
   it("is done once he did one, until something hard comes up after it", () => {
     const row = did(at("08:00"));

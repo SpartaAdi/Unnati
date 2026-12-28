@@ -6,28 +6,35 @@ import { carried } from "@/lib/coach/tally";
 import { type DayLine, lastDays, metCalmly, type Move, moves, noticedIn, type WeekLine, weeks } from "@/lib/coach/timeline";
 import { useRecords } from "@/lib/data-provider";
 import { dateLabel, type LocalDate, shortDate } from "@/lib/day";
-import { Section } from "./section";
 import { long, times } from "./words";
 
 const said = ({ good, tough }: { good: number; tough: number }) => `${good} good, ${tough} tough`;
 
 const FEW_WEEKS = 4;
 
-/** His profile over time, counted from his entries each time. From the second day on, and only the parts that have something to say. */
+/** The last seven days in one line, or null before the second day. */
+export function useChanging(today: LocalDate): string | null {
+  const checks = useRecords("mood_checks");
+  const days = lastDays(checks, today);
+  if (new Set(checks.filter((c) => !c.is_private && c.local_date <= today).map((c) => c.local_date)).size < 2) return null;
+  const sum = days.slice(-7).reduce((all, d) => ({ good: all.good + d.good, tough: all.tough + d.tough }), { good: 0, tough: 0 });
+  return `Last 7 days: ${said(sum)}`;
+}
+
+/** How he changes over time, counted from his entries each time, and only the parts that have something to say. */
 export function Changing({ today }: { today: LocalDate }) {
   const checks = useRecords("mood_checks");
   const situations = useRecords("situations");
   const [allWeeks, showAll] = useState(false);
   const profiles = useRecords("profiles");
+  const talk = useRecords("talk");
   const days = lastDays(checks, today);
   const all = weeks(checks, situations, today);
-  if (new Set(checks.filter((c) => !c.is_private && c.local_date <= today).map((c) => c.local_date)).size < 2) return null;
-
   const moving = moves(checks, today);
   const open = carried(situations, today);
   const met = metCalmly(checks, today);
   return (
-    <Section title="How I'm changing">
+    <>
       {days.some((d) => d.good || d.tough) && <Days key={today} days={days} />}
       <dl>
         <Moving name="More lately" all={moving.filter((m) => m.now > m.before)} />
@@ -50,7 +57,7 @@ export function Changing({ today }: { today: LocalDate }) {
           </h3>
           <ul aria-labelledby="week-by-week">
             {all.slice(0, allWeeks ? undefined : FEW_WEEKS).map((week) => (
-              <Week key={week.from} week={week} today={today} noticed={noticedIn(week, profiles, checks)} />
+              <Week key={week.from} week={week} today={today} noticed={noticedIn(week, profiles, checks, talk)} />
             ))}
           </ul>
           {!allWeeks && all.length > FEW_WEEKS && (
@@ -60,7 +67,7 @@ export function Changing({ today }: { today: LocalDate }) {
           )}
         </>
       )}
-    </Section>
+    </>
   );
 }
 

@@ -192,6 +192,18 @@ describe("what a Sunday adds up to", () => {
   });
 });
 
+it("proves something only by what is new: the last two days in the evening, the week on a Sunday", () => {
+  const line = ASKS.review.lines[0];
+  const lines = ["today, morning", "yesterday, night", "3 days ago, evening", "9 days ago, evening"].map((when) => ({ ...line, when }));
+  const proofs = lines.map((_, i) => ({ n: i + 1, ability: "calm", level: 3 }));
+  const found = (ask: Ask, extra: object) => (readAnswer(ask, { ...extra, proofs }, SENT) as { proofs?: { n: number }[] }).proofs?.map((p) => p.n);
+  expect(found({ ...ASKS.evening, lines }, ANSWERS.evening)).toEqual([1, 2]);
+  expect(found({ ...ASKS.review, lines }, ANSWERS.review)).toEqual([1, 2, 3]);
+  // A page he has just brought in, from whenever.
+  const page = { ...line, when: "40 days ago, journal", fresh: true as const };
+  expect(found({ ...ASKS.evening, lines: [page, lines[3]] }, ANSWERS.evening)).toEqual([1]);
+});
+
 describe("questions about his week", () => {
   const read = (questions: unknown, page: 2 | 3 = 2) => readAnswer({ ...ASKS.sunday, page }, { questions }, SENT);
   const one = { question: "What did you want them to know?", about: { n: 1, words: "nobody asked" } };

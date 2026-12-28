@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { sheet, tap, title } from "./box";
-import { plan, region, type Supabase, wrote } from "./coach";
+import { abilities, plan, proof, region, type Supabase, wrote } from "./coach";
 import { expect, started, test } from "./test";
 
 // The plan in coach.ts runs from 14 December to 12 January, in Career.
@@ -28,6 +28,9 @@ test("after 30 days: the four areas first, then what changed, then the next plan
     supabase,
     "insert into wins (id, local_date, created_at, note, source) values (gen_random_uuid(), '2027-01-05', '2027-01-05T05:00:00Z', 'I spoke up', 'manual')",
   );
+  await abilities(supabase, { calm: [2, "2026-12-14"] });
+  for (const day of ["2026-12-19", "2026-12-20", "2026-12-21"])
+    await proof(supabase, await wrote(supabase, { day, time: "15:00", note: "I waited before I answered", pattern: "unheard" }), "calm", 3, day);
   await open(page, "2027-01-13");
   await expect(card(page)).toContainText("30 days done");
   await expect(card(page).getByRole("button", { name: "Plan the next 30 days" })).toHaveCount(0);
@@ -37,7 +40,9 @@ test("after 30 days: the four areas first, then what changed, then the next plan
   await tap(page, "Save");
   await expect(card(page).getByRole("row", { name: /Career/ })).toContainText("3");
   await expect(card(page).getByRole("row", { name: /Career/ })).toContainText("7");
-  await expect(card(page).getByRole("row", { name: /EQ score/ }).getByRole("cell")).toHaveText(["15", "61"]);
+  // Levels go by what he showed until each of the two days.
+  await expect(card(page).getByRole("row", { name: /Staying calm/ }).getByRole("cell")).toHaveText(["2", "3"]);
+  await expect(card(page)).not.toContainText("EQ score");
   await expect(card(page)).toContainText("Wins: 1");
   await card(page).getByRole("button", { name: "Plan the next 30 days" }).click();
   await expect(title(page)).not.toHaveText("My 30 days");

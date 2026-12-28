@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useTab } from "@/components/shell/tab-context";
-import { useWeek } from "@/features/growth/use-week";
+import { useLevels } from "@/features/growth/use-levels";
+import { ABILITIES, type Ability } from "@/lib/coach/abilities";
 import { useSession, useSettings } from "@/lib/data-provider";
 import type { LocalDate } from "@/lib/day";
-import { daysHere, level, points } from "@/lib/progress";
+import { daysHere } from "@/lib/progress";
 import type { Tab } from "@/lib/tabs";
 import { useEverything } from "@/lib/use-everything";
 
@@ -44,23 +45,18 @@ function Way({ to, children }: { to: Tab; children: string }) {
   );
 }
 
-/** The way to the weekly review, until he has been in Growth. */
-export function WeekLine() {
-  const sunday = useWeek();
-  const { tab } = useTab();
-  const [seen, setSeen] = useSeen("unnati:week-seen");
-  if (sunday && tab === "growth" && seen !== sunday) setSeen(sunday);
-  return sunday && seen !== sunday ? <Way to="growth">Your week is ready</Way> : null;
-}
-
-/** Once for each new level. A new device starts from the level he has, so it has nothing to announce. */
+/** Once for each new level of an ability. A new device starts from the levels he has, so it has nothing to announce. */
 export function LevelLine() {
   const { tab } = useTab();
   const { sync } = useSession();
-  const [seen, setSeen] = useSeen("unnati:level-seen");
-  const { n, name } = level(points(useEverything()));
-  if ((seen === null && sync === "synced") || (seen !== null && tab === "me" && n > Number(seen))) setSeen(String(n));
-  return seen !== null && n > Number(seen) ? <Way to="me">{`Level ${n}: ${name}`}</Way> : null;
+  const levels = useLevels();
+  const [seen, setSeen] = useSeen("unnati:levels-seen");
+  const now = JSON.stringify(Object.fromEntries(levels.map((a) => [a.ability, a.level])));
+  const before = seen === null ? null : (JSON.parse(seen) as Partial<Record<Ability, number>>);
+  const up = before && levels.find((a) => a.level > (before[a.ability] ?? a.level));
+  // One he has just chosen, or set himself, is no news.
+  if (seen !== now && sync === "synced" && (!up || tab === "growth")) setSeen(now);
+  return up ? <Way to="growth">{`${ABILITIES[up.ability].name}: level ${up.level}`}</Way> : null;
 }
 
 const AWAY_DAYS = 3;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import type { Answers } from "@/lib/coach/asks";
+import type { Answers, Kind } from "@/lib/coach/asks";
 import { type Made, type Material, stillThere } from "@/lib/coach/material";
 import { coachingPaused } from "@/lib/coach/safety";
 import { answering } from "@/lib/coach/who";
@@ -25,6 +25,9 @@ export function useMaterial(): () => Material {
         activities: all("activities"),
         talk: all("talk"),
         facts: all("facts"),
+        proofs: all("proofs"),
+        traits: all("traits"),
+        abilities: settings?.abilities ?? null,
         about: settings?.memory ?? null,
         reads: answering(settings, localDate(new Date(), timeZone)) !== "nobody",
         timeZone,
@@ -43,7 +46,7 @@ export function useAskDays() {
   const { on, ask } = useAi();
   const material = useMaterial();
   return useCallback(
-    async <K extends "evening" | "week" | "speed" | "talk" | "profile" | "plan">(make: (all: Material) => Made<K> | null): Promise<{ answer: Answers[K]; made: Made<K> } | null> => {
+    async <K extends Exclude<Kind, "tough" | "good" | "message">>(make: (all: Material) => Made<K> | null): Promise<{ answer: Answers[K]; made: Made<K> } | null> => {
       // His other device may have entries, or have taken some back.
       if (!on || !(await refresh())) return null;
       const then = material();

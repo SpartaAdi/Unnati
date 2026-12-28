@@ -4,48 +4,58 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useAi } from "@/features/coach/coach-provider";
+import { HOW_I_SEE_MYSELF, laterToday, Statements } from "@/features/talk/statements";
 import { useAskAll } from "@/features/talk/use-told";
 import { Moment } from "@/features/write/reply";
 import { useCoach } from "@/features/write/use-coach";
+import { IN_FOCUS } from "@/lib/coach/abilities";
 import { lastScores } from "@/lib/coach/areas";
-import type { PlanAnswer } from "@/lib/coach/asks";
-import { planAsk } from "@/lib/coach/material";
+import type { MonthAnswer } from "@/lib/coach/asks";
+import { monthAsk } from "@/lib/coach/material";
 import { isPattern, type Pattern, PATTERN_KEYS, PLAYBOOK } from "@/lib/coach/playbook";
-import { bandLine, ownPlan, PILLAR_KEYS, PILLARS, type Scores, startSprint } from "@/lib/coach/sprint";
+import { type FirstLevels, ownPlan, PILLAR_KEYS, type Scores, startSprint, withHis, withLevels } from "@/lib/coach/sprint";
 import { told, toldSoFar } from "@/lib/coach/talk";
 import { likeliest, topPatterns } from "@/lib/coach/tally";
+import { openRound, traitsDue } from "@/lib/coach/traits";
 import { newest } from "@/lib/coach/week";
 import { usePutDay, useRecords, useSettings, useStore } from "@/lib/data-provider";
-import { eveningDate, type LocalDate } from "@/lib/day";
+import { addDays, eveningDate, type LocalDate, localMinutes } from "@/lib/day";
 import { oneAtATime } from "@/lib/one-at-a-time";
+import { EVENING_SLOT } from "@/lib/reminders/slots";
 import { clearSetup, readSetup, type SetupProgress, writeSetup } from "@/lib/store/setup";
+import { LevelsPage } from "./levels-page";
 import { PlanPage } from "./plan-page";
+import { LIFE_NOW, Sliders } from "./sliders";
+import { useLevels } from "./use-levels";
 
 const MOST = 3;
 /** A little longer than the longest answer may take. */
-const PLAN_MS = 65_000;
-const TITLES = { areas: "How is life now?", patterns: "What stays with you most?", plan: "Your 30 days" };
+const PLAN_MS = 95_000;
+const TITLES = { areas: LIFE_NOW, patterns: "What stays with you most?", levels: "Where you stand", plan: "Your 30 days" };
+const NOTHING_SET = { patterns: null, plan: null, levels: {}, focus: [], goals: [] };
 
-/** Two minutes: four sliders, then one plan from all he told. Only the plan is kept. */
+/** A few minutes: how he sees himself if that is due, four sliders, where he stands, and one plan from all he told. */
 export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
   const { all, put } = useStore();
   const putDay = usePutDay();
-  const { timeZone } = useSettings();
+  const { timeZone, times, change } = useSettings();
   const { on, paused } = useAi();
   const ask = useAskAll();
   const { understand } = useCoach();
   const profiles = useRecords("profiles");
   const sprints = useRecords("sprints");
   const checks = useRecords("mood_checks");
-  const cards = useRecords("daily_cards");
+  /** What he has already, with the level his days show. */
+  const his = useLevels();
   const [day] = useState(() => eveningDate(new Date(), timeZone));
+  const [asking, setAsking] = useState(() => !laterToday(today) && (traitsDue(all("traits"), today) || !!openRound(all("traits"), today)));
   const [now, setNow] = useState<SetupProgress>(() => {
     const last = lastScores(profiles);
     const half = readSetup(day);
     if (half && PILLAR_KEYS.every((key) => half.began[key] === last[key]))
       // He picked nothing himself yet, and by now an AI may answer.
       return half.patterns || half.plan ? half : { ...half, page: "areas" };
-    return { page: "areas", scores: last, began: last, patterns: null, plan: null };
+    return { page: "areas", scores: last, began: last, ...NOTHING_SET };
   });
   /** While the AI reads: until when, and what ends the wait. */
   const [wait, setWait] = useState<{ until: number; end(): void } | null>(null);
@@ -69,12 +79,12 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
   }
 
   /** The AI's plan, or null: nobody answers, he has told nothing yet, it failed or took too long, or he did not wait. */
-  async function asked(scores: Scores): Promise<PlanAnswer | null> {
+  async function asked(scores: Scores): Promise<MonthAnswer | null> {
     if (!on || !navigator.onLine) return null;
-    const plan = await new Promise<PlanAnswer | null>((done) => {
+    const plan = await new Promise<MonthAnswer | null>((done) => {
       setWait({ until: Date.now() + PLAN_MS, end: () => done(null) });
       const told = JSON.stringify([scores, toldSoFar(all("talk"), all("app_settings")[0]?.memory)]);
-      oneAtATime("plan", told, () => ask((from) => planAsk(from, today, scores))).then((got) => {
+      oneAtATime("month", told, () => ask((from) => monthAsk(from, today, scores))).then((got) => {
         // Also when it comes late and he has gone on: help is open then.
         if (got?.danger) clearSetup();
         done(got && !got.danger ? got.answer : null);
@@ -84,17 +94,40 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
     return plan;
   }
 
-  async function scored() {
-    if (now.plan) return go({ ...now, page: "plan" });
-    const plan = now.patterns ? null : await asked(now.scores);
-    if (here.current) go({ ...now, plan, page: plan ? "plan" : "patterns" });
+  /** From a plan to the page about his levels. What his days show already counts more than what the AI guesses. */
+  function stand(from: MonthAnswer, more: Partial<SetupProgress>) {
+    const plan = withHis(from, his.map((a) => a.ability));
+    const levels: FirstLevels = Object.fromEntries(
+      plan.abilities.flatMap(({ ability, level }) => {
+        const known = his.find((a) => a.ability === ability)?.level ?? level;
+        return known ? [[ability, known]] : [];
+      }),
+    );
+    const focus = plan.abilities.slice(0, IN_FOCUS).map((a) => a.ability);
+    go({ ...now, ...more, plan, levels, focus, goals: plan.goals, page: "levels" });
   }
 
-  async function start(plan: PlanAnswer) {
+  async function scored() {
+    if (now.plan) return go({ ...now, page: "levels" });
+    const plan = now.patterns ? null : await asked(now.scores);
+    if (!here.current) return;
+    if (plan) stand(plan, {});
+    else go({ ...now, page: "patterns" });
+  }
+
+  async function start(plan: MonthAnswer) {
     for (const old of sprints) if (old.status === "active") await put("sprints", { id: old.id, status: "archived" });
-    await put("profiles", { version: profiles.length + 1, pillar_scores: now.scores, patterns: plan.plans.map((p) => p.pattern) });
-    await put("sprints", startSprint({ plan, today, number: sprints.length + 1 }));
-    await putDay("daily_cards", today, { focus: plan.focus, practice: plan.practice, practice_done: null });
+    await put("profiles", {
+      version: profiles.length + 1,
+      pillar_scores: now.scores,
+      patterns: [...new Set(plan.abilities.flatMap((a) => a.pattern ?? []))],
+    });
+    await put("sprints", startSprint({ plan, focus: now.focus, goals: now.goals, today, number: sprints.length + 1 }));
+    const counted = Object.fromEntries(his.map((a) => [a.ability, a.level]));
+    await change({ abilities: withLevels(all("app_settings")[0]?.abilities ?? null, now.levels, counted, today) });
+    // In the evening there is no room for it any more, so it is the first thing tomorrow.
+    const first = localMinutes(new Date(), timeZone) >= times[EVENING_SLOT] ? addDays(today, 1) : today;
+    await putDay("daily_cards", first, { focus: plan.focus, task_done: null });
     clearSetup();
     onDone();
   }
@@ -109,77 +142,59 @@ export function Setup({ today, onDone }: { today: LocalDate; onDone(): void }) {
   }
 
   const { page, scores } = now;
-  return (
-    <Dialog page open onClose={onDone} title={wait ? "One moment" : TITLES[page]}>
-      {wait ? (
+  const content = () => {
+    if (asking) return <Statements onDone={() => setAsking(false)} />;
+    if (wait)
+      return (
         <Moment waiting until={wait.until} onGiveUp={wait.end}>
-          Reading all you told me. This can take half a minute.
+          Reading all you told me. This can take a minute.
         </Moment>
-      ) : page === "areas" ? (
-        <Sliders
-          scores={scores}
-          onChange={(changed) => go({ ...now, scores: changed, plan: null, patterns: null })}
-          onNext={scored}
-        />
-      ) : page === "patterns" || !now.plan ? (
+      );
+    if (page === "areas")
+      return (
+        <>
+          <Sliders scores={scores} onChange={(changed) => go({ ...now, scores: changed, ...NOTHING_SET })} />
+          <Button className="mt-8" onClick={scored}>
+            Next
+          </Button>
+        </>
+      );
+    if (page === "patterns" || !now.plan)
+      return (
         <PatternPage
           first={now.patterns ?? likely()}
-          onNext={(patterns) => go({ ...now, patterns, plan: ownPlan({ scores, patterns, cards, today }), page: "plan" })}
+          onNext={(patterns) => stand(ownPlan({ scores, patterns, his: his.map((a) => a.ability), today }), { patterns })}
           onBack={() => go({ ...now, patterns: null, page: "areas" })}
         />
-      ) : (
-        <PlanPage
+      );
+    if (page === "levels")
+      return (
+        <LevelsPage
           plan={now.plan}
-          onChange={(plan) => go({ ...now, plan })}
-          onStart={start}
+          levels={now.levels}
+          focus={now.focus}
+          onChange={(next) => go({ ...now, ...next })}
+          onNext={() => go({ ...now, page: "plan" })}
           onBack={() => go({ ...now, page: now.patterns ? "patterns" : "areas" })}
         />
-      )}
-    </Dialog>
-  );
-}
-
-export function Sliders({ scores, action = "Next", children, onChange, onNext }: {
-  scores: Scores;
-  action?: string;
-  /** Something more to answer, before the button. */
-  children?: React.ReactNode;
-  onChange(scores: Scores): void;
-  onNext(): void;
-}) {
+      );
+    return (
+      <PlanPage
+        plan={now.plan}
+        levels={now.levels}
+        focus={now.focus}
+        goals={now.goals}
+        onChange={(plan) => go({ ...now, plan })}
+        onGoals={(goals) => go({ ...now, goals })}
+        onStart={start}
+        onBack={() => go({ ...now, page: "levels" })}
+      />
+    );
+  };
   return (
-    <>
-      <div className="flex flex-col gap-7">
-        {PILLAR_KEYS.map((key) => (
-          <div key={key}>
-            <div className="flex items-baseline justify-between">
-              <label htmlFor={`score-${key}`} className="font-semibold">
-                {PILLARS[key].name}
-              </label>
-              <span className="text-lg font-semibold tabular-nums">{scores[key]}</span>
-            </div>
-            <input
-              id={`score-${key}`}
-              type="range"
-              min={0}
-              max={10}
-              step={1}
-              value={scores[key]}
-              aria-describedby={`line-${key}`}
-              onChange={(event) => onChange({ ...scores, [key]: Number(event.target.value) })}
-              className="mt-1 h-11 w-full accent-action"
-            />
-            <p id={`line-${key}`} className="text-muted">
-              {bandLine(key, scores[key])}
-            </p>
-          </div>
-        ))}
-        {children}
-      </div>
-      <Button className="mt-8" onClick={onNext}>
-        {action}
-      </Button>
-    </>
+    <Dialog page open onClose={onDone} title={asking ? HOW_I_SEE_MYSELF : wait ? "One moment" : TITLES[page]}>
+      <div key={asking ? "statements" : page}>{content()}</div>
+    </Dialog>
   );
 }
 

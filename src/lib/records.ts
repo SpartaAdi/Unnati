@@ -84,6 +84,7 @@ interface Content {
      */
     feeling_shifts: ({ from: string; to: string; how: string; pattern?: Pattern | null } & Partial<Todo>)[];
     belief_shifts: { from: string; to: string }[];
+    /** The first task and its small version. */
     daily_actions: string[];
     starts_on: LocalDate;
     ends_on: LocalDate;

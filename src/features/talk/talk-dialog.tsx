@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { type BoxHandle, LongText, ROOM_ABOUT_HIM } from "@/components/ui/long-text";
+import { LongText, ROOM_ABOUT_HIM } from "@/components/ui/long-text";
 import { reader, useAi } from "@/features/coach/coach-provider";
 import { Moment } from "@/features/write/reply";
 import { useCoach } from "@/features/write/use-coach";
@@ -16,6 +16,7 @@ import { localDate } from "@/lib/day";
 import { useHelp } from "@/lib/help-context";
 import { oneAtATime } from "@/lib/one-at-a-time";
 import type { RecordOf } from "@/lib/records";
+import { Questions, useQuestions } from "./questions";
 import { useAskAll } from "./use-told";
 
 type Row = RecordOf<"talk">;
@@ -42,7 +43,7 @@ export function TalkDialog({ onClose, onDone }: { onClose(): void; onDone(): voi
   /** The page he has just sent. It stays while its answers are saved one after the other. */
   const [sending, setSending] = useState<Row[] | null>(null);
   const [wait, setWait] = useState<{ until: number; end(): void } | null>(null);
-  const boxes = useRef(new Map<string, BoxHandle>());
+  const { attach, save } = useQuestions();
   const here = useRef(true);
   useEffect(() => {
     here.current = true;
@@ -145,19 +146,9 @@ export function TalkDialog({ onClose, onDone }: { onClose(): void; onDone(): voi
   const send = (enough: boolean) =>
     during(async () => {
       setSending(open);
-      let [safe, saved] = [true, true];
-      for (const { id } of open) {
-        const box = boxes.current.get(id);
-        const ok = await box?.submit(async (text) => {
-          if (!soundsUnsafe(text)) return void (await put("talk", { id, ...(text ? { answer: text } : { skipped: true }) }));
-          await putAside(text, { talk: id });
-          safe = false;
-        });
-        if (!ok) saved = false;
-      }
-      if (!safe) help.show();
+      const saved = await save(open);
       setSending(null);
-      if (safe && saved) await (enough ? finish() : goOn());
+      if (saved) await (enough ? finish() : goOn());
     });
 
   const tell = (text: string) =>
@@ -188,20 +179,7 @@ export function TalkDialog({ onClose, onDone }: { onClose(): void; onDone(): voi
       ) : page.length ? (
         <>
           <p className="mb-6 text-muted">Leave empty what you don&apos;t want to answer.</p>
-          <div className="flex flex-col gap-8">
-            {page.map(({ id, question }) => (
-              <LongText
-                key={id}
-                ref={(box) => {
-                  if (box) boxes.current.set(id, box);
-                  return () => void boxes.current.delete(id);
-                }}
-                draftKey={`talk:${id}`}
-                label={question!}
-                ownCheck
-              />
-            ))}
-          </div>
+          <Questions rows={page} attach={attach} />
           <Buttons off={!!sending} onNext={() => send(false)} onEnough={() => send(true)} />
         </>
       ) : !begun && !settings?.memory ? (
@@ -218,7 +196,7 @@ export function TalkDialog({ onClose, onDone }: { onClose(): void; onDone(): voi
   );
 }
 
-function Buttons({ off, onNext, onEnough }: { off: boolean; onNext(): void; onEnough?(): void }) {
+export function Buttons({ off, onNext, onEnough }: { off: boolean; onNext(): void; onEnough?(): void }) {
   return (
     <div className="mt-6 flex flex-wrap gap-3">
       <Button disabled={off} onClick={onNext}>

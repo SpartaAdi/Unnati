@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
-import { box, comeBack, entries, openOnes, plus, say, sheet, tap, title } from "./box";
+import { box, comeBack, entries, look, openOnes, plus, row, say, sheet, tap, title } from "./box";
 import { allow, answered, gemini, plan, region, type Supabase, wrote } from "./coach";
 import { expect, started, test } from "./test";
 
@@ -175,8 +175,9 @@ test("the plan has one for each pattern, and Growth shows what helps", async ({ 
   await expect(plans.nth(0)).toContainText("Talk to someone I trust, 15 minutes. Tell your wife once.");
   // A plan from before there were activities.
   await expect(plans.nth(1)).not.toContainText("To feel better");
-  await expect(region(page, "What helps me")).toContainText("Do something I enjoy");
-  await expect(region(page, "What helps me")).toContainText("Lighter 2 of 3 times");
+  await expect(row(page, "What helps me")).toContainText("Do something I enjoy");
+  const helps = await look(page, "What helps me");
+  await expect(helps).toContainText("Lighter 2 of 3 times");
   expect(await fits(page)).toBe(true);
   // His plan goes first when it happens.
   await page.goto("/today");
@@ -201,13 +202,17 @@ test("a plan reads three answers of 15,000 characters, and comes with something 
   await open(page, "11:00", "/growth");
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Set up my 30 days" }).click();
+  await tap(page, "Later");
+  await tap(page, "Next");
+  await expect(title(page)).toHaveText("Where you stand");
   await tap(page, "Next");
   await expect(title(page)).toHaveText("Your 30 days");
-  const { known } = asked.find((a) => a.kind === "plan") as unknown as { known: { told: { answer: string }[] } };
+  const { known } = asked.find((a) => a.kind === "month") as unknown as { known: { told: { answer: string }[] } };
   expect(known.told.map((t) => t.answer.length > 14_000)).toEqual([true, true, true]);
-  await expect(sheet(page)).toContainText("Prepare the talk, 10 minutes. Write the one line you kept in today");
-  await tap(page, "Another one");
-  await expect(sheet(page)).toContainText("Write it out, 10 minutes.");
+  const speaking = sheet(page).getByRole("group", { name: "Speaking up" });
+  await expect(speaking).toContainText("Prepare the talk, 10 minutes. Write the one line you kept in today");
+  await speaking.getByRole("button", { name: "Another one" }).click();
+  await expect(speaking).toContainText("Write it out, 10 minutes.");
   expect(await fits(page)).toBe(true);
   await tap(page, "Start my 30 days");
   await expect
@@ -281,8 +286,8 @@ test("one that is for the day leaves no text behind on the next", async ({ page,
   await region(page, "For today").getByRole("button", { name: "Do it now" }).click();
   await expect(proof).toHaveValue("Half a thought");
   await page.keyboard.press("Escape");
-  // His answer to the week is named by its Sunday, and waits longer than a day.
-  const week = "unnati:draft:week:2026-12-20";
+  // An answer in the look back on his week is named by its Sunday, and waits longer than a day.
+  const week = "unnati:draft:sunday:2026-12-20:How was your week?";
   await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ text: "Half an answer", from: "" })), week);
   await page.clock.setFixedTime(at("09:00", "2026-12-24"));
   await page.reload();

@@ -1,22 +1,25 @@
 import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
-import { region, wrote } from "./coach";
+import { look, row } from "./box";
+import { wrote } from "./coach";
 import { expect, started, test } from "./test";
 
 const NOW = new Date("2026-12-24T14:20:00+05:30"); // a Thursday
 
-const changing = (page: Page) => region(page, "How I'm changing");
-async function open(page: Page) {
+const NAME = "How I'm changing";
+const changing = (page: Page) => page.getByRole("dialog", { name: NAME });
+async function open(page: Page, there = true) {
   await page.clock.install({ time: NOW });
   await page.goto("/growth");
   await started(page);
+  if (there) await look(page, NAME);
 }
 
 test("is not there before he has written on two days", async ({ page, supabase }) => {
   await wrote(supabase, { day: "2026-12-24", time: "11:00", note: "They cut me off", pattern: "unheard" });
-  await open(page);
-  await expect(region(page, "What keeps coming up")).toBeVisible();
-  await expect(changing(page)).toHaveCount(0);
+  await open(page, false);
+  await expect(row(page, "What keeps coming up")).toContainText("Not heard, once, at work");
+  await expect(row(page, NAME)).toHaveCount(0);
 });
 
 test("shows today, 14 days, what moves, and week by week", async ({ page, supabase }) => {

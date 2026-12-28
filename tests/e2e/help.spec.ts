@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
-import { entries, openOnes, plus, say, sheet, tap, title } from "./box";
+import { entries, look, openOnes, plus, say, sheet, tap, title } from "./box";
 import { startEvening } from "./coach";
 import { expect, started, test } from "./test";
 
@@ -32,9 +32,9 @@ const BOXES: { name: string; time: string; tab?: string; open(page: Page): Promi
     },
   },
   {
-    name: "tomorrow's focus",
+    name: "tomorrow's one thing",
     time: "21:30",
-    label: "Your 1 focus",
+    label: "One thing to do",
     save: "Close the day",
     open: async (page) => {
       await startEvening(page);
@@ -58,7 +58,10 @@ const BOXES: { name: string; time: string; tab?: string; open(page: Page): Promi
     tab: "growth",
     label: "What did you do differently this time?",
     save: "Save",
-    open: (page) => region(page, "Wins").getByRole("button", { name: "Add" }).click(),
+    open: async (page) => {
+      await look(page, "Wins");
+      await tap(page, "Add");
+    },
   },
 ];
 
@@ -131,7 +134,8 @@ test("unsafe words added to an older entry pause today", async ({ page }) => {
   await later(page, "02:00", "2026-12-22"); // still Monday's evening
   await later(page, "11:00", "2026-12-22");
   await page.getByRole("link", { name: "Growth" }).filter({ visible: true }).click();
-  await page.getByRole("button", { name: /Monday 21 December/ }).click();
+  await look(page, "Past days");
+  await page.getByRole("button", { name: "Monday 21 December", exact: true }).click();
   await page.getByRole("list", { name: /Monday 21 December/ }).getByRole("button").first().click();
   await sheet(page).getByLabel("Your words").fill(UNSAFE);
   await tap(page, "Save");

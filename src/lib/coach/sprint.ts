@@ -1,6 +1,6 @@
 import { addDays, type LocalDate } from "../day";
 import type { ContentOf, Pillar } from "../records";
-import { ABILITIES, type Ability, IN_FOCUS, type Level, PATTERN_ABILITY } from "./abilities";
+import { ABILITIES, type Ability, abilityFor, IN_FOCUS, type Level, MOST_ABILITIES, PATTERN_ABILITY } from "./abilities";
 import { ACTIVITY_FITS } from "./activities";
 import type { MonthAbility, MonthAnswer } from "./asks";
 import type { Pattern } from "./playbook";
@@ -80,6 +80,15 @@ export function ownPlan({ scores, patterns, his = [], today }: { scores: Scores;
   return { pillar, result: PILLARS[pillar].result, abilities, goals: [], focus: full, small };
 }
 
+/** The AI's plan with every ability he has already, so none of them is lost on the way. New ones make room. */
+export function withHis(plan: MonthAnswer, his: Ability[]): MonthAnswer {
+  const there = plan.abilities.map((a) => a.ability);
+  const missing = his.filter((a) => !there.includes(a)).map((a) => ownAbility(a));
+  const spare = plan.abilities.filter((a) => !his.includes(a.ability));
+  const over = new Set(spare.slice(Math.max(0, MOST_ABILITIES - his.length)));
+  return { ...plan, abilities: [...plan.abilities.filter((a) => !over.has(a)), ...missing] };
+}
+
 /** One line for each ability in focus. The feeling and the belief stand at the same place in both lists. */
 export function startSprint(input: { plan: MonthAnswer; focus: Ability[]; goals: Trait[]; today: LocalDate; number: number }): Partial<ContentOf<"sprints">> {
   const { plan, focus, goals, today, number } = input;
@@ -97,12 +106,30 @@ export function startSprint(input: { plan: MonthAnswer; focus: Ability[]; goals:
     })),
     belief_shifts: mine.map((a) => ({ from: a.belief, to: a.instead })),
     goals,
+    // The first task and its small version. The days after it have their own.
+    daily_actions: plan.small ? [plan.focus, plan.small] : null,
     starts_on: today,
     ends_on: addDays(today, 29),
     status: "active",
   };
 }
 const TOP_WORDS = 4;
+/** One new line from a Sunday, in the place of the one for the same ability. Null when the plan has no room for it. */
+export function withChange(
+  sprint: Pick<Partial<ContentOf<"sprints">>, "feeling_shifts" | "belief_shifts">,
+  { ability, how }: { ability: Ability; how: string },
+): Pick<Partial<ContentOf<"sprints">>, "feeling_shifts" | "belief_shifts"> | null {
+  const lines = sprint.feeling_shifts ?? [];
+  const beliefs = sprint.belief_shifts ?? [];
+  const at = lines.findIndex((line) => abilityFor(line.from) === ability);
+  if (at >= 0) return { feeling_shifts: lines.with(at, { ...lines[at], how }), belief_shifts: beliefs };
+  if (lines.length >= IN_FOCUS) return null;
+  return {
+    feeling_shifts: [...lines, { from: ability, to: ABILITIES[ability].levels[TOP_WORDS], how, pattern: null }],
+    // The belief of a line stands at the same place in the other list.
+    belief_shifts: [...lines.map((_, i) => beliefs[i] ?? { from: "", to: "" }), ABILITIES[ability].belief],
+  };
+}
 export type FirstLevels = Partial<Record<Ability, Level>>;
 /** What he set stands from that day on. An ability he had, at the level it had, keeps its days. */
 export function withLevels(

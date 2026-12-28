@@ -250,7 +250,7 @@ export const MOST_AT_ONCE = 3;
 const MOST_LINES = PART_KEYS.reduce((n, part) => n + PARTS[part].most, 0);
 /** From one evening, and from a Sunday. */
 export const MOST_GROW = 3;
-const MOST_NEW = 5;
+export const MOST_NEW = 5;
 const MOST_CLOSED = 3;
 const MOST_PROOFS = 8;
 const MOST_TASKS = 7;
@@ -598,8 +598,10 @@ export function readAnswer<A extends Ask>(ask: A, value: unknown, sent: string):
   const proofsIn = (from: unknown): FoundProof[] => {
     const { lines, known: knew } = ask as AskOf<"evening">;
     const his = (knew.levels ?? []).map((l) => l.ability);
+    /** What is older has been looked at before, unless he has only just brought it in. */
+    const isNew = ({ when, fresh }: Line) => fresh || when.startsWith("today") || when.startsWith("yesterday") || (kind === "review" && parseInt(when) <= 7);
     const all = (Array.isArray(from) ? from.filter(isRow) : []).flatMap(({ n, ability, level }): FoundProof[] =>
-      isPlace(n, lines.length) && isAbility(ability) && his.includes(ability) && isLevel(level) ? [{ n: n as number, ability, level }] : [],
+      isPlace(n, lines.length) && isNew(lines[(n as number) - 1]) && isAbility(ability) && his.includes(ability) && isLevel(level) ? [{ n: n as number, ability, level }] : [],
     );
     return all.filter((p, i) => all.findIndex((q) => q.n === p.n && q.ability === p.ability) === i).slice(0, MOST_PROOFS);
   };

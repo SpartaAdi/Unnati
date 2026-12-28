@@ -6,6 +6,7 @@ import { Chips, Picks } from "@/components/ui/chips";
 import { LongText } from "@/components/ui/long-text";
 import { goToSide, SideButtons } from "@/components/ui/side-buttons";
 import { Tick } from "@/components/ui/tick";
+import { useReplies } from "@/features/coach/replies";
 import { GoodLines, ToughLines } from "@/features/coach/reply-lines";
 import type { Todo } from "@/lib/coach/activities";
 import {
@@ -27,7 +28,10 @@ import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { addDays, localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
 import { isMeeting, linkedTo } from "@/lib/situations";
+import { readDraft, writeDraft } from "@/lib/store/drafts";
 import { useNow } from "@/lib/use-now";
+import { AskBack } from "./ask-back";
+import { Heard, useHowItSounds } from "./how-it-sounds";
 import { AddFeeling, useFeelings } from "./feelings";
 import { PageDay } from "./journal-page";
 import { KEEP } from "./keep";
@@ -316,16 +320,47 @@ export function Plan({
   const [when, setWhen] = useState<When>("today");
   const play = pattern && PLAYBOOK[pattern];
   const ready = play ? (choice === "say" ? play.say : [play.action]) : [];
+  const sounds = useHowItSounds();
+  const draftKey = `${choice}:${situation.id}`;
+  const initialText = (situation.choice === choice && situation.words) || idea;
+  if (sounds.heard)
+    return (
+      <Heard sounds={sounds}>
+        {(answer) => (
+          <>
+            {answer?.calmer && (
+              <Button
+                onClick={() => {
+                  // His own words stay below the box, one tap away.
+                  writeDraft(draftKey, { text: answer.calmer!, from: initialText, older: readDraft(draftKey)?.text ?? initialText });
+                  sounds.clear();
+                }}
+              >
+                Use the calmer one
+              </Button>
+            )}
+            <Button variant={answer?.calmer ? "quiet" : "primary"} onClick={sounds.clear}>
+              Back to my words
+            </Button>
+          </>
+        )}
+      </Heard>
+    );
   return (
     <>
       <Proof pattern={pattern} />
       <LongText
-        draftKey={`${choice}:${situation.id}`}
-        initialText={(situation.choice === choice && situation.words) || idea}
+        draftKey={draftKey}
+        initialText={initialText}
         label={choice === "say" ? "Your words" : "Your one thing"}
         suggestions={ready}
-        buttons={({ submit, empty, tooLong }) => (
+        buttons={({ submit, look, empty, tooLong }) => (
           <div className="flex flex-col items-start gap-6">
+            {choice === "say" && (
+              <button type="button" disabled={empty || tooLong} onClick={() => look(sounds.look)} className={`-my-2 disabled:opacity-40 ${aside}`}>
+                How does it sound?
+              </button>
+            )}
             <Chips<When> label="When?" options={WHEN} value={when} onPick={setWhen} />
             <Button
               disabled={empty || tooLong}
@@ -530,6 +565,7 @@ export function Entry({
   onClose(): void;
 }) {
   const { save, keepHere, falseAlarm, forget } = useCoach();
+  const replies = useReplies();
   const { remove } = useStore();
   const tough = toughReply(check);
   const good = goodReply(check);
@@ -566,6 +602,9 @@ export function Entry({
           {tough && <ToughLines reply={tough} short={noTodo} />}
           {good && <GoodLines reply={good} />}
         </div>
+      )}
+      {check && (tough || good || check.review?.back) && (
+        <AskBack check={check} ask={(tough ?? good)?.ask} onAnswered={(entry) => (tough ?? good)?.ask && replies.start(entry)} />
       )}
       {check && isPage(check) && !check.is_private && <PageDay check={check} onMoved={onClose} />}
       {check?.is_private && (

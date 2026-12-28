@@ -1,7 +1,9 @@
 /** A setup left halfway, on this device only. It is gone once the plan is made, or when the day ends. */
-import type { PlanAnswer } from "../coach/asks";
+import type { Ability } from "../coach/abilities";
+import type { MonthAnswer } from "../coach/asks";
 import type { Pattern } from "../coach/playbook";
-import type { Scores } from "../coach/sprint";
+import type { FirstLevels, Scores } from "../coach/sprint";
+import type { Trait } from "../coach/traits";
 import type { LocalDate } from "../day";
 import { clearDraft, draftNames } from "./drafts";
 
@@ -10,13 +12,18 @@ const KEY = "unnati:setup";
 const BOXES = "setup:";
 
 export interface SetupProgress {
-  page: "areas" | "patterns" | "plan";
+  page: "areas" | "patterns" | "levels" | "plan";
   scores: Scores;
   /** The scores the sliders began with. If they are not his newest any more, he has scored since. */
   began: Scores;
   /** What he picked himself, when the plan was made without an AI. */
   patterns: Pattern[] | null;
-  plan: PlanAnswer | null;
+  /** Its abilities are the ones he keeps. */
+  plan: MonthAnswer | null;
+  /** Where he stands with each of them. One is missing until he has said so. */
+  levels: FirstLevels;
+  focus: Ability[];
+  goals: Trait[];
 }
 type Saved = SetupProgress & { day: LocalDate };
 
@@ -31,10 +38,10 @@ const load = (): Saved | null => {
 /** `day` ends at 4 am, like every evening. */
 export function readSetup(day: LocalDate): SetupProgress | null {
   const saved = load();
-  // Before the talk came, a setup had numbered pages and three questions of its own.
-  if (saved?.day !== day || typeof saved.page !== "string") return null;
-  const { page, scores, began, patterns, plan } = saved;
-  return { page, scores, began, patterns, plan };
+  // One from before 28 December 2026 knows no levels.
+  if (saved?.day !== day || !saved.levels || !saved.focus) return null;
+  const { page, scores, began, patterns, plan, levels, focus, goals } = saved;
+  return { page, scores, began, patterns, plan, levels, focus, goals };
 }
 
 export function writeSetup(day: LocalDate, progress: SetupProgress): void {

@@ -22,7 +22,7 @@ export function taskFor(input: {
   saved: Pick<Card, "focus"> | undefined;
   /** The AI's advice for this day. */
   coach: { focus?: string | null; small?: string | null } | null | undefined;
-  sprint: Parameters<typeof focusOf>[0];
+  sprint: (NonNullable<Parameters<typeof focusOf>[0]> & Partial<Pick<RecordOf<"sprints">, "daily_actions">>) | null;
   /** What came up most. */
   pattern: Pattern | null;
   date: LocalDate;
@@ -32,7 +32,10 @@ export function taskFor(input: {
   const { saved, coach, sprint, pattern, date, care } = input;
   const his = saved?.focus?.trim();
   const theirs = coach?.focus?.trim();
-  if (his && his !== theirs) return { full: his, small: OWN.find((t) => t.full === his)?.small ?? JUST_BEGIN };
+  if (his && his !== theirs) {
+    const [first, small] = sprint?.daily_actions ?? [];
+    return { full: his, small: (first === his && small) || OWN.find((t) => t.full === his)?.small || JUST_BEGIN };
+  }
   if (theirs) return { full: theirs, small: coach?.small?.trim() || JUST_BEGIN };
   const focus = focusOf(sprint);
   const from = care ? [care] : focus.length ? focus : [pattern ? PATTERN_ABILITY[pattern] : "speak_up"];

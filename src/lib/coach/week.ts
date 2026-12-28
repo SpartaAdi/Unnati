@@ -9,9 +9,6 @@ type Check = RecordOf<"mood_checks">;
 type Evening = Pick<RecordOf<"evenings">, "local_date">;
 type Profile = RecordOf<"profiles">;
 
-/** With fewer there is nothing to look back on. */
-const LEAST = 3;
-
 /** The newest Sunday that is over, or that he has closed. */
 export function lastSunday(now: Date, timeZone: string, evenings: Evening[]): LocalDate {
   const day = eveningDate(now, timeZone);
@@ -25,11 +22,6 @@ export const weekOf = (sunday: LocalDate, checks: Check[]): Check[] => {
   const before = addDays(sunday, -7);
   return checks.filter((c) => c.local_date > before && c.local_date <= sunday && !c.is_private && !!c.note?.trim());
 };
-
-export function weekToShow(now: Date, timeZone: string, checks: Check[], evenings: Evening[]): LocalDate | null {
-  const sunday = lastSunday(now, timeZone, evenings);
-  return weekOf(sunday, checks).length >= LEAST ? sunday : null;
-}
 
 /** A weekly review has no scores and no patterns, so the last row alone says little. */
 export function newest<K extends "pillar_scores" | "patterns">(profiles: Profile[], field: K): ContentOf<"profiles">[K] {

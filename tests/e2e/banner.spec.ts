@@ -15,9 +15,9 @@ interface WorkerScope {
   opened?: string;
 }
 
-const CHECK = reminderMessage(0, null, "How is it going so far?");
-const LATER = reminderMessage(1, null, "How have you been since 10:05 am today?");
-const EVENING = reminderMessage(3, null, "");
+const CHECK = reminderMessage(0, "How is it going so far?");
+const LATER = reminderMessage(1, "How have you been since 10:05 am today?");
+const EVENING = reminderMessage(3, "");
 
 /** Plays the part of Apple or Google, and of his finger. */
 async function phone(page: Page, context: BrowserContext, path = "/today") {

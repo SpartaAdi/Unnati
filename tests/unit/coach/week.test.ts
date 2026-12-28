@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { betterTime, lastSunday, newest, weekToShow } from "@/lib/coach/week";
+import { betterTime, lastSunday, newest } from "@/lib/coach/week";
 import { DEFAULT_TIMES, type Times } from "@/lib/reminders/slots";
 import { check } from "./make";
 
@@ -9,7 +9,6 @@ const at = (time: string, day = "2026-12-20") => new Date(`${day}T${time}:00+05:
 const closed = [{ local_date: "2026-12-20" }] as never[];
 const wrote = (day: string, time = "12:00", fields = {}) =>
   check({ local_date: day, created_at: at(time, day).toISOString(), note: "They cut me off", ...fields });
-const three = [wrote("2026-12-14"), wrote("2026-12-17"), wrote("2026-12-20")];
 
 describe("the Sunday a review is about", () => {
   it("is this one once he closed it, or once it is over", () => {
@@ -18,16 +17,6 @@ describe("the Sunday a review is about", () => {
     expect(lastSunday(at("01:00", "2026-12-21"), ZONE, [])).toBe("2026-12-13"); // Sunday is not over before 4 am
     expect(lastSunday(at("08:00", "2026-12-21"), ZONE, [])).toBe("2026-12-20");
     expect(lastSunday(at("20:00", "2026-12-26"), ZONE, [])).toBe("2026-12-20");
-  });
-  it("needs three written entries from Monday to Sunday", () => {
-    expect(weekToShow(at("21:30"), ZONE, three, closed)).toBe("2026-12-20");
-    expect(weekToShow(at("08:00", "2026-12-21"), ZONE, three, [])).toBe("2026-12-20");
-    expect(weekToShow(at("20:00", "2026-12-26"), ZONE, three, [])).toBe("2026-12-20");
-    expect(weekToShow(at("21:00"), ZONE, three, [])).toBeNull();
-    const few = [three.slice(1), [...three.slice(1), wrote("2026-12-13")], [...three.slice(1), wrote("2026-12-21")]];
-    const empty = [...three.slice(1), wrote("2026-12-15", "12:00", { note: null })];
-    const his = [...three.slice(1), wrote("2026-12-15", "12:00", { is_private: true })];
-    for (const checks of [...few, empty, his]) expect(weekToShow(at("22:00", "2026-12-21"), ZONE, checks, [])).toBeNull();
   });
 });
 

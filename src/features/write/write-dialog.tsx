@@ -217,16 +217,30 @@ export function WriteDialog({ start, onClose }: { start: Start | null; onClose()
         };
       case "reply": {
         const here = toughReply(check);
-        const giveUp = () => setView(own(id, view.maybe));
-        if (!here)
+        const again = !!here?.ask && !!check.review?.back && replies.waiting(id) && view.until > 0;
+        // The first reply is still there when he doesn't wait for the second.
+        const giveUp = () => setView(here ? { ...view, until: 0 } : own(id, view.maybe));
+        if (!here || again)
           return {
             title: "One moment",
-            body: <Moment waiting={replies.waiting(id)} until={view.until} onGiveUp={giveUp} />,
+            body: (
+              <Moment waiting={replies.waiting(id)} until={view.until} onGiveUp={giveUp}>
+                {again ? "Saved. Reading it once more, with your answer." : undefined}
+              </Moment>
+            ),
           };
         return {
           title: check.emotion ?? here.feeling,
           body: (
-            <ReplyPage check={check} reply={here} onChoose={(c) => choose(c, check)} onDo={onDo} onMissed={giveUp} onClose={onClose} />
+            <ReplyPage
+              check={check}
+              reply={here}
+              onChoose={(c) => choose(c, check)}
+              onDo={onDo}
+              onAnswered={(entry) => here.ask && replies.start(entry) && setView({ ...view, until: Date.now() + WAIT_MS })}
+              onMissed={() => setView(own(id, view.maybe))}
+              onClose={onClose}
+            />
           ),
         };
       }

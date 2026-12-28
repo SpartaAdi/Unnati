@@ -2,10 +2,10 @@
 
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useAi } from "@/features/coach/coach-provider";
-import { freshFor, useAskCard } from "@/features/coach/use-ask-card";
+import { useAskCard } from "@/features/coach/use-ask-card";
 import { useMaterial } from "@/features/coach/use-ask-days";
 import { atMost } from "@/lib/at-most";
-import { eveningRead } from "@/lib/coach/material";
+import { eveningRead, freshFor } from "@/lib/coach/material";
 import { mayAskCard, noteCard } from "@/lib/coach/meter";
 import { useRecords, useSession } from "@/lib/data-provider";
 import { addDays, type LocalDate } from "@/lib/day";

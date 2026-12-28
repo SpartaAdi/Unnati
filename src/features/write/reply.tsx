@@ -10,6 +10,7 @@ import { choiceOrder } from "@/lib/coach/tally";
 import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { addDays, localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
+import { AskBack } from "./ask-back";
 import { TodoCard, useTodos } from "./todo-card";
 import { useCoach } from "./use-coach";
 import { aside, Correct, Leave, Ways } from "./views";
@@ -51,6 +52,7 @@ export function ReplyPage({
   reply,
   onChoose,
   onDo,
+  onAnswered,
   onMissed,
   onClose,
 }: {
@@ -58,6 +60,8 @@ export function ReplyPage({
   reply: ToughReply;
   onChoose(choice: Choice): void;
   onDo(todo: Todo): void;
+  /** The reply is made once more. */
+  onAnswered(entry: Check): void;
   onMissed(): void;
   onClose(): void;
 }) {
@@ -79,6 +83,7 @@ export function ReplyPage({
         </div>
       )}
       <ToughLines reply={reply} short />
+      <AskBack check={check} ask={reply.ask} onAnswered={onAnswered} />
       <Ways order={order} onChoose={onChoose} />
       <TodoCard todos={todos} onStart={onDo} />
       <Leave check={check} onClose={onClose}>

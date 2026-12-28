@@ -43,11 +43,17 @@ export function Dialog({
     if ((!open || helping) && dialog?.open) dialog.close();
   }, [open, helping, reading]);
 
+  // The next page of the same dialog. After a tap at the end of a long one he would land in the middle.
+  useEffect(() => {
+    ref.current?.scrollTo(0, 0);
+  }, [title]);
+
   return (
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={onClose}
+      // React also calls this for a dialog that closes inside this one.
+      onClose={(event) => event.target === event.currentTarget && onClose()}
       className={`${page ? PAGE : CARD} overflow-y-auto overscroll-contain bg-ground text-ink backdrop:bg-[#0B2130]/55 lg:my-auto lg:max-w-xl lg:p-8`}
     >
       <div className="flex items-start justify-between gap-4">

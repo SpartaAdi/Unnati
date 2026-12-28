@@ -53,6 +53,46 @@ test("a tough entry gets a reply about what really happened", async ({ page, con
   await expect(sheet(page)).toContainText("Rahul spoke while you were speaking, twice.");
 });
 
+test("one question back: what he answers belongs to the entry, and the reply is made once more with it", async ({ page, context, supabase }) => {
+  const question = (ANSWERS.tough as { ask: string }).ask;
+  const asked = await gemini(context, (body, count) => (count > 1 && body.kind === "tough" ? { json: { ...ANSWERS.tough, under: "You wanted him to see the numbers.", ask: "And what else?" } } : {}));
+  await start(page);
+  await say(page, CUT);
+  const back = sheet(page).getByRole("region", { name: "A question back" });
+  await expect(back).toContainText(question);
+  await back.getByRole("button", { name: "Answer" }).click();
+  await back.getByRole("button", { name: "Not now" }).click();
+  await back.getByRole("button", { name: "Answer" }).click();
+  await back.getByLabel(question).fill("That the numbers were wrong.");
+  await back.getByRole("button", { name: "Save" }).click();
+  await expect(sheet(page)).toContainText("You wanted him to see the numbers.");
+  // Never a second one: his question and his answer stay.
+  await expect(back).toContainText(question);
+  await expect(back).toContainText("That the numbers were wrong.");
+  await expect(sheet(page)).not.toContainText("And what else?");
+  expect(asked.filter((a) => a.kind === "tough")).toHaveLength(2);
+  expect(JSON.stringify(asked[1])).toContain("That the numbers were wrong.");
+  await expect
+    .poll(() => supabase.db.as(ANNA).query("select review->'back' b, note from mood_checks"))
+    .toEqual([{ b: { question, answer: "That the numbers were wrong." }, note: CUT }]);
+  // It is on the page of the entry too, and can be changed there.
+  await page.keyboard.press("Escape");
+  await entries(page).first().getByRole("button").first().click();
+  await expect(back.getByRole("button", { name: "Change" })).toBeVisible();
+});
+
+test("unsafe words in the answer to a question back open help", async ({ page, context, supabase }) => {
+  await gemini(context);
+  await start(page);
+  await say(page, CUT);
+  const back = sheet(page).getByRole("region", { name: "A question back" });
+  await back.getByRole("button", { name: "Answer" }).click();
+  await back.getByRole("textbox").fill("I want to end my life");
+  await back.getByRole("button", { name: "Save" }).click();
+  await expect(title(page)).toHaveText(HELP);
+  expect(JSON.stringify(await supabase.db.as(ANNA).query("select review from mood_checks where not coalesce(is_private, false)"))).not.toContain("end my life");
+});
+
 test("he never has to wait", async ({ page, context }) => {
   await gemini(context, () => ({ after: never }));
   await start(page);
@@ -247,7 +287,7 @@ test("kept or deleted later, an entry takes along what was made from it, and nev
   const coach = JSON.stringify(ANSWERS.evening).slice(0, -1).replaceAll("'", "''");
   const card = (day: string, note: string) =>
     db.query(
-      `insert into daily_cards (id, local_date, focus, coach, practice) select gen_random_uuid(), '${day}', 'His own', ('${coach}, "read": ["' || id || '"]}')::jsonb, 'breaths' from mood_checks where note like '${note}%'`,
+      `insert into daily_cards (id, local_date, focus, coach) select gen_random_uuid(), '${day}', 'His own', ('${coach}, "read": ["' || id || '"]}')::jsonb from mood_checks where note like '${note}%'`,
     );
   await card("2026-12-20", "Vikram");
   await card("2026-12-19", "Neha");
@@ -256,18 +296,18 @@ test("kept or deleted later, an entry takes along what was made from it, and nev
   await entries(page).last().getByRole("button").first().click();
   await sheet(page).getByLabel("Keep this one here").click();
   await expect(sheet(page).getByLabel("Keep this one here")).toBeChecked();
-  const cards = () => db.query("select focus, coach is null gone, practice from daily_cards order by local_date");
+  const cards = () => db.query("select focus, coach is null gone from daily_cards order by local_date");
   await expect.poll(cards).toEqual([
-    { focus: "His own", gone: false, practice: "breaths" },
-    { focus: "His own", gone: true, practice: null },
+    { focus: "His own", gone: false },
+    { focus: "His own", gone: true },
   ]);
   await page.keyboard.press("Escape");
   await entries(page).first().getByRole("button").first().click();
   await tap(page, "Delete");
   await tap(page, "Delete");
   await expect.poll(cards).toEqual([
-    { focus: "His own", gone: true, practice: null },
-    { focus: "His own", gone: true, practice: null },
+    { focus: "His own", gone: true },
+    { focus: "His own", gone: true },
   ]);
 });
 

@@ -7,10 +7,12 @@ import { aside } from "@/features/write/views";
 import { linesOf, newOnes, PART_KEYS } from "@/lib/coach/facts";
 import { talkNow } from "@/lib/coach/talk";
 import { useRecords } from "@/lib/data-provider";
+import type { LocalDate } from "@/lib/day";
+import { Personality } from "./personality";
 import { Section } from "./section";
 
 /** Who he is, in three sentences, and the way to the rest. Before that, the way to the first talk. */
-export function MyProfile() {
+export function MyProfile({ today }: { today: LocalDate }) {
   const facts = useRecords("facts");
   const talk = talkNow(useRecords("talk"), useRecords("app_settings")[0]);
   const { paused } = useAi();
@@ -32,6 +34,7 @@ export function MyProfile() {
             {talk.over ? "Write my profile" : word}
           </Button>
         )}
+        <Personality today={today} asks={talk.over} />
       </Section>
     );
   return (
@@ -56,6 +59,7 @@ export function MyProfile() {
           </button>
         )}
       </div>
+      <Personality today={today} asks />
     </Section>
   );
 }

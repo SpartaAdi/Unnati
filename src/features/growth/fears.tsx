@@ -11,7 +11,6 @@ import { useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { dateLabel, localDate } from "@/lib/day";
 import type { RecordOf } from "@/lib/records";
 import { isMeeting, linkedTo } from "@/lib/situations";
-import { Section } from "./section";
 
 type Situation = RecordOf<"situations">;
 const FEW = 3;
@@ -24,18 +23,18 @@ function useAnswered() {
   return (s: Situation) => `${dateLabel(localDate(new Date(s.closed_at!), timeZone))}. As feared: ${CAME[s.came_true!]}`;
 }
 
-/** Every fear next to what happened. Nothing before the first answer, and nothing on a day with a private entry. */
+/** Every fear next to what happened. Nothing on a day with a private entry. */
 export function Fears() {
   const all = useProofs();
   const { paused } = useAi();
   const answered = useAnswered();
   const [more, setMore] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
-  if (paused || !all.length) return null;
+  if (paused || !all.length) return <p className="text-muted">Nothing here today.</p>;
   const one = all.find((s) => s.id === openId);
   const close = () => setOpenId(null);
   return (
-    <Section title={TITLE}>
+    <>
       <p className="text-muted">{proofLine(all)}</p>
       <ul>
         {all.slice(0, more ? undefined : FEW).map((s) => (
@@ -56,7 +55,7 @@ export function Fears() {
       <Dialog page open={!!one} onClose={close} title={TITLE}>
         {one && <One key={one.id} of={one} onDone={close} />}
       </Dialog>
-    </Section>
+    </>
   );
 }
 

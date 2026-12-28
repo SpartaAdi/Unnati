@@ -103,7 +103,7 @@ test("the end of the talk leads straight to it, and to his 30 days", async ({ pa
   await expect(title(page)).toHaveText("My profile");
   await expect(part(page, "In short")).toContainText("You teach maths and you sing.");
   await tap(page, "Make my 30 days");
-  await expect(title(page)).toHaveText("How is life now?");
+  await expect(title(page)).toHaveText("How do you see yourself?");
 });
 
 test("All of this is me, for one part at a time", async ({ page, context, supabase }) => {

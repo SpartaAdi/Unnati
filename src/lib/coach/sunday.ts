@@ -1,7 +1,7 @@
 /** The Sunday review: when it is there, which page is open, and what is asked without an AI. */
 import { addDays, eveningDate, type LocalDate, localDate, localMinutes, weekday } from "../day";
 import type { Pillar, RecordOf } from "../records";
-import { ABILITIES, type Ability } from "./abilities";
+import { ABILITIES, type Ability, type AbilityNow } from "./abilities";
 import { firstSentence, type Origin } from "./origin";
 import { soundsUnsafe } from "./safety";
 import { PILLAR_KEYS, PILLARS } from "./sprint";
@@ -69,6 +69,10 @@ export function isMonthly(rows: Talk[], days: LocalDate[], sunday: LocalDate): b
   const last = rows.filter((r) => r.question === SOMEONE && r.local_date < sunday).map((r) => r.local_date).sort().at(-1);
   return days.some((d) => d <= before) && (!last || last <= before);
 }
+
+/** Against the same abilities a week before. One he has just added went nowhere. */
+export const levelsUp = (now: AbilityNow[], before: AbilityNow[]): AbilityNow[] =>
+  now.filter((a) => before.some((b) => b.ability === a.ability && b.level < a.level));
 
 const WEEK_MS = 7 * 86_400_000;
 /** Another one each week. */

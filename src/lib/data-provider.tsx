@@ -220,7 +220,7 @@ export function usePutDay() {
   const userId = useContext(OpenContext)?.userId;
   const { put } = useStore();
   return useCallback(
-    async <T extends "daily_cards" | "evenings" | "profiles">(table: T, date: LocalDate, fields: Partial<RecordOf<T>>) => {
+    async <T extends "daily_cards" | "evenings" | "profiles" | "traits">(table: T, date: LocalDate, fields: Partial<RecordOf<T>>) => {
       if (!userId) throw new Error("Not signed in");
       return put(table, { ...fields, id: await dayId(userId, table, date), local_date: date } as Partial<RecordOf<T>>);
     },
@@ -232,7 +232,7 @@ export function usePutDay() {
 export function useFixedId() {
   const userId = useContext(OpenContext)?.userId;
   return useCallback(
-    async (table: "talk" | "facts", place: string) => {
+    async (table: "talk" | "facts" | "proofs", place: string) => {
       if (!userId) throw new Error("Not signed in");
       return dayId(userId, table, place);
     },

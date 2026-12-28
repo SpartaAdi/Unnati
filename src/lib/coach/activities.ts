@@ -5,7 +5,6 @@
 import { eveningDate, type LocalDate, localDate } from "../day";
 import type { RecordOf } from "../records";
 import { isPattern, type Pattern, patternOf } from "./playbook";
-import type { Practice } from "./practice-lines";
 import { bestFirst, chance } from "./tally";
 
 interface About {
@@ -169,20 +168,16 @@ export function todosFor(check: Check, his: His): Todo[] {
   return [said, ...all.filter((t) => t.activity !== said.activity)];
 }
 
-/** The same kind of thing twice on one page looks like a mistake. */
-const SAME: Partial<Record<Practice, Activity>> = { walk: "walk", quiet: "breathe", breaths: "breathe", fact_story: "write", thank: "thank" };
-
 export type Done = Row & { activity: Activity };
 export type TodoNow = { did: Done } | { todo: Todo; entry: string | null } | null;
 
 /** The one activity for a day: for its newest hard entry, else from the advice, else for what comes up most. */
-export function todoNow({ checks, coach, mostly, practice, date, ...his }: His & {
+export function todoNow({ checks, coach, mostly, date, ...his }: His & {
   checks: Check[];
   /** The AI's advice for the day. */
   coach: Partial<Todo> | null;
   /** What came up most, up to the evening before. */
   mostly: Pattern | null;
-  practice: Practice;
   date: LocalDate;
 }): TodoNow {
   const time = (row: { created_at: string }) => Date.parse(row.created_at);
@@ -192,14 +187,12 @@ export function todoNow({ checks, coach, mostly, practice, date, ...his }: His &
     .at(-1);
   const hard = checks.findLast((c) => c.local_date === date && mayHelp(c) && (!did || time(c) > time(did)));
   if (hard) {
-    const all = todosFor(hard, his);
-    return { todo: all[0].todo ? all[0] : other(all, practice), entry: hard.id };
+    return { todo: todosFor(hard, his)[0], entry: hard.id };
   }
   if (did) return { did };
   if (isActivity(coach?.activity)) return { todo: { activity: coach.activity, todo: coach.todo ?? null }, entry: null };
-  return mostly ? { todo: other(todosAbout(mostly, his), practice), entry: null } : null;
+  return mostly ? { todo: todosAbout(mostly, his)[0], entry: null } : null;
 }
-const other = (all: Todo[], practice: Practice) => all.find((t) => t.activity !== SAME[practice]) ?? all[0];
 
 /** An activity belongs to the day it was begun for, also after midnight. A box left open until morning is of the new day. */
 export const dayOf = (begun: LocalDate, now: Date, timeZone: string): LocalDate =>

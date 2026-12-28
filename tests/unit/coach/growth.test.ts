@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ABILITIES, PATTERN_ABILITY } from "@/lib/coach/abilities";
+import { type Ability, ABILITIES, PATTERN_ABILITY } from "@/lib/coach/abilities";
 import type { MonthAnswer } from "@/lib/coach/asks";
 import { carried, daySummary } from "@/lib/coach/tally";
-import { bandLine, firstPillar, ownPlan, startSprint, withLevels } from "@/lib/coach/sprint";
+import { bandLine, firstPillar, ownPlan, startSprint, withChange, withHis, withLevels } from "@/lib/coach/sprint";
 import { check, situation } from "./make";
 
 const TODAY = "2026-12-21";
@@ -76,6 +76,18 @@ describe("a plan for 30 days", () => {
     ]);
     expect(made.belief_shifts).toEqual([{ from: "", to: "" }, { from: "I don't count.", to: "My view helps." }]);
   });
+  it("remembers the first task with its small version", () => {
+    const start = (fields: Partial<MonthAnswer>) => startSprint({ plan: { ...plan, ...fields }, focus: ["calm"], goals: [], today: TODAY, number: 1 });
+    expect(start({ focus: "Call them", small: "Find the number" }).daily_actions).toEqual(["Call them", "Find the number"]);
+    expect(start({ focus: "Call them", small: null }).daily_actions).toBeNull();
+  });
+  it("never drops an ability he has, and holds six at most", () => {
+    const names = (his: Ability[], abilities = plan.abilities) => withHis({ ...plan, abilities }, his).abilities.map((a) => a.ability);
+    expect(names([])).toEqual(plan.abilities.map((a) => a.ability));
+    expect(names(["body"]).at(-1)).toBe("body");
+    const six = (["calm", "let_go", "keep_going", "both_sides", "speak_up", "share"] as const).map((ability) => ({ ...plan.abilities[0], ability }));
+    expect(names(["body", "share"], six)).toEqual(["calm", "let_go", "keep_going", "both_sides", "share", "body"]);
+  });
   it("takes the app's own words for one that is not in the plan", () => {
     const made = startSprint({ plan, focus: ["close"], goals: [], today: TODAY, number: 1 });
     expect(made.feeling_shifts).toMatchObject([{ from: "close", how: ABILITIES.close.how }]);
@@ -92,6 +104,23 @@ describe("a plan for 30 days", () => {
     // With nothing to go by there are two all the same, and what he has already stays.
     expect(ownPlan({ scores, patterns: [], today: TODAY }).abilities).toHaveLength(2);
     expect(ownPlan({ scores, patterns: [], his: ["body", "close"], today: TODAY }).abilities.map((a) => a.ability)).toEqual(["body", "close"]);
+  });
+  it("puts one new line of a Sunday into the plan, next to its belief", () => {
+    const running = startSprint({ plan, focus: ["calm", "speak_up"], goals: [], today: TODAY, number: 1 });
+    const changed = withChange(running, { ability: "speak_up", how: "If I'm cut off, I raise a hand." });
+    expect(changed!.feeling_shifts!.map((s) => s.how)).toEqual(["If it gets loud, I breathe out.", "If I'm cut off, I raise a hand."]);
+    expect(changed!.belief_shifts).toEqual(running.belief_shifts);
+    // A plan from before the levels has a pattern there.
+    const old = { feeling_shifts: [{ from: "held_back", to: "", how: "Old" }], belief_shifts: null };
+    expect(withChange(old, { ability: PATTERN_ABILITY.held_back, how: "New" })!.feeling_shifts).toEqual([{ from: "held_back", to: "", how: "New" }]);
+  });
+  it("offers no line for an ability he doesn't work on while both places are taken", () => {
+    const running = startSprint({ plan, focus: ["calm", "speak_up"], goals: [], today: TODAY, number: 1 });
+    expect(withChange(running, { ability: "close", how: "I call one friend." })).toBeNull();
+    const one = withChange(startSprint({ plan, focus: ["calm"], goals: [], today: TODAY, number: 1 }), { ability: "close", how: "I call one friend." });
+    expect(one!.feeling_shifts!.map((s) => s.from)).toEqual(["calm", "close"]);
+    expect(one!.belief_shifts).toHaveLength(2);
+    expect(one!.belief_shifts![1]).toEqual(ABILITIES.close.belief);
   });
   it("keeps the days of a level that he leaves as it is", () => {
     const had = { calm: { level: 2, since: "2026-11-01" }, close: { level: 1, since: "2026-11-01" } } as const;

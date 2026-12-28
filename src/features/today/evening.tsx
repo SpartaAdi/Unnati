@@ -12,22 +12,22 @@ import { Paused } from "@/features/help/help-provider";
 import { aside, Feel, Write } from "@/features/write/views";
 import type { EveningAnswer } from "@/lib/coach/asks";
 import type { Side } from "@/lib/coach/playbook";
-import { PRACTICES } from "@/lib/coach/practices";
 import { coachingPaused } from "@/lib/coach/safety";
 import { daySummary } from "@/lib/coach/tally";
 import { usePutDay, useRecords, useSettings, useStore } from "@/lib/data-provider";
 import { addDays, type LocalDate } from "@/lib/day";
 import { useHelp } from "@/lib/help-context";
 import { useNow } from "@/lib/use-now";
-import { PRESS } from "./for-today";
-import { useCard, useDidIt } from "./use-card";
+import { TaskSaid } from "./task-said";
+import { useCard } from "./use-card";
+import { useTask } from "./use-task";
 
 type Step =
   | { at: "day" }
   | { at: "feel"; side: Side }
   | { at: "good" }
-  /** The AI's focus, if it was here in time. Nothing moves on the page if it comes later. */
-  | { at: "tomorrow"; idea: string | null; remember: string | null };
+  /** The AI's idea for tomorrow, if it was here in time. Nothing moves on the page if it comes later. */
+  | { at: "tomorrow"; offered: string; remember: string | null };
 
 interface Asked {
   answer: EveningAnswer | null;
@@ -63,18 +63,17 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
   const putDay = usePutDay();
   const askCard = useAskCard();
   const next = addDays(date, 1);
-  const { ownRemember, ownFocus, practice, save } = useCard(next);
-  const today = useCard(date);
+  const { ownRemember, saved, task: tomorrows, save } = useCard(next);
   // Up here and not in the first step, so that it is saved also when he moves on quickly.
-  const [done, sayDone] = useDidIt(date);
+  const { task, said, say } = useTask(date);
   const as: As = { source: "evening", local_date: date };
 
   const [was, setWas] = useState(false);
   /** Decided when it opens. Nothing appears or goes while he is in it. */
-  const [asksPractice, setAsksPractice] = useState(false);
+  const [asksTask, setAsksTask] = useState(false);
   if (open !== was) {
     setWas(open);
-    if (open && now) setAsksPractice(!paused && done === null);
+    if (open && now) setAsksTask(!paused && said === null);
   }
 
   /** Asked once the day is written down, so that the answer is there by the last step. */
@@ -100,12 +99,13 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
   };
   const toTomorrow = () => {
     const answer = asked.current?.answer;
-    setStep({ at: "tomorrow", idea: answer?.focus ?? null, remember: answer?.remember ?? null });
+    // His own words from before come first.
+    setStep({ at: "tomorrow", offered: saved?.focus?.trim() || answer?.focus || tomorrows.full, remember: answer?.remember ?? null });
   };
 
-  async function closeDay(focus: string) {
-    // The practice too, because the reminders read it from the card.
-    await save({ focus, practice });
+  async function closeDay(focus: string, offered: string) {
+    // What he leaves as it is stays whose it is, and then a better idea can still come overnight.
+    if (focus !== offered) await save({ focus });
     await putDay("evenings", date, { is_private: false });
     finish();
   }
@@ -115,23 +115,8 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
       {step.at === "day" && (
         <>
           {summary && <p className="mb-6 text-muted">{summary}</p>}
-          {asksPractice && (
-            <div className="mb-8">
-              <p className="font-semibold">{PRACTICES[today.practice]}</p>
-              <div className="mt-3 flex flex-wrap gap-2.5">
-                {([true, false] as const).map((answer) => (
-                  <button
-                    key={String(answer)}
-                    type="button"
-                    aria-pressed={done === answer}
-                    onClick={() => sayDone(done === answer ? null : answer)}
-                    className={PRESS}
-                  >
-                    {answer ? "Did it" : "Not today"}
-                  </button>
-                ))}
-              </div>
-            </div>
+          {asksTask && (
+            <TaskSaid task={task} said={said} say={say} />
           )}
           <Write
             draftKey="evening"
@@ -170,14 +155,14 @@ export function EveningDialog({ open, date, onClose }: { open: boolean; date: Lo
           <p className="mb-6 break-words text-lg font-semibold">{step.remember ?? ownRemember}</p>
           <LongText
             draftKey="focus"
-            initialText={ownFocus}
-            label="Your 1 focus"
+            initialText={step.offered}
+            label="One thing to do"
+            hint="Keep it, or make it yours."
             max={300}
-            suggestions={step.idea ? [step.idea] : []}
             buttons={({ submit, empty, tooLong }) => (
               <Button
                 disabled={empty || tooLong}
-                onClick={() => submit(closeDay)}
+                onClick={() => submit((text) => closeDay(text, step.offered))}
               >
                 Close the day
               </Button>

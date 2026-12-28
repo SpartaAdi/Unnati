@@ -2,7 +2,8 @@ import type { Page } from "@playwright/test";
 import { expect } from "./test";
 
 export const WRITE = "Say it your way, or just tap how it feels.";
-export const sheet = (page: Page) => page.getByRole("dialog");
+/** The dialog in front. A page of Growth can open another one over it. */
+export const sheet = (page: Page) => page.getByRole("dialog").last();
 export const box = (page: Page) => sheet(page).getByLabel(WRITE);
 export const plus = (page: Page) => page.getByRole("button", { name: "Write", exact: true }).filter({ visible: true });
 export const title = (page: Page) => sheet(page).getByRole("heading", { level: 2 });
@@ -11,6 +12,14 @@ export const tap = (page: Page, name: string | RegExp) =>
 export const pick = (page: Page, name: string) => sheet(page).getByRole("radio", { name, exact: true }).click({ force: true });
 export const entries = (page: Page) => page.getByRole("list", { name: "Today so far" }).getByRole("listitem");
 export const openOnes = (page: Page) => page.getByRole("list", { name: "Still open" }).getByRole("listitem");
+
+/** Opens one of the pages behind Growth. */
+export async function look(page: Page, name: string) {
+  await page.getByRole("region", { name: "Look closer" }).getByRole("button", { name }).click();
+  await expect(title(page)).toHaveText(name);
+  return page.getByRole("dialog", { name });
+}
+export const row = (page: Page, name: string) => page.getByRole("region", { name: "Look closer" }).getByRole("button", { name });
 
 /** Opens the box, writes, and saves with how it felt. */
 export async function say(page: Page, text: string, felt: "Good" | "Tough" = "Tough") {

@@ -1,38 +1,25 @@
 "use client";
 
-import { useState } from "react";
-import { Bar } from "@/components/ui/bar";
-import { aside } from "@/features/write/views";
-import { drivers } from "@/lib/coach/drives";
 import { proofs } from "@/lib/coach/proof";
 import { sprintDay } from "@/lib/coach/sprint";
-import { lastSunday, weekToShow } from "@/lib/coach/week";
 import { useRecords, useSettings } from "@/lib/data-provider";
 import { localDate } from "@/lib/day";
-import { activeDays, DAY_NAMES, ENOUGH_DAYS, eq, fullWeeks, hardTimes, level, POINTS, points, week } from "@/lib/progress";
+import { activeDays, DAY_NAMES, fullWeeks, hardTimes, week } from "@/lib/progress";
 import { useEverything } from "@/lib/use-everything";
 import { useNow } from "@/lib/use-now";
 import { Setting } from "./setting";
 
-/** What he has done here. The days and full weeks only ever grow, so a break costs nothing. */
+/** The days he was here. They and the full weeks only ever grow, so a break costs nothing. */
 export function MyProgress() {
   const now = useNow();
   const { timeZone } = useSettings();
   const all = useEverything();
-  const [how, setHow] = useState(false);
   if (!now) return null;
   const today = localDate(now, timeZone);
-  const sum = points(all);
-  const { n, name, from, next } = level(sum);
   const days = activeDays(all);
-  const full = fullWeeks(days);
   return (
-    <Setting title="My progress">
-      <p className="text-2xl font-semibold leading-tight">{`Level ${n}: ${name}`}</p>
-      <Bar share={(sum - from) / (next - from)} className="mt-3" />
-      <p className="mt-2 text-muted tabular-nums">{`${sum.toLocaleString("en")} of ${next.toLocaleString("en")} points`}</p>
-
-      <ul aria-label="This week" className="mt-6 flex max-w-sm justify-between">
+    <Setting title="My days">
+      <ul aria-label="This week" className="flex max-w-sm justify-between">
         {week(days, today).map((there, i) => (
           <li key={DAY_NAMES[i]} className="flex flex-col items-center gap-1.5 text-[15px] text-muted">
             <span
@@ -51,24 +38,7 @@ export function MyProgress() {
         ))}
       </ul>
       <p className="mt-4">{`Days I showed up: ${days.length}`}</p>
-      <p>{`Full weeks, five days or more: ${full}`}</p>
-
-      <button type="button" aria-expanded={how} onClick={() => setHow(!how)} className={`mt-2 ${aside}`}>
-        How points work
-      </button>
-      {how && (
-        <>
-          <p className="mt-1 text-muted">Points are for noticing and doing. How you felt never matters.</p>
-          <dl className="mt-3 max-w-md">
-            {Object.values(POINTS).map(([what, worth]) => (
-              <div key={what} className="flex justify-between gap-4 border-b border-soft py-2 last:border-b-0">
-                <dt>{what}</dt>
-                <dd className="font-semibold tabular-nums">{worth}</dd>
-              </div>
-            ))}
-          </dl>
-        </>
-      )}
+      <p>{`Full weeks, five days or more: ${fullWeeks(days)}`}</p>
       <ComesNext />
     </Setting>
   );
@@ -78,18 +48,16 @@ export function MyProgress() {
 function ComesNext() {
   const now = useNow()!;
   const { timeZone } = useSettings();
-  const all = useEverything();
+  const checks = useRecords("mood_checks");
+  const situations = useRecords("situations");
   const sprints = useRecords("sprints");
-  const { mood_checks: checks, situations, evenings } = all;
+  const abilities = useRecords("app_settings")[0]?.abilities;
+  const looked = useRecords("profiles").some((p) => p.week?.done);
   const today = localDate(now, timeZone);
   const waiting = [
-    !weekToShow(now, timeZone, checks, evenings) && ["Your week", "Sunday evening, after three written entries"],
-    !eq(all, timeZone, now) && ["EQ score", `After ${ENOUGH_DAYS} days here`],
+    !Object.keys(abilities ?? {}).length && ["My levels", "When you make your 30 days"],
+    !looked && ["The look back on your week", "Every Sunday from 10 am, once you have been here for three days"],
     !hardTimes(checks, today, timeZone) && ["When it gets hard", "After five hard moments"],
-    !drivers({ checks, situations, timeZone }, lastSunday(now, timeZone, evenings)).length && [
-      "What drives me",
-      "After three hard moments of the same kind, on three days",
-    ],
     !proofs(situations, checks).length && ["What I feared, what happened", "After you said how one fear went"],
     !sprints.some((s) => s.starts_on && sprintDay(s.starts_on, today) > 30) && ["Then and now", "After the 30 days of your plan"],
   ].filter((one) => !!one);

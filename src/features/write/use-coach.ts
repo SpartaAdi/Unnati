@@ -74,24 +74,12 @@ export function useCoach() {
 
   /** The entry may no longer be shared, or is gone. So is everything that the AI made after reading it. */
   async function forget(id: string): Promise<void> {
-    for (const { id: card, coach, practice, practice_done } of all("daily_cards")) {
-      if (!coach?.read.includes(id)) continue;
-      await put("daily_cards", { id: card, coach: null, ...(practice === coach.practice && !practice_done && { practice: null }) });
-    }
-    for (const { id: profile, week, beliefs } of all("profiles")) {
-      const read = !!week?.read?.includes(id);
-      const quoted = beliefs?.some((d) => d.origin?.id === id);
-      if (!read && !quoted) continue;
-      const moved = week?.moved;
-      await put("profiles", {
-        id: profile,
-        ...(read && { week: { read: [], ...(moved !== undefined && { moved }) } }),
-        // What he confirmed or refused is his, and stays without the quote. Of what he took back, only that he did.
-        beliefs: (beliefs ?? [])
-          .filter((d) => !read || d.mine !== undefined)
-          .map((d) => (read && d.mine === null ? { ...d, trigger: null, thought: "", does: null, truer: "", origin: null } : d))
-          .map((d) => (d.origin?.id === id ? { ...d, origin: null } : d)),
-      });
+    for (const { id: card, coach } of all("daily_cards")) if (coach?.read.includes(id)) await put("daily_cards", { id: card, coach: null });
+    for (const { id: profile, week } of all("profiles")) {
+      if (!week?.read?.includes(id)) continue;
+      // What he did himself stays: that he looked back, and what he changed.
+      const { done, moved, used } = week;
+      await put("profiles", { id: profile, week: { read: [], ...(done && { done }), ...(used && { used }), ...(moved !== undefined && { moved }) } });
     }
   }
 
@@ -100,10 +88,6 @@ export function useCoach() {
     for (const s of about(id)) if (s.status === "open") await remove("situations", s.id);
     for (const a of all("activities")) if (a.mood_check_id === id) await remove("activities", a.id);
     await forget(id);
-    const today = localDate(new Date(), timeZone);
-    const card = all("daily_cards").find((c) => c.local_date === today);
-    // A reminder would otherwise go on asking about it.
-    if (card?.practice && !card.practice_done) await put("daily_cards", { id: card.id, practice: null });
   }
 
   async function store(note: string, side: Side, opened?: Check, as: As = {}, kept = false): Promise<Saved> {
@@ -189,6 +173,16 @@ export function useCoach() {
       if (!entry) return;
       await put("mood_checks", { id, review: { ...BLANK, ...entry.review, kept } });
       if (kept) await forget(id);
+    });
+
+  /** His answer to the one question that a reply asked back, or null to take it away. It belongs to the entry, and the reply is made once more. */
+  const answerBack = (id: string, back: Review["back"] | null): Promise<Check | null> =>
+    inTurn(async () => {
+      const entry = all("mood_checks").find((c) => c.id === id);
+      if (!entry) return null;
+      const review: Review = { ...BLANK, ...entry.review };
+      delete review.back;
+      return put("mood_checks", { id, review: back ? { ...review, back } : review });
     });
 
   /** A page that stands under the wrong day. */
@@ -283,5 +277,5 @@ export function useCoach() {
 
   const change = ({ id }: Pick<Check, "id">, next: Change): Promise<void> => inTurn(() => apply(id, next));
 
-  return { save, tap, change, keepOpen, understand, attach, keepHere, moveTo, falseAlarm, putAside, forget };
+  return { save, tap, change, keepOpen, understand, attach, keepHere, answerBack, moveTo, falseAlarm, putAside, forget };
 }

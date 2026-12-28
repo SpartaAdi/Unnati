@@ -3,7 +3,7 @@ import { addDays, eveningDate, type LocalDate, localDate, partOfDay } from "../d
 import type { Pillar, RecordOf } from "../records";
 import { isMeeting } from "../situations";
 import { levelsNow } from "./abilities";
-import type { AskOf, Feared, Kind, Known, Line, Told } from "./asks";
+import type { AskOf, EveningAnswer, Feared, Kind, Known, Line, Told } from "./asks";
 import { whatLifts } from "./activities";
 import { areas } from "./areas";
 import { digest, isFelt } from "./digest";
@@ -16,7 +16,7 @@ import { soundsUnsafe } from "./safety";
 import type { Scores } from "./sprint";
 import { areaOf } from "./sunday";
 import { told } from "./talk";
-import { staysHere, WINDOW } from "./tally";
+import { staysHere, usable, WINDOW } from "./tally";
 import { lastTasks } from "./task";
 import { rounds } from "./traits";
 
@@ -283,6 +283,14 @@ const evenings = (all: Material): Material => ({ ...all, checks: byEvening(all.c
 
 /** The entries that the advice for the day after `date` goes by. */
 export const eveningRead = (all: Material, date: LocalDate): string[] => lately(evenings(all), date, WINDOW).read;
+/** What the AI said for a day, if it still goes by everything written before that day. */
+export function freshFor(saved: Material, day: LocalDate): EveningAnswer | null {
+  const had = saved.cards.find((c) => c.local_date === day)?.coach;
+  if (!had?.remember || !usable(had, saved.checks)) return null;
+  // The same entries, whatever their order: a page from his journal can be moved to another day.
+  const [now, then] = [eveningRead(saved, addDays(day, -1)), had.read].map((ids) => ids.toSorted().join());
+  return now === then ? had : null;
+}
 
 export function eveningAsk(saved: Material, date: LocalDate): Made<"evening"> | null {
   const all = evenings(saved);

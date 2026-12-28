@@ -26,6 +26,12 @@ describe("the one task of a day", () => {
     expect(days.map((t) => t.full).sort()).toEqual([...theirs].sort());
     expect(own(date)).toEqual(own(date));
   });
+  it("keeps the small version that came with the first task of his plan", () => {
+    const plan = { ...sprint, daily_actions: ["Walk after lunch", "Walk to the corner"] };
+    const task = (focus: string) => taskFor({ saved: card(date, { focus }), coach: null, sprint: plan, pattern: null, date });
+    expect(task("Walk after lunch")).toEqual({ full: "Walk after lunch", small: "Walk to the corner" });
+    expect(task("Walk before lunch").small).toBe(JUST_BEGIN);
+  });
   it("without a plan it goes by what comes up most, and on the first day by speaking up", () => {
     const [full] = [taskFor({ saved: undefined, coach: null, sprint: null, pattern: "too_much", date }).full];
     expect(ABILITIES.body.tasks.map((t) => t[0])).toContain(full);

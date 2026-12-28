@@ -132,14 +132,20 @@ export function likeliest(texts: string[], read: (text: string) => string | null
 export const whereText = (times: number, place: Place | null) =>
   place ? `, ${times > 1 ? "mostly " : ""}at ${place}` : "";
 
-export type CardText = { [K in "feel" | "remember" | "watch_emotion" | "watch_how" | "focus"]: string };
-type Plan = Pick<ContentOf<"sprints">, "feeling_shifts">;
+export type CardText = { [K in "feel" | "remember" | "watch_emotion" | "watch_how"]: string };
+type Plan = Pick<ContentOf<"sprints">, "feeling_shifts"> & Partial<Pick<ContentOf<"sprints">, "belief_shifts">>;
 
 const short = (text: string) => ([...text].length > 140 ? `${[...text].slice(0, 140).join("").trimEnd()}…` : text);
 
 /** What he wrote for this pattern in his 30-day plan, or the playbook's words. */
 export const planFor = (pattern: Pattern, sprint: Plan | null): string =>
   sprint?.feeling_shifts?.find((s) => patternOf(s) === pattern)?.how?.trim() || nextTime(pattern);
+
+/** The truer thought next to that line of his plan. The two stand at the same place in both lists. */
+const truerFor = (pattern: Pattern, sprint: Plan | null): string | undefined => {
+  const at = sprint?.feeling_shifts?.findIndex((s) => patternOf(s) === pattern) ?? -1;
+  return sprint?.belief_shifts?.[at]?.to.trim() || undefined;
+};
 
 /** What came up most lately, else the first thing in his plan. `today` is the last day that counts. */
 export const mostly = (checks: Check[], sprint: Plan | null, today: LocalDate): Pattern | null =>
@@ -154,8 +160,6 @@ export function tomorrow(input: {
   wins: RecordOf<"wins">[];
   goodThings: RecordOf<"good_things">[];
   sprint: Plan | null;
-  /** The thoughts he confirmed, with a truer one for each. */
-  mine?: { pattern: Pattern; truer: string }[];
   today: LocalDate;
 }): CardText {
   const { situations, sprint, today } = input;
@@ -174,13 +178,12 @@ export function tomorrow(input: {
     return w.note && pattern && (linked.get(from) ?? about.get(from)) === pattern && !soundsUnsafe(w.note);
   });
   const play = pattern && PLAYBOOK[pattern];
-  const truer = input.mine?.find((d) => d.pattern === pattern)?.truer ?? play?.belief.to;
+  const truer = (pattern && truerFor(pattern, sprint)) ?? play?.belief.to;
   return {
     feel: play ? play.shift.to : "Calm",
     remember: short(same?.note ?? recent ?? truer ?? "One calm sentence is enough."),
     watch_emotion: play ? play.shift.from : "Tense",
     watch_how: play || stepTries(checks).length ? STEPS[stepOrder(checks)[0]].how : "Drop your shoulders and breathe out slowly, twice.",
-    focus: pattern ? planFor(pattern, sprint) : "If something bothers me, I say one calm sentence the same day.",
   };
 }
 

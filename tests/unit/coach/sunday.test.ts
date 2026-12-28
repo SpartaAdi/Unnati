@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { areaOf, CHANGE, hasBegun, isMonthly, OPEN, ownQuestions, reviewOn, SOMEONE, sundayNow } from "@/lib/coach/sunday";
+import type { AbilityNow } from "@/lib/coach/abilities";
+import { areaOf, CHANGE, hasBegun, isMonthly, levelsUp, OPEN, ownQuestions, reviewOn, SOMEONE, sundayNow } from "@/lib/coach/sunday";
 import type { RecordOf } from "@/lib/records";
 import { check } from "./make";
 
@@ -61,6 +62,13 @@ describe("once a month", () => {
     expect(new Set(weeks).size).toBe(4);
     expect(areaOf("2027-01-31")).toBe(weeks[0]);
   });
+});
+
+it("names the levels that went up this week, and only those", () => {
+  const now = (ability: string, level: number) => ({ ability, level }) as AbilityNow;
+  const before = [now("calm", 2), now("close", 3)];
+  expect(levelsUp([now("calm", 3), now("close", 3), now("body", 4)], before)).toEqual([now("calm", 3)]);
+  expect(levelsUp([now("calm", 1)], before)).toEqual([]);
 });
 
 describe("without an AI", () => {

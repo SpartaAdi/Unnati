@@ -7,6 +7,8 @@ import type { Reading } from "./read";
 
 type Check = RecordOf<"mood_checks">;
 type Review = NonNullable<Check["review"]>;
+/** What he answered to a question is his, so it stays with the entry whatever becomes of the reply. */
+const saidBack = ({ review }: Check): Pick<Review, "back"> => (review?.back ? { back: review.back } : {});
 export const BLANK: Review = { pattern: null, place: null, strength: 1, step: null, lighter: null };
 
 /** The reply to a hard moment, unless he said that it missed. */
@@ -37,9 +39,11 @@ export function withReply(
   },
 ): Partial<Check> | null {
   if (!entry || entry.note !== note || !reads || !maySend(entry)) return null;
-  if ("danger" in answer) return { is_private: true, emotion: null, review: { ...BLANK, danger: "yes" } };
+  if ("danger" in answer) return { is_private: true, emotion: null, review: { ...BLANK, ...saidBack(entry), danger: "yes" } };
   const was: Review = { ...BLANK, ...entry.review };
-  if (dangerOnly || was.reply || entry.side !== ("way" in answer ? "tough" : "good")) return null;
+  // His answer to the question in the first reply asks for a second. That one has no question, so it is the last.
+  const again = !!was.back && !!was.reply?.ask;
+  if (dangerOnly || (was.reply && !again) || entry.side !== ("way" in answer ? "tough" : "good")) return null;
   if (!("way" in answer)) return { emotion: entry.emotion, review: { ...was, reply: answer } };
   const his = entry.emotion !== null && entry.emotion !== guess;
   return {
@@ -55,7 +59,7 @@ export const withoutDanger = (
 ): Partial<Check> => ({
   is_private: false,
   emotion: entry.emotion ?? seen.feeling,
-  review: { ...BLANK, pattern: seen.pattern, place: seen.place, strength: seen.strength, danger: "no" },
+  review: { ...BLANK, ...saidBack(entry), pattern: seen.pattern, place: seen.place, strength: seen.strength, danger: "no" },
 });
 
 /** About something that can stand there already: what he wrote to feel better, and a page about the whole day. */

@@ -107,7 +107,9 @@ test("signing out clears this device", async ({ page }) => {
   await page.goto("/me");
   await expect.poll(() => databases(page)).toHaveLength(1);
   // What this app and the old one keep outside the database.
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("unnati:level-seen"))).toBe("1");
+  await page.goto("/today");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("unnati:levels-seen"))).toBe("{}");
+  await page.goto("/me");
   await page.evaluate(() => localStorage.setItem("unnati_app_data_v1", "his words from the old app"));
   await page.locator("section[data-tab]:visible").getByRole("button", { name: "Cover this page" }).click();
   await page.locator("section[data-tab]:visible").getByRole("button", { name: "Show", exact: true }).click();

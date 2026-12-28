@@ -1,8 +1,10 @@
 import { type BrowserContext, expect, type Page } from "@playwright/test";
+import type { Pattern } from "../../src/lib/coach/playbook";
+import { taskFor } from "../../src/lib/coach/task";
 import { dayId } from "../../src/lib/store/local-store";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
-import { title } from "./box";
+import { sheet, title } from "./box";
 
 export type Supabase = { db: { as(user: string): { query(sql: string, params?: unknown[]): Promise<unknown[]> } } };
 
@@ -81,5 +83,19 @@ export async function plan(supabase: Supabase, patterns = ["unheard"]) {
   );
 }
 
-/** The morning card asks for itself, also while Growth is open. */
-export const weekly = <T extends { kind: string }>(asked: T[]) => asked.filter((a) => a.kind === "week");
+/** The app's own one thing for a day, when there is no plan and no advice. */
+export const ownTask = (date: string, pattern: Pattern | null = null) => taskFor({ saved: undefined, coach: null, sprint: null, pattern, date });
+/** His abilities, each with the level he set and the day he set it. */
+export const abilities = (supabase: Supabase, set: Record<string, [level: number, since: string]>) =>
+  settings(supabase, { abilities: Object.fromEntries(Object.entries(set).map(([key, [level, since]]) => [key, { level, since }])) });
+/** A moment that shows a level. */
+export const proof = (supabase: Supabase, entry: string, ability: string, level: number, day: string) =>
+  supabase.db.as(ANNA).query("insert into proofs (id, local_date, ability, level, mood_check_id) values (gen_random_uuid(), $1, $2, $3, $4)", [day, ability, level, entry]);
+/** Picks the second of the five lines for every ability that has none yet. */
+export async function allLevels(page: Page) {
+  const open = sheet(page).getByRole("group", { name: /which line fits you today/ });
+  for (let left = await open.count(); left > 0; left--) {
+    await open.first().getByRole("radio").nth(1).click({ force: true });
+    await expect(open).toHaveCount(left - 1);
+  }
+}

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { SideButtons } from "@/components/ui/side-buttons";
 import { EntryList } from "@/features/entries/entry-list";
 import { TalkToSomeone } from "@/features/help/help-provider";
+import { ReviewCard, useReviewCard } from "@/features/sunday/review-card";
 import { useWrite } from "@/features/write/write-provider";
 import { timed } from "@/lib/coach/journal";
 import { coachingPaused } from "@/lib/coach/safety";
@@ -24,7 +25,7 @@ import { OpenList } from "./open-list";
 import { StartHere } from "./start-here";
 import { useCard, useCardDone } from "./use-card";
 import { useFreshCard } from "./use-fresh-card";
-import { LevelLine, WeekLine, WelcomeBack } from "./lines";
+import { LevelLine, WelcomeBack } from "./lines";
 import { TakeAMoment } from "./take-a-moment";
 
 const CARD = "rounded-[28px] border border-ink/10 p-6";
@@ -105,6 +106,7 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
     eveningDone: evenings.some((e) => e.local_date === evening),
   });
   const night = !next;
+  const review = useReviewCard(now);
   const restful = night && open !== "evening";
   // From the first day until he closes it. After midnight the new day has not begun yet.
   const forToday = open !== "morning" && !restful && evening === today && !paused;
@@ -118,12 +120,18 @@ function Day({ now, today }: { now: Date; today: LocalDate }) {
         {/* High up, or he misses it on the iPhone. He closes it with one tap. */}
         {!paused && <ClaudeNotice today={today} />}
         {!paused && !restful && <StartHere today={today} />}
-        {open === "evening" && <EveningCard onStart={() => setClosing(evening)} />}
+        {/* On Sunday evening it takes the place of closing the day, so there is one thing to do and not two. */}
+        {open === "evening" &&
+          (review?.sunday === evening && !paused ? (
+            <ReviewCard {...review} onCloseDay={() => setClosing(evening)} />
+          ) : (
+            <EveningCard onStart={() => setClosing(evening)} />
+          ))}
         {forToday && <ForToday date={today} />}
         {open === "check" && <CheckCard now={now} />}
+        {review && !paused && !night && open !== "morning" && <ReviewCard {...review} onCloseDay={null} />}
         {!open && <p className="text-muted">{night ? "Day closed. Rest well." : `Next check-in at ${next}`}</p>}
         <TakeAMoment date={evening} bare={paused} />
-        <WeekLine />
         {!paused && <LevelLine />}
         <OpenList now={now} today={today} quiet={paused} />
         {paused && <TalkToSomeone className="self-start text-left" />}
