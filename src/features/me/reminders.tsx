@@ -1,54 +1,104 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { Icon } from "@/components/shell/icons";
 import { Button } from "@/components/ui/button";
 import { FIELD } from "@/components/ui/field";
 import { useSession, useSettings, useStore } from "@/lib/data-provider";
+import { clockLabel } from "@/lib/day";
 import { type DeviceState, deviceState, onDeviceChange, onlyWhileOpen, sendOne, turnOff, turnOn } from "@/lib/reminders/device";
-import { fromClock, type Times, timesProblem, toClock } from "@/lib/reminders/slots";
+import { EVENING_SLOT, fromClock, savedTimes, type Times, timesProblem, toClock, withOneMore } from "@/lib/reminders/slots";
 import { Setting } from "./setting";
 
-const NAMES = ["First", "Second", "Third", "Evening"];
+const NAMES = ["First", "Second", "Third"];
 const AGAIN = [5, 10, 15] as const;
 /** From the start: a reminder that he misses comes again. */
 const USUAL = { repeat_minutes: 10, repeat_count: 2 } as const;
 
-/** Saves as soon as the four times make sense. Until then it keeps what he typed and says what is wrong. */
+/** What stands in the fields. null is a check-in he removed, an empty text one he is still typing. */
+type Typed = (string | null)[];
+const read = (typed: Typed) => typed.map((text) => (text === null ? null : fromClock(text))) as Times;
+const written = (times: Times): Typed => times.map((t) => (t === null ? null : toClock(t)));
+
+/** Saves as soon as the times make sense. Until then it keeps what he typed and says what is wrong. */
 function TimeFields() {
   const { times, change } = useSettings();
-  const [typed, setTyped] = useState<string[] | null>(null);
+  const [typed, setTyped] = useState<Typed | null>(null);
+  const [full, setFull] = useState(false);
+  const add = useRef<HTMLButtonElement>(null);
   const id = useId();
-  const shown = typed ?? times.map(toClock);
-  const problem = typed && timesProblem(typed.map(fromClock) as Times);
+  const shown = typed ?? written(times);
+  const problem = typed && timesProblem(read(typed));
+  const checkIns = shown.flatMap((text, slot) => (text === null || slot === EVENING_SLOT ? [] : [slot]));
+  const nameOf = (slot: number) => (slot === EVENING_SLOT ? "Evening" : checkIns.length === 1 ? "Check-in" : NAMES[checkIns.indexOf(slot)]);
 
-  function edit(slot: number, value: string) {
-    const next = shown.with(slot, value);
+  function put(next: Typed) {
+    setFull(false);
     setTyped(next);
-    if (!timesProblem(next.map(fromClock) as Times)) void change({ slot_times: next });
+    const wanted = read(next);
+    return timesProblem(wanted) ? null : change({ slot_times: savedTimes(wanted) });
+  }
+  /** A tap is done at once, so from then on the fields follow what is saved, also on his other device. */
+  const tapped = (next: Typed) => void put(next)?.then(() => setTyped((now) => (now === next ? null : now)));
+
+  function remove(slot: number) {
+    flushSync(() => tapped(shown.with(slot, null)));
+    add.current?.focus();
+  }
+  function oneMore() {
+    const more = withOneMore(read(shown));
+    if (!more) return setFull(true);
+    const next = written(more);
+    const slot = next.findIndex((text, i) => text !== null && shown[i] === null);
+    flushSync(() => tapped(next));
+    // The button is gone once all three are there.
+    if (!add.current) document.getElementById(`${id}${slot}`)?.focus();
   }
   return (
     <div>
       <div className="grid grid-cols-2 gap-4">
-        {NAMES.map((name, slot) => (
-          <div key={name} className="min-w-0">
-            <label htmlFor={`${id}${slot}`} className="block font-semibold">
-              {name}
-            </label>
-            <input
-              id={`${id}${slot}`}
-              type="time"
-              value={shown[slot]}
-              onChange={(e) => edit(slot, e.target.value)}
-              onBlur={() => problem || setTyped(null)}
-              aria-describedby={problem ? `${id}problem` : undefined}
-              className={`${FIELD} min-w-0`}
-            />
-          </div>
-        ))}
+        {shown.map((text, slot) => {
+          if (text === null) return null;
+          const minutes = fromClock(text);
+          return (
+            <div key={slot} className="min-w-0">
+              <div className="flex items-center justify-between">
+                <label htmlFor={`${id}${slot}`} className="block font-semibold">
+                  {nameOf(slot)}
+                </label>
+                {slot !== EVENING_SLOT && (
+                  <button
+                    type="button"
+                    aria-label={Number.isNaN(minutes) ? "Remove this check-in" : `Remove the ${clockLabel(minutes)} check-in`}
+                    onClick={() => remove(slot)}
+                    className="-my-3 flex size-11 shrink-0 items-center justify-center rounded-full text-muted"
+                  >
+                    <Icon name="close" />
+                  </button>
+                )}
+              </div>
+              <input
+                id={`${id}${slot}`}
+                type="time"
+                value={text}
+                onChange={(e) => void put(shown.with(slot, e.target.value))}
+                onBlur={() => problem || setTyped(null)}
+                aria-describedby={problem ? `${id}problem` : undefined}
+                className={`${FIELD} min-w-0`}
+              />
+            </div>
+          );
+        })}
       </div>
       <p id={`${id}problem`} role="status" className="mt-3 empty:hidden">
-        {problem && `Not saved yet. ${problem}`}
+        {problem ? `Not saved yet. ${problem}` : full && "There is no room between them. Move one of them first."}
       </p>
+      {checkIns.length < NAMES.length && (
+        <Button ref={add} variant="quiet" disabled={!!problem} onClick={oneMore} className="mt-4">
+          Add a check-in
+        </Button>
+      )}
     </div>
   );
 }
@@ -189,7 +239,7 @@ function ThisDevice() {
 export function Reminders() {
   const { status } = useSession();
   return (
-    <Setting title="Reminders" hint="Three check-ins and the evening. Skipped if you have just written.">
+    <Setting title="Reminders" hint="Your check-ins and the evening. Skipped if you have just written.">
       {/* A change made before the saved data is open would be lost. */}
       <fieldset disabled={status !== "ready"} className="flex min-w-0 max-w-sm flex-col gap-5">
         <ThisDevice />

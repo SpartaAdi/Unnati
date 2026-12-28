@@ -25,7 +25,7 @@ export interface Base {
 interface Content {
   app_settings: {
     time_zone: string;
-    /** Four times of day, "HH:MM": three check-ins, then the evening. */
+    /** Four places, "HH:MM": three check-ins, then the evening. Empty is a check-in he removed. */
     slot_times: string[];
     repeat_minutes: 5 | 10 | 15;
     repeat_count: 1 | 2;

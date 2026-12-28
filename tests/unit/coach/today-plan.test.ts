@@ -30,6 +30,28 @@ it("is quiet after a check-in, until the next time", () => {
   expect(plan("14:10", { checks: ["12:30"] })).toEqual({ open: null, next: "6 pm" }); // just before counts
   expect(plan("14:10", { checks: ["12:29"] }).open).toBe("check");
 });
+it("knows nothing of a check-in he removed", () => {
+  const two = (time: string, checks: string[] = []) =>
+    todayPlan({
+      now: at(time),
+      timeZone: "Asia/Kolkata",
+      times: [600, null, 1080, 1260],
+      hasCard: false,
+      cardDone: false,
+      checks: checks.map((c) => at(c).toISOString()),
+      eveningDone: false,
+    });
+  expect(two("09:00")).toEqual({ open: null, next: "10 am" });
+  expect(two("14:30", ["10:05"])).toEqual({ open: null, next: "6 pm" });
+  expect(two("14:30")).toEqual({ open: "check", next: "6 pm" }); // the one at 10 is still open
+  expect(two("18:01", ["10:05"])).toEqual({ open: "check", next: "9 pm" });
+  const none = (time: string) =>
+    todayPlan({ now: at(time), timeZone: "Asia/Kolkata", times: [null, null, null, 1260], hasCard: false, cardDone: false, checks: [], eveningDone: false });
+  expect([none("15:00"), none("21:00")]).toEqual([
+    { open: null, next: "9 pm" },
+    { open: "evening", next: null },
+  ]);
+});
 it("follows the times he chose", () => {
   const mine = (time: string) =>
     todayPlan({

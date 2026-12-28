@@ -54,24 +54,28 @@ const HOUR = 60;
  */
 export function betterTime(checks: Check[], times: Times, today: LocalDate, timeZone: string): BetterTime | null {
   const from = addDays(today, 1 - WINDOW);
+  const kept = times.filter((t) => t !== null);
   const hard = timed(moments(checks))
     // The evening brings things up itself.
     .filter((c) => c.side === "tough" && c.source !== "evening" && !c.is_private)
     .filter((c) => c.local_date >= from && c.local_date <= today)
     .map((c) => ({ day: c.local_date, minute: localMinutes(new Date(c.created_at), timeZone) }))
-    .filter(({ minute }) => !times.some((t) => minute >= t && minute < t + HOUR))
+    .filter(({ minute }) => !kept.some((t) => minute >= t && minute < t + HOUR))
     .sort((a, b) => a.minute - b.minute);
   let most: typeof hard = [];
   for (const [i, first] of hard.entries()) {
     const near = hard
       .slice(i)
-      .filter(({ minute }) => minute - first.minute <= SPAN && !times.some((t) => t > first.minute && t <= minute));
+      .filter(({ minute }) => minute - first.minute <= SPAN && !kept.some((t) => t > first.minute && t <= minute));
     if (near.length > most.length && new Set(near.map((n) => n.day)).size >= DAYS) most = near;
   }
   if (most.length < ENOUGH) return null;
   const middle = (most[Math.floor((most.length - 1) / 2)].minute + most[Math.floor(most.length / 2)].minute) / 2;
   const around = Math.round(middle / 30) * 30;
-  const slot = ([0, 1, 2] as const).reduce((near, s) => (Math.abs(times[s] - around) < Math.abs(times[near] - around) ? s : near));
+  const away = (slot: BetterTime["slot"]) => Math.abs(times[slot]! - around);
+  // One he removed is not brought back this way.
+  const [slot] = ([0, 1, 2] as const).filter((s) => times[s] !== null).sort((a, b) => away(a) - away(b));
+  if (slot === undefined) return null;
   const to = around - 30;
   const moved = times.with(slot, to) as Times;
   return to === times[slot] || timesProblem(moved) ? null : { slot, to, around };

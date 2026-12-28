@@ -229,8 +229,8 @@ export const ANSWERS: Answer[] = [
   {
     id: "reminder-times",
     ask: "How do I change my reminder times?",
-    answer: "In Me, under Reminders. You set three check-ins and the evening, and how often a missed one comes again.",
-    also: "reminders notification notifications clock set again nudge repeat alarm",
+    answer: "In Me, under Reminders. Change a time there, or tap the cross to remove a check-in. You can add it again later. The evening always stays: that is when Today closes the day.",
+    also: "reminder reminders notification notifications clock set again nudge repeat alarm fewer less remove delete check-in check-ins checkin",
   },
   {
     id: "reminder-missing",

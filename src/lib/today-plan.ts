@@ -22,10 +22,10 @@ export function todayPlan(input: {
   const afterMidnight = eveningDate(now, timeZone) !== localDate(now, timeZone);
   if (afterMidnight || minute >= times[EVENING_SLOT]) return { open: eveningDone ? null : "evening", next: null };
 
-  const next = clockLabel(times.find((t) => t > minute)!);
+  const next = clockLabel(times.find((t) => t !== null && t > minute)!);
   if (hasCard && !cardDone && minute < NOON) return { open: "morning", next };
-  const slot = times.findLast((t) => t <= minute);
-  if (slot === undefined) return { open: null, next };
+  const slot = times.findLast((t) => t !== null && t <= minute);
+  if (slot == null) return { open: null, next };
   const last = Math.max(-Infinity, ...checks.map((c) => localMinutes(new Date(c), timeZone)));
   return last >= slot - EARLY ? { open: null, next } : { open: "check", next };
 }

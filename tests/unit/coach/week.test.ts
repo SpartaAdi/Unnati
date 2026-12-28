@@ -28,6 +28,11 @@ describe("a better time", () => {
   it("is half an hour before the hard moments", () => {
     expect(ask(four)).toEqual({ slot: 1, to: 930, around: 960 });
   });
+  it("moves one that is there, and never brings back one he removed", () => {
+    expect(ask(four, [600, null, 1080, 1260])).toEqual({ slot: 2, to: 930, around: 960 });
+    expect(ask(four, [600, null, null, 1260])).toEqual({ slot: 0, to: 930, around: 960 });
+    expect(ask(four, [null, null, null, 1260])).toBeNull();
+  });
   it("needs four, on three days, that are his to count", () => {
     expect(ask([...four.slice(1), { ...four[0], is_private: true }])).toBeNull();
     expect(ask([...four.slice(1), { ...four[0], side: "good" }])).toBeNull();

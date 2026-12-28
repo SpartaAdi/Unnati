@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { clockLabel } from "@/lib/day";
-import { DEFAULT_TIMES, sinceQuestion, slotTimes, type Times, timesProblem, toClock } from "@/lib/reminders/slots";
+import { DEFAULT_TIMES, savedTimes, sinceQuestion, slotTimes, type Times, timesProblem, withOneMore } from "@/lib/reminders/slots";
 
 describe("his times", () => {
   it("are 10, 2, 6 and 9 until he changes them", () => {
@@ -20,7 +20,16 @@ describe("his times", () => {
   });
   it("go back to text the same way", () => {
     const saved = ["05:00", "09:05", "17:00", "23:45"];
-    expect(slotTimes(saved).map(toClock)).toEqual(saved);
+    expect(savedTimes(slotTimes(saved))).toEqual(saved);
+  });
+  it("can be fewer: a check-in he removed leaves its place empty", () => {
+    const saved = ["", "14:00", "", "21:00"];
+    expect(slotTimes(saved)).toEqual([null, 840, null, 1260]);
+    expect(savedTimes(slotTimes(saved))).toEqual(saved);
+    expect(slotTimes(["", "", "", "21:30"])).toEqual([null, null, null, 1290]);
+  });
+  it("always have an evening, because Today closes the day then", () => {
+    expect(slotTimes(["10:00", "14:00", "18:00", ""])).toEqual(DEFAULT_TIMES);
   });
 });
 
@@ -32,7 +41,40 @@ it("says what is wrong with a set of times", () => {
   expect(problem(600, 840, 1260, 1080)).toBe("Keep them in order, at least an hour apart.");
   expect(problem(240, 840, 1080, 1260)).toBe("Choose times between 5 am and 11:45 pm.");
   expect(problem(600, 840, 1080, 1430)).toBe("Choose times between 5 am and 11:45 pm.");
-  expect(problem(600, NaN, 1080, 1260)).toBe("Fill in all four times.");
+  expect(problem(600, NaN, 1080, 1260)).toBe("Fill in every time.");
+  // Around one he removed, the others are neighbours.
+  expect(problem(600, null, 660, 1260)).toBeNull();
+  expect(problem(600, null, 640, 1260)).toBe("Keep them in order, at least an hour apart.");
+  expect(problem(null, null, null, 1260)).toBeNull();
+});
+
+describe("a check-in he adds again", () => {
+  it("comes back at its usual time", () => {
+    expect(withOneMore([null, 840, 1080, 1260])).toEqual(DEFAULT_TIMES);
+    expect(withOneMore([600, null, null, 1260])).toEqual([600, 840, null, 1260]);
+    expect(withOneMore([null, null, null, 1260])).toEqual([600, null, null, 1260]);
+  });
+  it("stands in the middle when that time is taken", () => {
+    expect(withOneMore([600, null, 840, 1260])).toEqual([600, 720, 840, 1260]);
+    expect(withOneMore([null, 600, 840, 1260])).toEqual([420, 600, 840, 1260]);
+    expect(withOneMore([605, null, 725, 1260])).toEqual([605, 665, 725, 1260]);
+  });
+  it("takes the next place when there is no room in the first", () => {
+    expect(withOneMore([null, 330, null, 1260])).toEqual([null, 330, 1080, 1260]);
+  });
+  it("is not there without room, or when none is missing", () => {
+    expect(withOneMore([600, null, 700, 1260])).toBeNull();
+    expect(withOneMore(DEFAULT_TIMES)).toBeNull();
+  });
+  it("never makes times that can't be saved", () => {
+    const some = [null, 300, 400, 600, 840, 1080, 1200, 1300];
+    for (const a of some) for (const b of some) for (const c of some) for (const evening of [540, 1260, 1425]) {
+      const times: Times = [a, b, c, evening];
+      if (timesProblem(times)) continue;
+      const more = withOneMore(times);
+      if (more) expect([more, timesProblem(more)]).toEqual([more, null]);
+    }
+  });
 });
 
 describe("since when it asks", () => {

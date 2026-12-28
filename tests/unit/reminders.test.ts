@@ -46,6 +46,12 @@ describe("what is due, in India", () => {
   });
 });
 
+it("leaves out a check-in he removed, also its repeats, and keeps the others in their places", () => {
+  const due = (now: string) =>
+    dueReminder({ now: at(now), timeZone: "Asia/Kolkata", times: [600, null, null, 1260], repeat: { minutes: 10, count: 2 }, lastWrote: null, closed: [] });
+  expect(["10:00", "14:00", "14:10", "18:00", "21:00"].map((now) => due(now)?.slot ?? null)).toEqual([0, null, null, null, 3]);
+});
+
 it("follows his time zone, and names the day there", () => {
   const due = (now: string, timeZone: string) =>
     dueReminder({ now: new Date(now), timeZone, times: DEFAULT_TIMES, repeat: null, lastWrote: null, closed: [] });
@@ -81,6 +87,7 @@ describe("how long one waits for a Mac that sleeps, or a browser that is closed"
   it("but never into the next one, or long into the night", () => {
     expect([lasts("11:20", 0), lasts("18:10", 2), lasts("21:00", 3), lasts("23:00", 3)]).toEqual([160, 170, 180, 60]);
     expect(lasts("10:00", 0, [600, 660, 1080, 1260])).toBe(60);
+    expect([lasts("18:30", 0, [1110, null, null, 1260]), lasts("10:00", 0, [600, null, 700, 1260])]).toEqual([150, 100]);
     expect([lasts("23:50", 3, [600, 840, 1080, 1425]), lasts("00:15", 3, [600, 840, 1080, 1425])]).toEqual([60, 60]);
   });
 });

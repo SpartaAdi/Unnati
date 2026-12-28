@@ -159,6 +159,16 @@ describe("the timer", () => {
     expect(await timer("18:00")).toEqual({ sent: 1 });
   });
 
+  it("sends nothing for a check-in he removed", async () => {
+    await register(ANNA, phone);
+    await supabase.db
+      .as(ANNA)
+      .query("insert into app_settings (id, local_date, slot_times) values (gen_random_uuid(), $1, $2)", [DAY, ["", "14:00", "", "21:00"]]);
+    const all = [];
+    for (const time of ["10:00", "14:00", "18:00", "21:00"]) all.push((await timer(time)).sent);
+    expect(all).toEqual([0, 1, 0, 1]);
+  });
+
   it("does not repeat a check-in from earlier when he moves its time", async () => {
     await register(ANNA, phone);
     await timer("14:00");

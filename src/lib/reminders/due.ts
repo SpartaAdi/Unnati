@@ -21,7 +21,7 @@ const AT_NIGHT = 60;
 /** How long Apple or Google keeps one for a device it can't reach: until the next one, or the end of the day. */
 export function lastsSeconds(p: { now: Date; timeZone: string; times: Times; slot: Slot }): number {
   const minute = localMinutes(p.now, p.timeZone);
-  const left = p.slot === EVENING_SLOT ? Math.max(AT_NIGHT, minute < p.times[p.slot] ? 0 : MIDNIGHT - minute) : p.times[p.slot + 1] - minute;
+  const left = p.slot === EVENING_SLOT ? Math.max(AT_NIGHT, minute < p.times[p.slot] ? 0 : MIDNIGHT - minute) : p.times.slice(p.slot + 1).find((t) => t !== null)! - minute;
   return Math.min(LONGEST, left) * 60;
 }
 
@@ -40,6 +40,7 @@ export function dueReminder(p: {
   const before = eveningDate(p.now, p.timeZone);
   const all = [...p.times.map((time, slot) => ({ slot, time, date: today })), ...(before < today ? [{ slot: EVENING_SLOT, time: p.times[EVENING_SLOT] - MIDNIGHT, date: before }] : [])];
   for (const { slot, time, date } of all) {
+    if (time === null) continue; // he removed it
     const late = minute - time;
     // The latest one that has started counts, so an outage never brings two at once.
     let attempt = p.repeat ? p.repeat.count : 0;

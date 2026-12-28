@@ -44,6 +44,64 @@ test("times that are too close are not saved, and it says why", async ({ page, s
     .toEqual([{ slot_times: ["09:00", "10:30", "18:00", "21:00"] }]);
 });
 
+test("he can remove a check-in, and add it again", async ({ page, supabase }) => {
+  const times = () => supabase.db.as(ANNA).query("select slot_times from app_settings");
+  const button = (name: string) => section(page).getByRole("button", { name, exact: true });
+  await page.clock.install({ time: at("14:30") });
+  await page.goto("/me");
+  await started(page);
+  await expect(button("Add a check-in")).toHaveCount(0);
+  await button("Remove the 2 pm check-in").click();
+  await expect.poll(times).toEqual([{ slot_times: ["10:00", "", "18:00", "21:00"] }]);
+  await expect(section(page).getByLabel("Second")).toHaveValue("18:00");
+  await expect(section(page).getByLabel("Third")).toHaveCount(0);
+  await expect(button("Add a check-in")).toBeFocused();
+  await button("Remove the 10 am check-in").click();
+  await expect(section(page).getByLabel("Check-in", { exact: true })).toHaveValue("18:00");
+  await expect.poll(times).toEqual([{ slot_times: ["", "", "18:00", "21:00"] }]);
+
+  // Today follows, and it is still like that after a new start.
+  await page.goto("/today");
+  await expect(page.getByText("Next check-in at 6 pm")).toBeVisible();
+  await page.goto("/me");
+  await expect(section(page).getByRole("button", { name: /^Remove/ })).toHaveCount(1);
+  await expect(section(page).getByRole("button", { name: "Remove the 9 pm check-in" })).toHaveCount(0);
+
+  await button("Remove the 6 pm check-in").click();
+  await expect(section(page).getByLabel("Evening")).toHaveValue("21:00");
+  await button("Add a check-in").click();
+  await expect(section(page).getByLabel("Check-in", { exact: true })).toHaveValue("10:00");
+  await button("Add a check-in").click();
+  await button("Add a check-in").click();
+  await expect(button("Add a check-in")).toHaveCount(0);
+  await expect(section(page).getByLabel("Third")).toBeFocused();
+  await expect.poll(times).toEqual([{ slot_times: ["10:00", "14:00", "18:00", "21:00"] }]);
+});
+
+test("a time he empties while typing is not a check-in he removed", async ({ page, supabase }) => {
+  await page.goto("/me");
+  await started(page);
+  await section(page).getByLabel("Second").fill("");
+  await expect(section(page).getByText("Not saved yet. Fill in every time.")).toBeVisible();
+  await expect(section(page).getByLabel("Third")).toHaveValue("18:00");
+  // Removing it is one way out.
+  await section(page).getByRole("button", { name: "Remove this check-in" }).click();
+  await expect(section(page).getByText("Not saved yet.")).toHaveCount(0);
+  await expect
+    .poll(() => supabase.db.as(ANNA).query("select slot_times from app_settings"))
+    .toEqual([{ slot_times: ["10:00", "", "18:00", "21:00"] }]);
+});
+
+test("without room for one more it says what to do", async ({ page }) => {
+  await page.goto("/me");
+  await started(page);
+  await section(page).getByLabel("Third").fill("11:30");
+  await section(page).getByLabel("Second").fill("10:45");
+  await section(page).getByRole("button", { name: "Remove the 10:45 am check-in" }).click();
+  await section(page).getByRole("button", { name: "Add a check-in" }).click();
+  await expect(section(page).getByText("There is no room between them. Move one of them first.")).toBeVisible();
+});
+
 test("repeats are off until he asks for them", async ({ page, supabase }) => {
   await page.goto("/me");
   const again = section(page).getByLabel("If I miss one");

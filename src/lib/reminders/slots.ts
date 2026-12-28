@@ -1,7 +1,10 @@
 import { addDays, dateLabel, localDate, timeLabel } from "../day.ts";
 
-/** Three check-ins and the evening, in minutes since midnight. Today and the reminders share them. */
-export type Times = [first: number, second: number, third: number, evening: number];
+/**
+ * Up to three check-ins and the evening, in minutes since midnight. Today and the reminders share them.
+ * null is a check-in he removed. The others keep their places, because the log of what was sent goes by the place.
+ */
+export type Times = [first: number | null, second: number | null, third: number | null, evening: number];
 export type Slot = 0 | 1 | 2 | 3;
 export const EVENING_SLOT = 3;
 export const DEFAULT_TIMES: Times = [10 * 60, 14 * 60, 18 * 60, 21 * 60];
@@ -23,17 +26,36 @@ export function toClock(minutes: number): string {
 }
 
 export function timesProblem(times: Times): string | null {
-  if (times.some(Number.isNaN)) return "Fill in all four times.";
-  if (times.some((t) => t < EARLIEST || t > LATEST)) return "Choose times between 5 am and 11:45 pm.";
-  if (times.some((t, i) => i > 0 && t - times[i - 1] < APART)) return "Keep them in order, at least an hour apart.";
+  const kept = times.filter((t) => t !== null);
+  if (kept.some(Number.isNaN)) return "Fill in every time.";
+  if (kept.some((t) => t < EARLIEST || t > LATEST)) return "Choose times between 5 am and 11:45 pm.";
+  if (kept.some((t, i) => i > 0 && t - kept[i - 1] < APART)) return "Keep them in order, at least an hour apart.";
   return null;
 }
 
 /** What he saved, or the usual times if that can't be used. */
 export function slotTimes(saved: string[] | null | undefined): Times {
   if (saved?.length !== DEFAULT_TIMES.length) return DEFAULT_TIMES;
-  const times = saved.map(fromClock) as Times;
+  const times = saved.map((text, slot) => (text === "" && slot !== EVENING_SLOT ? null : fromClock(text))) as Times;
   return timesProblem(times) ? DEFAULT_TIMES : times;
+}
+
+/** As they are saved. A check-in he removed is an empty text. */
+export const savedTimes = (times: Times): string[] => times.map((t) => (t === null ? "" : toClock(t)));
+
+/** With one check-in back: at its usual time, or in the middle where that is taken. null when there is no room. */
+export function withOneMore(times: Times): Times | null {
+  for (const slot of [0, 1, 2] as const) {
+    if (times[slot] !== null) continue;
+    const before = times.slice(0, slot).findLast((t) => t !== null);
+    const from = before == null ? EARLIEST : before + APART;
+    const to = times.slice(slot + 1).find((t) => t !== null)! - APART;
+    if (from > to) continue;
+    const usual = DEFAULT_TIMES[slot]!;
+    const middle = Math.round((from + to) / 2 / 15) * 15;
+    return times.with(slot, usual >= from && usual <= to ? usual : Math.min(to, Math.max(from, middle))) as Times;
+  }
+  return null;
 }
 
 /** After more days than this, a date on his lock screen would only say how long he has been away. */

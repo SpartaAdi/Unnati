@@ -9,6 +9,9 @@ describe("the guide on this device", () => {
     const asked: [string, string][] = [
       ["How do I change the time of my reminders?", "reminder-times"],
       ["notification not coming", "reminder-missing"],
+      ["fewer check-ins", "reminder-times"],
+      ["remove a check-in", "reminder-times"],
+      ["delete a reminder", "reminder-times"],
       ["reminders on my iPhone", "reminder-iphone"],
       ["what does claude read", "who-reads"],
       ["what goes to google", "who-reads"],

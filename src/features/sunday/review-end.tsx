@@ -28,7 +28,7 @@ import { addDays, clockLabel, dateLabel, eveningDate, type LocalDate, localDate 
 import { oneAtATime } from "@/lib/one-at-a-time";
 import { daysHere } from "@/lib/progress";
 import type { RecordOf } from "@/lib/records";
-import { toClock } from "@/lib/reminders/slots";
+import { savedTimes, type Times } from "@/lib/reminders/slots";
 import { useEverything } from "@/lib/use-everything";
 import { useSaveWeek } from "./use-review";
 import { WeekText } from "./week-text";
@@ -321,12 +321,12 @@ function Better({ sunday, today, moved, put }: { sunday: LocalDate; today: Local
         A better time
       </h3>
       <p className="mt-2">
-        {`Hard moments often come around ${clockLabel(better.around)}. Move the ${clockLabel(times[better.slot])} reminder to ${clockLabel(better.to)}?`}
+        {`Hard moments often come around ${clockLabel(better.around)}. Move the ${clockLabel(times[better.slot]!)} reminder to ${clockLabel(better.to)}?`}
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
         <Button
           onClick={async () => {
-            await change({ slot_times: times.with(better.slot, better.to).map(toClock) });
+            await change({ slot_times: savedTimes(times.with(better.slot, better.to) as Times) });
             await put({ moved: true });
           }}
         >
