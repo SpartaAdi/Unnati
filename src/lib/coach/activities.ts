@@ -1,6 +1,6 @@
 /**
  * Something to do for 5 to 20 minutes, for how he feels. The thirty seconds are for the body, the ways out for the
- * problem, the practice for the day in passing. Why these ten: docs/superpowers/specs/2026-12-25-unnati-activities-design.md
+ * problem, the one task for the day itself. Why these ten: docs/superpowers/specs/2026-12-25-unnati-activities-design.md
  */
 import { eveningDate, type LocalDate, localDate } from "../day";
 import type { RecordOf } from "../records";

@@ -3,7 +3,7 @@
 # Unnati
 
 A private app for one person: notice a feeling, handle it well, keep the proof.
-Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`, then by `2026-12-23-unnati-reads-my-words-design.md`, `2026-12-23-unnati-four-areas-design.md`, `2026-12-24-unnati-profile-over-time-design.md`, `2026-12-24-unnati-fears-design.md`, `2026-12-25-unnati-activities-design.md`, `2026-12-27-unnati-knows-me-design.md` (built in four steps) and `2026-12-27-unnati-journal-design.md`. Plans: `docs/superpowers/plans/`.
+Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by `2026-12-23-unnati-one-box-design.md`, then by `2026-12-23-unnati-reads-my-words-design.md`, `2026-12-23-unnati-four-areas-design.md`, `2026-12-24-unnati-profile-over-time-design.md`, `2026-12-24-unnati-fears-design.md`, `2026-12-25-unnati-activities-design.md`, `2026-12-27-unnati-knows-me-design.md` (all built) and `2026-12-27-unnati-journal-design.md`. Plans: `docs/superpowers/plans/`.
 
 ## Must stay true
 
@@ -14,7 +14,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 **Saving**
 - Everything is saved on the device first (`src/lib/store/local-store.ts`), then synced (`src/lib/sync/sync.ts`). Screens use `useRecords` and `useStore`, never Supabase directly.
 - The newest edit wins. A delete is final on every device and blanks every field. The database enforces both (`unnati_guard`).
-- In the five tables that several parts of the app write to (`SHARED` in the store), the newest wins field by field. Such a row is replaced on the server only if it is still the version that was changed here.
+- In the six tables that several parts of the app write to (`SHARED` in the store), the newest wins field by field. Such a row is replaced on the server only if it is still the version that was changed here.
 - A new table or column goes in a new migration and in `src/lib/records.ts`. A test compares the two.
 - One device can still run the older app. A field that is missing in a saved row is unknown, not empty: never fill it in or send it. A new column of his words also needs a trigger, so that a delete from the older app takes it along.
 
@@ -22,18 +22,41 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - Only `src/lib/day.ts` turns a time into a date, or a date into its last moment (`endOf`). Never slice a UTC string. Use the person's time zone setting, not the device's.
 
 **Counting** (`src/lib/progress.ts`)
-- Points, levels, days and the EQ score are worked out from his entries each time and never saved.
+- Days, levels and counts are worked out from his entries each time and never saved. There are no points, no EQ score and no streak that can break: don't bring them back.
 - Good and tough count the same, and how he felt never counts. Private entries count nowhere. A break never takes anything away.
 - A part with nothing to count is left out, not shown as zero.
 - How he changes over time (`src/lib/coach/timeline.ts`) is counted each time too: no stored profile, so a deleted entry is gone from it. With one entry a day, the last two days weigh more than the twelve before (`FADE`).
-- The four areas (`src/lib/coach/areas.ts`) are his own scores. `days` beside them is one fact for the area of his plan, left out if he skips it. No points for them.
-- What he feared next to what happened (`src/lib/coach/proof.ts`) counts only what he answered, and always all of it, also what went badly. No points for it.
-- A fear before a meeting is a row in `situations` without an entry (`isMeeting`). It is nothing hard that he carries: keep it out of the EQ score and the hours.
+- The four areas (`src/lib/coach/areas.ts`) are his own scores. `days` beside them is one fact for the area of his plan, left out if he skips it.
+- What he feared next to what happened (`src/lib/coach/proof.ts`) counts only what he answered, and always all of it, also what went badly.
+- A fear before a meeting is a row in `situations` without an entry (`isMeeting`). It is nothing hard that he carries: keep it out of the hours.
+
+**Levels** (`src/lib/coach/abilities.ts`)
+- Eight abilities with five levels each. A level says what someone does, never how good he is. He works on two at a time (`focusOf`).
+- `abilities` holds only where he said he stands, and since when. `proofs` holds which entry shows which level. The app counts: three days (`NEEDED`), or three weeks for a level that needs weeks (`inWeeks`), move him up.
+- A level never goes down by itself. Only he sets it (`Set it myself`), and then counting starts anew.
+- The AI only points to a moment (`proofs` in the evening and on Sunday), and only among entries it has just read (`useKeepProofs`). "No, that wasn't it" is final for that entry and ability. A deleted entry is no proof.
+- An entry he keeps here or a private one proves nothing. A page from his journal counts on the day it stands on, and nothing before `since` counts.
+
+**Personality** (`src/lib/coach/traits.ts`)
+- Twenty statements, five scales, his own view: no type, no comparison with others, no good or bad end. A new round is offered after 30 days, in Growth and in the setup.
+- The scales go along with every request. A plan can work on two of them at most (`MOST_GOALS`).
+
+**The one thing for a day** (`src/lib/coach/task.ts`)
+- One task, always with a small version, and that counts like the full one. After two days without either, the small one stands there first, and nothing else is said about the break.
+- `focus` is his words, `small` and the AI's task are in `coach`. What the app or the AI proposed is saved as his only when he changed it.
+- What he said about it is `task_done`: `full`, `small` or `no`. `practice` and `practice_done` are only in cards from before 28 December 2026.
+
+**Sunday** (`src/lib/coach/sunday.ts`, `src/features/sunday/`)
+- Open from Sunday 10 am to Tuesday night, once he has been here for some days. One card on Today, no page of its own. Four pages of questions, and he can stop and go on on any device: they are rows in `talk` with `kind` `sunday`.
+- What it adds up to is `week` in `profiles`, and "My weeks" in Growth shows it. It goes when an entry it read is deleted (`usable`).
+- A good and a hard week look the same: no praise for good days, no colour for tough ones.
+- Finishing it on Sunday closes the day. Danger in an answer works as in the talk.
+- Scores from the two days before count, so nothing is asked twice.
 
 **Activities** (`src/lib/coach/activities.ts`)
 - Ten things of 5 to 20 minutes for how he feels. The AI picks one of them and says how to do it this time, the app does it without the AI. Don't add one for letting anger out: that makes it worse.
 - The table `activities` says which one, for which entry, and whether it got lighter. Never a word of his: what he writes for one is an entry with `source` `activity`.
-- Such an entry is about a moment that is there already. It opens nothing, is no win, is never followed by another activity, and is never a good thing to remember. Every count of good and tough goes through `moments` (`src/lib/coach/tally.ts`), which leaves it out. Points, active days and check-ins count it.
+- Such an entry is about a moment that is there already. It opens nothing, is no win, is never followed by another activity, and is never a good thing to remember. Every count of good and tough goes through `moments` (`src/lib/coach/tally.ts`), which leaves it out. Active days and check-ins count it.
 - What he writes about an entry he keeps here starts with "Keep this one here" on.
 - `todo` from the AI can be missing, in old replies and plans `activity` too. Then the app's own sentence stands there, or nothing.
 
@@ -65,6 +88,8 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 
 **Screens**
 - Three places: Today, Growth, Me. One box for writing, opened by `+` or N. Don't add a fourth place or a second box.
+- Growth: levels, profile, 30 days, then "Look closer", one row with its newest line for each of the rest. Something new becomes a row there, not a part of the page. A row with nothing to show is left out.
+- "Before I say or send it" is no entry: what he types there is saved nowhere, and is gone from the device when he is done.
 - Below 1024px: floating bar and a round `+`. From 1024px: 240px sidebar, no bar, dialogs at most 576px wide, Escape closes.
 - The page itself scrolls. No fixed-height screens and no scroll areas inside it.
 - Figtree is what the app says, Literata (`font-his`) is headings and what he says himself: entries, wins, quotes, text boxes. Hindi is Mukta in both.
@@ -85,6 +110,7 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 
 **Reminders**
 - A Supabase timer calls the function `remind` every 5 minutes. What is due and what it says is decided in `src/lib/reminders/`, which the app, the function and the tests share.
+- On Sunday evening the reminder is about the week, and one that comes after midnight belongs to the evening before.
 - A lock screen is public: a reminder never holds a feeling, a count or a word of his. It says since when it asks (`sinceQuestion`, the same on Today): the time of his last entry, and after three days no date, because that would read like a reproach. The function reaches the database only through named SQL functions, and none returns his words.
 - `push_devices` and `reminder_log` are for the server only, so they are not in `src/lib/records.ts`. No device address or key in logs or replies.
 - A reminder waits for a closed browser until the next one is due, at most three hours. Then only the newest one arrives, so a repeat is the same message as the first. Never use `requireInteraction`: on a Mac, Chrome needs a second permission for it, and without that nothing shows.
@@ -108,16 +134,16 @@ Specs: `docs/superpowers/specs/2026-12-22-unnati-rebuild-design.md`, changed by 
 - `maySend` (`src/lib/coach/material.ts`) decides which entries go along. On a day with a private entry nothing is sent until 4 am.
 - Every request syncs first and looks once more right before it sends (`useAi().ask`, `lastLook`), because his Nobody can come from the other device. Never add a wait after that last look.
 - An older copy of the app can send requests for days. A new field in a request is optional on the server, or that copy gets no reply and no look at danger. It names no AI and means Gemini, and still hides names as `[Person 1]`.
-- The AI gets the nine fixed requests in `src/lib/coach/asks.ts` and nothing else, at most 40 a day. `question` is only for older copies of the app. The server checks each one again and stores none of his words.
+- The AI gets the ten fixed requests in `src/lib/coach/asks.ts` and nothing else, at most 40 a day. A reply can ask one question back. His answer is `review.back` of that entry, the reply is made once more with it, and there is never a second question. The server checks each one again and stores none of his words.
 - Every wait has a "Don't wait" or an end after some seconds, and every place works without an AI. He never sees an error from it, nor a placeholder like `[Person 1]`.
 - A question or a piece of advice goes by everything he told, never by one detail of his last answer.
 - The advice for a day goes by the 14 days before it, today and yesterday apart from the rest. An old problem that has not come up for a week stays out, also if his plan is about it.
 - For the advice, what he writes before 4 am belongs to the evening before (`byEvening`).
 - After a skipped evening the morning asks once more (`use-fresh-card.ts`), only while the app is on the screen: it holds the card for 10 seconds at most, and a later answer never changes the card he is reading.
-- What the AI noticed in his week goes along only with the evening request, and only once he has said "That's me" to every thought of that week. Don't ask after each entry: that sends the same words five times a day.
+- Don't ask for proofs or a look at the week after each entry: that sends the same words five times a day. The evening and Sunday do it.
 - On `daily_cards`, `focus` is his and `coach` is the AI's evening answer. Never write one into the other.
 - What the AI says never overwrites what he said himself. An answer that comes after he changed, kept or deleted the entry is dropped.
-- What drives him (`src/lib/coach/drives.ts`) is his only after "That's me", and only then goes along with other requests. "Not me" is final for that thought. The app counts, the AI only finds words.
+- What comes up again and again (`src/lib/coach/comes-up.ts`) is counted by the app. The AI only finds words.
 - A quote from him is looked up each time (`quoteOf`), never copied. The AI never guesses about his childhood, his parents, a death or a medicine: `readAnswer` drops it unless he wrote that word himself.
 - Help opens for unsafe words even when they can't be saved.
 - The safety check runs before anything else, in every text box: `LongText` does it unless `ownCheck` is set, which only entries and the talk do. Unsafe words become a private entry (`putAside`) and are saved nowhere else. Private entries are never counted, asked about or coached.

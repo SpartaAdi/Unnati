@@ -37,7 +37,8 @@ function CheckCard({ now }: { now: Date }) {
   return (
     <section aria-labelledby="check-card" className={CARD}>
       <h2 id="check-card" className="text-2xl font-semibold leading-tight">
-        {sinceQuestion(last ? new Date(last) : null, now, timeZone)}
+        {/* The time stays on one line. */}
+        {sinceQuestion(last ? new Date(last) : null, now, timeZone).replace(/ (?=[ap]m\b)/, "\u00a0")}
       </h2>
       <div className="mt-5">
         <SideButtons onPick={(side) => open({ kind: "feel", side })} />

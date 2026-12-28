@@ -26,7 +26,7 @@ export function Guide({ tab }: { tab: Tab }) {
         id={id}
         type="search"
         autoComplete="off"
-        placeholder="Reminders, points, Claude"
+        placeholder="Reminders, levels, Claude"
         onChange={(event) => setAsked(event.target.value)}
         className="mt-2 min-h-12 w-full rounded-3xl bg-soft px-5 text-[17px] placeholder:text-muted"
       />
@@ -46,7 +46,7 @@ export function Guide({ tab }: { tab: Tab }) {
         </dl>
       ) : (
         <p role="status" className="mt-5 text-muted">
-          {asked.trim().length > 2 ? "Nothing on that. Try one word, like reminder or points." : ""}
+          {asked.trim().length > 2 ? "Nothing on that. Try one word, like reminder or levels." : ""}
         </p>
       )}
     </>

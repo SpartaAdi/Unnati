@@ -137,7 +137,7 @@ test("four short pages, what the week adds up to, and what he decides about it",
   await expect(sheet(page)).toHaveCount(0);
   await expect(card(page)).toHaveCount(0);
   await expect.poll(() => sql(supabase, "select local_date::text d from evenings")).toEqual([{ d: SUNDAY }]);
-  await expect.poll(() => sql(supabase, "select local_date::text d from daily_cards where coach is not null")).toEqual([{ d: "2026-12-21" }]);
+  await expect.poll(() => sql(supabase, "select local_date::text d from daily_cards where coach is not null and local_date > '2026-12-20'")).toEqual([{ d: "2026-12-21" }]);
 
   // His other device has nothing more to ask, and the week stays in Growth.
   const other = await otherDevice();
@@ -317,7 +317,7 @@ test("a deleted entry takes its quote and the text of the week along", async ({ 
   await tap(page, /They spoke over me/);
   await tap(page, "Delete");
   await tap(page, "Delete");
-  await expect(title(page)).toHaveText("Past days");
+  await expect(sheet(page)).toHaveAccessibleName("Past days");
   await tap(page, "Close");
   await expect(row(page, "Past days")).toBeVisible();
   await expect(row(page, "My weeks")).toHaveCount(0);

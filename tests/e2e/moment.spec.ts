@@ -76,6 +76,7 @@ test("before he sends something: how it may sound, their side, and a calmer vers
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await open(page);
   await tap(page, "Before I say or send it");
+  await expect(title(page)).toHaveText("Before I say or send it");
   await expect(sheet(page)).toContainText("It is saved nowhere.");
   await sheet(page).getByRole("textbox").fill(MESSAGE);
   await tap(page, "How does it sound?");

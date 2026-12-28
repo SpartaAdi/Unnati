@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Picks } from "@/components/ui/chips";
 import { Dialog } from "@/components/ui/dialog";
 import { Line } from "@/components/ui/line";
+import { BeforeISay } from "@/features/write/how-it-sounds";
 import { Fear, Proof } from "@/features/write/proof";
 import { useWrite } from "@/features/write/write-provider";
 import { questionFor } from "@/lib/coach/questions";
 import { useSettings, useStore } from "@/lib/data-provider";
 import { type LocalDate, localDate } from "@/lib/day";
-import { BeforeISay } from "@/features/write/how-it-sounds";
 import { useCard } from "./use-card";
 
 const MEETING = 30;
@@ -23,29 +23,33 @@ const MINUTES = [
 /** Before a meeting, before he says or sends something, or a few quiet minutes. On a day with a private entry (`bare`) there is only the breath. */
 export function TakeAMoment({ date, bare }: { date: LocalDate; bare: boolean }) {
   const [open, setOpen] = useState(false);
+  const [asked, setSaying] = useState(false);
+  const saying = asked && !bare;
+  const close = () => {
+    setOpen(false);
+    setSaying(false);
+  };
   return (
     <>
       <Button variant="quiet" className="self-start" onClick={() => setOpen(true)}>
         Take a moment
       </Button>
-      <Dialog page open={open} onClose={() => setOpen(false)} title="Take a moment">
-        <Moment date={date} bare={bare} onDone={() => setOpen(false)} />
+      <Dialog page open={open} onClose={close} title={saying ? "Before I say or send it" : "Take a moment"}>
+        {saying ? <BeforeISay onDone={close} /> : <Moment date={date} bare={bare} onSay={() => setSaying(true)} onDone={close} />}
       </Dialog>
     </>
   );
 }
 
-function Moment({ date, bare, onDone }: { date: LocalDate; bare: boolean; onDone(): void }) {
+function Moment({ date, bare, onSay, onDone }: { date: LocalDate; bare: boolean; onSay(): void; onDone(): void }) {
   const { card } = useCard(date);
   const { open: openBox } = useWrite();
   const { put } = useStore();
   const { timeZone } = useSettings();
   const [seconds, setSeconds] = useState<number | null>(null);
   const [over, setOver] = useState(false);
-  const [saying, setSaying] = useState(false);
   const meeting = seconds === MEETING;
 
-  if (saying && !bare) return <BeforeISay onDone={onDone} />;
   if (seconds === null)
     return (
       <>
@@ -53,7 +57,7 @@ function Moment({ date, bare, onDone }: { date: LocalDate; bare: boolean; onDone
           30 seconds before a meeting
         </Button>
         {!bare && (
-          <Button variant="quiet" className="mt-3 w-full" onClick={() => setSaying(true)}>
+          <Button variant="quiet" className="mt-3 w-full" onClick={onSay}>
             Before I say or send it
           </Button>
         )}

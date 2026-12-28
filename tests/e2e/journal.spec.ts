@@ -180,7 +180,7 @@ test("a page on the wrong day can be moved, also from its entry", async ({ page,
   await expect(sheet(page).getByRole("button", { name: /^Move it/ })).toHaveCount(0);
   await day(page).fill("2026-12-16");
   await tap(page, "Move it to Wednesday 16 December");
-  await expect(title(page)).toHaveText("Past days");
+  await expect(sheet(page)).toHaveAccessibleName("Past days");
   await expect(page.getByRole("button", { name: "Wednesday 16 December", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sunday 20 December", exact: true })).toHaveCount(0);
   await expect.poll(async () => (await saved(supabase)).map((r) => (r as { d: string }).d)).toEqual(["2026-12-16"]);
@@ -204,7 +204,7 @@ test("editing an old page changes its words and asks nothing", async ({ page, co
   await page.getByRole("button", { name: /They cut me off twice/ }).click();
   await sheet(page).getByLabel("Your words").fill("They cut me off three times.");
   await tap(page, "Save");
-  await expect(title(page)).toHaveText("Past days");
+  await expect(sheet(page)).toHaveAccessibleName("Past days");
   await expect.poll(async () => (await saved(supabase)).map((r) => (r as { note: string; d: string }))).toMatchObject([{ d: "2026-12-18", note: "They cut me off three times." }]);
   // Read once more for danger, and no reply is kept.
   await expect.poll(() => asked.map((a) => a.text)).toEqual(["They cut me off twice.", "They cut me off three times."]);

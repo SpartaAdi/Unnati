@@ -1,6 +1,6 @@
 # Unnati knows me
 
-Status: approved by the owner on 27 December 2026, with font C. Changes the earlier designs where they differ. Step 1 (Claude and the look) is built. Steps 2 to 4 are not.
+Status: approved by the owner on 27 December 2026, with font C. Changes the earlier designs where they differ. All four steps are built: 1 (Claude and the look), 2 (the talk and the profile), then 3 and 4 together ([plan](../plans/2026-12-28-unnati-sunday-levels-every-day.md)).
 
 ## Why
 
