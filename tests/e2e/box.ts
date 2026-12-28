@@ -13,6 +13,12 @@ export const pick = (page: Page, name: string) => sheet(page).getByRole("radio",
 export const entries = (page: Page) => page.getByRole("list", { name: "Today so far" }).getByRole("listitem");
 export const openOnes = (page: Page) => page.getByRole("list", { name: "Still open" }).getByRole("listitem");
 
+/** A box closes a moment after the key. Whoever taps + in that very moment, as only a test can, sees the new one close. */
+export async function escape(page: Page) {
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog button:not([aria-label='Close'])")).toHaveCount(0);
+}
+
 /** Opens one of the pages behind Growth. */
 export async function look(page: Page, name: string) {
   await page.getByRole("region", { name: "Look closer" }).getByRole("button", { name }).click();

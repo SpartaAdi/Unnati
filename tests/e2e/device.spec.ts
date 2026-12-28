@@ -1,5 +1,6 @@
 import { createECDH, randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
+import { TABLES } from "../../src/lib/records";
 import { ANNA, SERVICE } from "../db/harness.ts";
 import { comeBack } from "./box";
 import { expect, FAILED_REQUEST, started, test } from "./test";
@@ -193,7 +194,11 @@ test("a new address is saved the next time the app opens", async ({ page, supaba
 test.describe("when Apple or Google has dropped the address", () => {
   test.use({ expectedErrors: [FAILED_REQUEST] });
   const dropped = async (page: Page, supabase: Supabase) => {
+    // When the first sync ends, the app looks after the address once. Here that has to be over before the address is dropped.
+    const synced = Promise.all(TABLES.map((table) => page.waitForResponse((r) => r.url().includes(`/rest/v1/${table}?`))));
     await page.goto("/me");
+    await synced;
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
     await turnOnButton(page).click();
     await expect(section(page).getByText("Sent.")).toBeVisible();
     await supabase.db.as(SERVICE).query(`select public.forget_device('${PHONE}')`);

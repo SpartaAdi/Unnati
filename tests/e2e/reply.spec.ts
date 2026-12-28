@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
-import { box, comeBack, entries, onDevice, openOnes, plus, say, sheet, tap, title } from "./box";
+import { box, comeBack, entries, escape, onDevice, openOnes, plus, say, sheet, tap, title } from "./box";
 import { allow, gemini, region } from "./coach";
 import { expect, FAILED_REQUEST, started, test } from "./test";
 
@@ -339,7 +339,7 @@ test("help waits until he has closed the box, and opens once", async ({ page, co
   await gemini(context, () => ({ after: late, ...DANGER }));
   await start(page);
   await say(page, "I gave my watch away and wrote the letters");
-  await page.keyboard.press("Escape");
+  await escape(page);
   await plus(page).click();
   await box(page).fill("Something else");
   answer();

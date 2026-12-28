@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { ANNA } from "../db/harness.ts";
 import { ANSWERS } from "../unit/coach/ask-samples";
-import { box, comeBack, entries, look, openOnes, plus, row, say, sheet, tap, title } from "./box";
+import { box, comeBack, entries, escape, look, openOnes, plus, row, say, sheet, tap, title } from "./box";
 import { allow, answered, gemini, plan, region, type Supabase, wrote } from "./coach";
 import { expect, started, test } from "./test";
 
@@ -83,7 +83,7 @@ test("on paper is fine too, and closing halfway loses nothing", async ({ page, s
   await region(page, "For today").getByRole("button", { name: "Do it now" }).click();
   await expect(sheet(page).getByLabel(/what would I tell a friend/)).toHaveValue("Half a thought");
   // The box that opens with + is another one.
-  await page.keyboard.press("Escape");
+  await escape(page);
   await plus(page).click();
   await expect(box(page)).toHaveValue("");
   await page.keyboard.press("Escape");
@@ -260,7 +260,7 @@ test("half a text about one thing never turns up under another", async ({ page, 
   await say(page, "I keep replaying what I said in the meeting");
   await card(page).getByRole("button", { name: "Do it now" }).click();
   await friend(page).fill("Half a thought about the meeting");
-  await page.keyboard.press("Escape");
+  await escape(page);
   await say(page, "I keep replaying the call with my sister");
   await card(page).getByRole("button", { name: "Do it now" }).click();
   await expect(friend(page)).toHaveValue("");
